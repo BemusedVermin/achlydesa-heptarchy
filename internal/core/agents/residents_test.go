@@ -8,6 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
@@ -238,5 +239,23 @@ func TestWhenTheHaulersDieTheCisternEmptiesAndResidentsGoForTheLake(t *testing.T
 		if strings.Contains(kind, "empt") || strings.Contains(kind, "abandon") || strings.Contains(kind, "leave") {
 			t.Errorf("an event %q announced the town running dry", kind)
 		}
+	}
+}
+
+func TestResidentsCanTellEachOtherAFact(t *testing.T) {
+	fx := newTownFixture(t, "0")
+	speaker, hearer := fx.entity(fx.residents[0]), fx.entity(fx.residents[1])
+	const subject = api.UID(901)
+	cfg := fx.w.Content.Agents()
+	knowledge.Learn(fx.w, speaker, api.Fact{
+		Subject: subject, Claim: spokenClaim, Value: spokenValue, Origin: cfg.SeenOrigin, Confidence: 1,
+	})
+	intent := actions.Intent{Actor: speaker, Action: cfg.ChatAction, Target: hearer}
+	if err := actions.Start(fx.w, intent); err != nil {
+		t.Fatal(err)
+	}
+	fx.wait(6)
+	if facts := knowledge.About(fx.w, hearer, subject); len(facts) != 1 || facts[0].Origin != cfg.ToldOrigin {
+		t.Errorf("hearer facts = %v, want one told fact", facts)
 	}
 }

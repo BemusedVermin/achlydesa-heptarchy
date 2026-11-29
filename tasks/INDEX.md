@@ -232,7 +232,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
-| [M6-18.F1.F1.F1](followups/M6-18.F1.F1.F1-resident-languages.md) | Give residents and minded people their languages | proposed | content | M6 | M6-18.F1.F1 |
 | [M6-19.F2](followups/M6-19.F2-attach-terror-triggers.md) | Attach the terror trigger and drive.safety to the templates that get minds | todo | content | M6 | M6-19 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | todo | debt | M6 | M6-22 |
@@ -332,6 +331,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-17.F4](followups/M6-17.F4-far-act-targets.md) | Give far agents' take and put a target when the plan names none | done | seam | M6 | M6-17 |
 | [M6-18.F1](followups/M6-18.F1-shared-language.md) | Decide what a shared language is for telling | done | question | M6 | M6-18 |
 | [M6-18.F1.F1](followups/M6-18.F1.F1-languages.md) | Give each agent languages at levels that gate telling | done | feature | M6 | M6-18.F1 |
+| [M6-18.F1.F1.F1](followups/M6-18.F1.F1.F1-resident-languages.md) | Give residents and minded people their languages | done | content | M6 | M6-18.F1.F1 |
 | [M6-19.F1](followups/M6-19.F1-witness-death-terror.md) | Let a trigger reach the bodies near a death, so a neighbour's death raises terror | done | seam | M6 | M6-19 |
 | [M6-19.F1.F1](followups/M6-19.F1.F1-attach-death-terror.md) | Attach the death-terror trigger to the templates whose deaths others see | obsolete | content | M6 | M6-19.F1 |
 | [M6-19.F1.F2](followups/M6-19.F1.F2-witnesses-selector-name.md) | Confirm the witnesses body selector in the content grammar | done | question | M6 | M6-19.F1 |
