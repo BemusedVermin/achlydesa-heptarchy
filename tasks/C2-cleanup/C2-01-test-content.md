@@ -1,7 +1,7 @@
 ---
 id: C2-01
 title: Test content apart from production content
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[M6-27-exotic-recruits]]", "[[M6-28-golden-and-budget]]", "[[M1-11.F2-height-glyphs-drop-prompt]]"]
