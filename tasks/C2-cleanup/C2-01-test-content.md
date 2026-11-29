@@ -74,7 +74,7 @@ Tests and goldens run on test content of their own, in `content/test`. The produ
 
 **`contenttest`.** `Sample` and `SampleBundle` load `content/test` with the same contract. `Fixture` and `Full` are gone. New: `contenttest.Deep(bundle)` grows a copy to 200 by 200 hexes and 32 depths with `geography.deep`, for the tests that need a world too large to load whole.
 
-**The one production test.** `TestTheProductionContentLoads` in `internal/content/load_test.go` calls `content.Load("../../content/data")` and nothing else. It keeps `internal/tools/affected` selecting `internal/content` on a production change.
+**The one production test.** `TestTheProductionContentLoads` in `internal/content/production_test.go` calls `content.Load("../../content/data")`, then `game.Validate` (added by C2-01.F2), which runs the checks a new game makes without playing anything. It keeps `internal/tools/affected` selecting `internal/content` on a production change.
 
 **Production-content tests, and where each went** (spec 5):
 
@@ -127,9 +127,9 @@ Test helpers also name records: `contenttest` (`template.creature.moving_clay`, 
 
 **For the owner:** `M6-28.F1` (todo) names `contenttest.Full`, which is gone, and measures the real world's phase; its benchmark now plays the test content's deep world (about 0.5 s a phase here). It needs re-scoping before anyone starts it.
 
-**Follow-ups filed:**
+**Follow-ups filed.** The owner asked for the first three on this pull request, and they are done here; their files' Notes have the details:
 
-- C2-01.F1: a landmark laid two depths below its town is cut off from the deep (bug; found moving the towns test).
-- C2-01.F2: check the production content's effect params at load, since no test starts a game on it now.
-- C2-01.F3: make `check-ci` test the packages that play `content/test` when it changes.
-- C2-01.F4: the AGENTS.md and `.claude/rules` wording.
+- C2-01.F1 (done): a landmark laid two depths below its town was cut off from the deep, because caves carved the ground under it. The ground right below every open cell a place or piece draws now keeps the fill. No golden changed.
+- C2-01.F2 (done): the production test also runs `game.Validate`, so a bad effect param in `content/data` fails it.
+- C2-01.F3 (done): `check-ci` runs the packages that play `content/test` when it changes.
+- C2-01.F4 (proposed): the AGENTS.md and `.claude/rules` wording. Edits to `.claude/` were refused by the session's permission check, so it waits for the owner's session.
