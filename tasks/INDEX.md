@@ -186,7 +186,7 @@ Brief: [M6-minds/README.md](M6-minds/README.md)
 | [M6-25](M6-minds/M6-25-hiring.md) | Hiring recruits, pay and quitting | done | feature | M | M6-19, M6-23, M6-24 |
 | [M6-26](M6-minds/M6-26-recruit-personality.md) | Recruit personality: robbery, desertion and loyalty | done | feature | M | M6-25 |
 | [M6-27](M6-minds/M6-27-exotic-recruits.md) | Graftable and exotic recruits | done | content | S | M6-21, M6-26 |
-| [M6-28](M6-minds/M6-28-golden-and-budget.md) | Golden scenarios for the exit criteria, and the step budget | todo | test | M | M6-17, M6-21, M6-23, M6-26 |
+| [M6-28](M6-minds/M6-28-golden-and-budget.md) | Golden scenarios for the exit criteria, and the step budget | done | test | M | M6-17, M6-21, M6-23, M6-26 |
 
 ## C2 · Cleanup
 
@@ -236,6 +236,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | proposed | seam | M6 | M6-24 |
+| [M6-28.F1](followups/M6-28.F1-populated-world-phase-cost.md) | Bring a phase of the populated real world under the budget | proposed | bug | M6 | M6-28 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
 | [C1-17.F2](followups/C1-17.F2-tui-line-cuts-the-tick.md) | The actor panel cuts a line's last digit when the target's name is long | obsolete | bug | C1 | C1-17 |
 | [C1-21.F1](followups/C1-21.F1-combat-tests-load-content-each-time.md) | Stop reparsing the sample content in every combat test | done | test | C1 | C1-21 |
