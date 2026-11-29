@@ -71,7 +71,9 @@ func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
 			if !has {
 				continue
 			}
-			goalEnv = content.GoalEnv{Level: level, Weight: carried.Weights[goal.Drive]}
+			goalEnv = content.GoalEnv{
+				Level: level, Weight: carried.Weights[goal.Drive], Weights: weightsByID(carried.Weights),
+			}
 			if goalEnv.Urge, err = w.Content.DriveUrge(
 				goal.Drive,
 				content.DriveEnv{Level: level, Weight: goalEnv.Weight},
@@ -118,4 +120,12 @@ func think(w *sim.World, body ecs.Entity) error {
 	}
 	mind.Goal, mind.Thought = goal, w.Now
 	return nil
+}
+
+func weightsByID(weights map[api.ContentID]float64) map[string]float64 {
+	out := make(map[string]float64, len(weights))
+	for id, weight := range weights {
+		out[string(id)] = weight
+	}
+	return out
 }

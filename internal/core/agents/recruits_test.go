@@ -106,8 +106,12 @@ func (fx *recruitFixture) wait() {
 	}
 }
 
-func (fx *recruitFixture) held(item api.ContentID) int {
-	return inventory.Count(fx.w, fx.party(), item, 0)
+func (fx *recruitFixture) held() int {
+	total := 0
+	for _, stack := range ecs.NewMap[comp.Inventory](fx.w.ECS).Get(fx.party()).Stacks {
+		total += stack.Count
+	}
+	return total
 }
 
 func (fx *recruitFixture) did(action api.ContentID) bool {
@@ -116,12 +120,12 @@ func (fx *recruitFixture) did(action api.ContentID) bool {
 
 func TestHiringTakesTheBundleAndJoinsTheParty(t *testing.T) {
 	fx := newRecruitFixture(t)
-	before := fx.held(lees)
+	before := fx.held()
 	fx.do("action.hire")
 	if !fx.member() {
 		t.Fatal("the guard did not join the party")
 	}
-	if got := before - fx.held(lees); got != 2 {
+	if got := before - fx.held(); got != 2 {
 		t.Errorf("hire took %d lees, want 2", got)
 	}
 	guard := fx.entity(fx.guard)
@@ -159,6 +163,7 @@ func TestAFullPartyCannotHire(t *testing.T) {
 func TestAnUnpaidRecruitGrumblesThenWalksOffWithItsInventory(t *testing.T) {
 	fx := newRecruitFixture(t)
 	fx.do("action.hire")
+	fx.setWeights(0.1, 0)
 	fx.setPay(5)
 	for range 20 {
 		fx.wait()
@@ -230,5 +235,89 @@ func TestAPaidRecruitStays(t *testing.T) {
 	}
 	if fx.did("action.quit") {
 		t.Error("a paid recruit planned to quit")
+	}
+}
+
+func (fx *recruitFixture) setWeights(greed, loyalty float64) {
+	weights := ecs.NewMap[comp.Drives](fx.w.ECS).Get(fx.entity(fx.guard)).Weights
+	weights["drive.greed"] = greed
+	weights["drive.loyalty"] = loyalty
+	weights[payDrive] = 1
+}
+
+func (fx *recruitFixture) feedParty() {
+	carriers := ecs.NewMap[comp.Drives](fx.w.ECS)
+	for _, member := range anatomy.Members(fx.w, fx.party()) {
+		if member == fx.entity(fx.guard) || !carriers.Has(member) {
+			continue
+		}
+		for id := range carriers.Get(member).Levels {
+			carriers.Get(member).Levels[id] = 0
+		}
+	}
+}
+
+func (fx *recruitFixture) waitsUntilGone() int {
+	for i := range 400 {
+		fx.feedParty()
+		fx.wait()
+		if !fx.member() {
+			return i
+		}
+	}
+	fx.tb.Fatal("the recruit never left")
+	return 0
+}
+
+func TestAGreedyRecruitRobsTheParty(t *testing.T) {
+	fx := newRecruitFixture(t)
+	fx.do("action.hire")
+	fx.setWeights(1.5, 0)
+	before := fx.held()
+	fx.setPay(9)
+	fx.waitsUntilGone()
+	if !fx.did("action.rob") {
+		t.Fatal("the recruit left without robbing")
+	}
+	if fx.held() >= before {
+		t.Errorf("the party holds %d items, want fewer than %d", fx.held(), before)
+	}
+	robber := ecs.NewMap[comp.Inventory](fx.w.ECS).Get(fx.entity(fx.guard))
+	total := 0
+	for _, stack := range robber.Stacks {
+		total += stack.Count
+	}
+	if total <= 2 {
+		t.Errorf("the robber holds %d items, want more than its hire bundle", total)
+	}
+}
+
+func TestAnUngreedyRecruitQuitsWithoutTaking(t *testing.T) {
+	fx := newRecruitFixture(t)
+	fx.do("action.hire")
+	fx.setWeights(0.1, 0)
+	before := fx.held()
+	fx.setPay(9)
+	fx.waitsUntilGone()
+	if fx.did("action.rob") {
+		t.Error("an ungreedy recruit robbed")
+	}
+	if got := fx.held(); got != before {
+		t.Errorf("the party holds %d items, want %d", got, before)
+	}
+}
+
+func TestALoyalRecruitStaysLonger(t *testing.T) {
+	waits := func(loyalty float64) int {
+		fx := newRecruitFixture(t)
+		fx.do("action.hire")
+		fx.setWeights(0.1, loyalty)
+		fx.setPay(0)
+		return fx.waitsUntilGone()
+	}
+	low := waits(0.1)
+	high := waits(1)
+	if high-low < 48 {
+		t.Errorf("loyal recruit left after %d waits, disloyal after %d, want a gap of days", high, low)
 	}
 }

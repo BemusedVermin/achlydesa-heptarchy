@@ -100,11 +100,13 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 }
 
 // GoalEnv is what a goal's weight formula sees: the level of its drive, the individual's weight on
-// it, and the drive's urge at that level. All are 0 for a goal with no drive.
+// it, and the drive's urge at that level. All are 0 for a goal with no drive. Weights holds the
+// individual's weight on every drive it carries, keyed by drive ID, and reads 0 for one it lacks.
 #GoalEnv: {
 	Level:  float64
 	Weight: float64
 	Urge:   float64
+	Weights: {[string]: float64} @go(,map[string]float64)
 }
 
 // Recipe is a written plan for a goal: its steps in order, each an operator or another recipe.
