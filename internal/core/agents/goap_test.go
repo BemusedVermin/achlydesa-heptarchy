@@ -17,6 +17,7 @@ const (
 	stockOp     = "operator.test.stock"
 	waterTag    = api.ContentID("affordance.water")
 	storeTag    = api.ContentID("affordance.store")
+	stockDrive  = api.ContentID("drive.test.stocked")
 	stockedPlan = "operator.go_to>operator.take>operator.test.go_to_store>operator.test.stock"
 )
 
@@ -45,14 +46,18 @@ func goapContent(tb testing.TB, edit func(*content.Bundle)) *content.Registry {
 		},
 		Eff: []content.Condition{
 			{Fact: content.FactHas, Tag: "drinkable", N: -1},
-			{Fact: content.FactDriveMet, Tag: "drive.food"},
+			{Fact: content.FactDriveMet, Tag: stockDrive},
 		},
 		Cost: 1,
 		Does: content.Does{Action: "action.put", Target: "put"},
 		Kind: "work",
 	}
+	stocked := bundle.Drives["drive.food"]
+	stocked.Name = "text.drive.test.stocked"
+	bundle.Drives[string(stockDrive)] = stocked
+	bundle.Text["text.drive.test.stocked"] = "Stocked"
 	bundle.Goals[string(storeGoal)] = content.Goal{Weight: "0.5", Want: []content.Condition{
-		{Fact: content.FactDriveMet, Tag: "drive.food"},
+		{Fact: content.FactDriveMet, Tag: stockDrive},
 	}}
 	if edit != nil {
 		edit(&bundle)
