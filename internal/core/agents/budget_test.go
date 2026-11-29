@@ -7,7 +7,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 )
 
@@ -30,9 +29,9 @@ func TestAThousandMindsStepWithinTheBudget(t *testing.T) {
 	}
 }
 
-// BenchmarkPopulatedWorldPhase plays phases of the real content's world, populated at its start.
+// BenchmarkPopulatedWorldPhase plays phases of the test content's deep world, populated at its start.
 func BenchmarkPopulatedWorldPhase(b *testing.B) {
-	g, _, _ := gametest.Start(b, game.Config{Seed: 1, Content: contenttest.Full(b)})
+	g, _, _ := gametest.New(b, 1, contenttest.Deep)
 	for b.Loop() {
 		if _, err := g.Apply(api.Wait{Source: g.Current(), Until: api.WaitPhase}); err != nil {
 			b.Fatal(err)

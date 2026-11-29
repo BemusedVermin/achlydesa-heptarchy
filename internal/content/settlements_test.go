@@ -35,7 +35,7 @@ func TestSettlementsAreChecked(t *testing.T) {
 		},
 		{
 			"on a place",
-			func(s *SettlementDef) { s.At = SettlementAt{Col: 160, Row: 190, Depth: 6} },
+			func(s *SettlementDef) { s.At = SettlementAt{Col: 8, Row: 8} },
 			"lies within the settlement's radius",
 		},
 	}
@@ -91,10 +91,16 @@ func TestGeographyLandmarksAreChecked(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			bundle := sampleBundle(t)
+			bundle.Text["text.settlement.a"] = "a town"
+			bundle.Settlements = map[string]SettlementDef{"settlement.a": {
+				Name: "text.settlement.a", At: SettlementAt{Col: 40, Row: 22}, Radius: 5, Street: "piece.street",
+				Pieces:      map[string]SettlementPiece{"piece.street": {Weight: 1, Count: 1}},
+				LandmarkMin: map[string]int{},
+			}}
 			geography := bundle.Geographies["geography.deep"]
 			geography.Landmarks = []GeographyLandmark{{
-				Piece: "piece.lake", Near: "settlement.reaper",
-				MinDistance: 40, MaxDistance: 60, MinDepth: 5, MaxDepth: 7,
+				Piece: "piece.lake", Near: "settlement.a",
+				MinDistance: 10, MaxDistance: 20, MinDepth: 5, MaxDepth: 7,
 			}}
 			test.edit(&geography.Landmarks[0])
 			bundle.Geographies["geography.deep"] = geography

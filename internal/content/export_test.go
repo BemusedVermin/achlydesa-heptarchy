@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const dataPath = "../../content/data"
+const dataPath = "../../content/test"
 
 // These twin contenttest, which this package cannot import without a cycle.
 var (
