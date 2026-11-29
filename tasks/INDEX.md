@@ -234,7 +234,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [M6-19.F2](followups/M6-19.F2-attach-terror-triggers.md) | Attach the terror trigger and drive.safety to the templates that get minds | todo | content | M6 | M6-19 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
-| [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | todo | debt | M6 | M6-22 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
@@ -338,3 +337,4 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-21.F1](followups/M6-21.F1-families-on-mind-controller.md) | Run the creature families on the mind controller | done | content | M6 | M6-21 |
 | [M6-21.F1.F1](followups/M6-21.F1.F1-beast-food.md) | Decide how a beast meets its hunger | done | question | M6 | M6-21.F1 |
 | [M6-22.F1](followups/M6-22.F1-geography-landmarks.md) | Let the geography place landmark pieces in the deep | done | seam | M6 | M6-22 |
+| [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | done | debt | M6 | M6-22 |
