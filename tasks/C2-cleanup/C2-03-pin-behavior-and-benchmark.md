@@ -1,7 +1,7 @@
 ---
 id: C2-03
 title: Pin every behavior with a game-level test, and benchmark the slow paths
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-02-embed-content]]"]
