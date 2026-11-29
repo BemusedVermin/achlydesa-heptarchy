@@ -106,6 +106,8 @@ templates: {
 	}
 	// A flesh creature with a skull and an eye: Press cracks the bone, Light blinds the eye.
 	"template.creature.beast": _#Minded & {
+		actions: ["action.step", "action.strike", "action.consume_corpse"]
+		drives: "drive.food": 1
 		name: "text.template.creature.beast"
 		appearance: {glyph: "b", color: "red"}
 		body: "body.beast"

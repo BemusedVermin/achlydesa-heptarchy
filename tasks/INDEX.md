@@ -234,7 +234,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [M6-18.F1](followups/M6-18.F1-shared-language.md) | Decide what a shared language is for telling | todo | question | M6 | M6-18 |
 | [M6-19.F2](followups/M6-19.F2-attach-terror-triggers.md) | Attach the terror trigger and drive.safety to the templates that get minds | todo | content | M6 | M6-19 |
-| [M6-21.F1.F1](followups/M6-21.F1.F1-beast-food.md) | Decide how a beast meets its hunger | todo | question | M6 | M6-21.F1 |
+| [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | todo | debt | M6 | M6-22 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
 | [C1-17.F2](followups/C1-17.F2-tui-line-cuts-the-tick.md) | The actor panel cuts a line's last digit when the target's name is long | obsolete | bug | C1 | C1-17 |
@@ -332,4 +332,5 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-19.F1.F1](followups/M6-19.F1.F1-attach-death-terror.md) | Attach the death-terror trigger to the templates whose deaths others see | obsolete | content | M6 | M6-19.F1 |
 | [M6-19.F1.F2](followups/M6-19.F1.F2-witnesses-selector-name.md) | Confirm the witnesses body selector in the content grammar | done | question | M6 | M6-19.F1 |
 | [M6-21.F1](followups/M6-21.F1-families-on-mind-controller.md) | Run the creature families on the mind controller | done | content | M6 | M6-21 |
+| [M6-21.F1.F1](followups/M6-21.F1.F1-beast-food.md) | Decide how a beast meets its hunger | done | question | M6 | M6-21.F1 |
 | [M6-22.F1](followups/M6-22.F1-geography-landmarks.md) | Let the geography place landmark pieces in the deep | done | seam | M6 | M6-22 |

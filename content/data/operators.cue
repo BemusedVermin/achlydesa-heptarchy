@@ -157,6 +157,14 @@ operators: {
 		does: {action: "action.consume_corpse", target: "corpse"}
 		kind: "work"
 	}
+	// A beast eats the corpse for hunger, as clay consumes it for the dead.
+	"operator.eat_corpse": {
+		pre: [{fact: "near", tag: "affordance.the_dead"}]
+		eff: [{fact: "drive_met", tag: "drive.food"}]
+		cost: 1
+		does: {action: "action.consume_corpse", target: "corpse"}
+		kind: "work"
+	}
 }
 
 // A remnant seeks undecayed ground: toward the least decayed it remembers, else wandering to learn

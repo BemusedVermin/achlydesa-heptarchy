@@ -74,7 +74,8 @@ actions: {
 		recovery: "12"
 		on_land: [{do: "satisfy", params: {bodies: "self", drive: "drive.rest", amount: "100"}}]
 	}
-	// Consume a corpse next to the body: it leaves the world and satisfies the want of the dead.
+	// Consume a corpse next to the body: it leaves the world and satisfies the want of the dead and
+	// hunger. A drive the body lacks is left alone.
 	"action.consume_corpse": {
 		name: "text.action.consume_corpse"
 		key:  "consume_corpse"
@@ -86,6 +87,7 @@ actions: {
 		recovery: "6"
 		on_land: [
 			{do: "satisfy", params: {bodies: "self", drive: "drive.the_dead", amount: "100"}},
+			{do: "satisfy", params: {bodies: "self", drive: "drive.food", amount: "100"}},
 			{do: "remove_corpse", params: {}},
 		]
 	}
