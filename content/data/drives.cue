@@ -13,21 +13,21 @@ drives: {
 		kind: "need"
 		rise: "1"
 		urge: "min(level / 12, 1)"
-		thresholds: [{at: 12, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
+		thresholds: [{at: 8, do: [{do: "add_status", params: {bodies: "self", status: "status.slowed", ticks: "120"}}]}, {at: 12, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
 	}
 	"drive.food": {
 		name: "text.drive.food"
 		kind: "need"
 		rise: "1"
 		urge: "min(level / 40, 1)"
-		thresholds: [{at: 40, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
+		thresholds: [{at: 20, do: [{do: "add_status", params: {bodies: "self", status: "status.slowed", ticks: "120"}}]}, {at: 40, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
 	}
 	"drive.rest": {
 		name: "text.drive.rest"
 		kind: "need"
 		rise: "1"
 		urge: "min(level / 8, 1)"
-		thresholds: [{at: 24, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
+		thresholds: [{at: 12, do: [{do: "add_status", params: {bodies: "self", status: "status.slowed", ticks: "120"}}]}, {at: 24, do: [{do: "damage", params: {parts: "self:torso", amount: "1"}}]}]
 	}
 	// Terror. Raised by events (being hit), and it fades by one a phase.
 	"drive.safety": {

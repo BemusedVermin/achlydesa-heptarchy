@@ -432,6 +432,7 @@ func TestAMigrationRunsOnAnOlderDocument(t *testing.T) {
 			14: noMigration,
 			15: noMigration,
 			16: noMigration,
+			17: noMigration,
 		},
 	)
 	if err != nil {

@@ -434,6 +434,9 @@ func Run(w *sim.World, clk *clock.Clock) (current ecs.Entity, err error) {
 		if err := st.open(w, clk, body); err != nil {
 			return ecs.Entity{}, err
 		}
+		if !w.ECS.Alive(body) || !st.actors.Has(body) {
+			continue
+		}
 		controller := st.controllerOf(body)
 		if controller == PlayerController {
 			return body, nil
