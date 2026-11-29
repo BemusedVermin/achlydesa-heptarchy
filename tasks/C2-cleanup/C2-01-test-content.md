@@ -125,7 +125,7 @@ Test helpers also name records: `contenttest` (`template.creature.moving_clay`, 
 
 **Files outside the Deliverables:** `internal/content/types.go` and `types_go_gen.cue` (the `Bundle` doc), `internal/core/actions/options.go` (a comment), and the comment-only edits in `gametest`, `actions_test.go`, `explore_test.go`, `save_test.go`, `forms_test.go`, `verify_test.go`.
 
-**For the owner:** `M6-28.F1` (todo) names `contenttest.Full`, which is gone, and measures the real world's phase; its benchmark now plays the test content's deep world (about 0.5 s a phase here). It needs re-scoping before anyone starts it.
+**For the owner:** `M6-28.F1` (todo) names `contenttest.Full`, which is gone, and measures the real world's phase; its benchmark now plays the test content's deep world (about 0.5 s a phase here). The owner has since marked it obsolete.
 
 **Follow-ups filed.** The owner asked for the first three on this pull request, and they are done here; their files' Notes have the details:
 
