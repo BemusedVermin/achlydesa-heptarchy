@@ -3,7 +3,7 @@ package content_test
 import (
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy"
+	heptarchy "github.com/BemusedVermin/achlydesa-heptarchy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 )

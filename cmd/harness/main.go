@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy"
+	heptarchy "github.com/BemusedVermin/achlydesa-heptarchy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
 )
 
