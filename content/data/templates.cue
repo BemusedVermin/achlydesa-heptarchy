@@ -232,22 +232,6 @@ templates: {
 		actions: ["action.strike", "action.sever", "action.pin"]
 		lists: types: ["type.cut"]
 	}
-	// A human body with no controller of its own, for tests to swing at.
-	"template.test.dummy": {
-		name: "text.template.test.dummy"
-		appearance: {glyph: "d", color: "white"}
-		actor: controller: "idle"
-		body: "body.human"
-		tags: ["graftable"]
-	}
-	// A body that crawls, for Stand to freeze.
-	"template.test.crawler": {
-		name: "text.template.test.crawler"
-		appearance: {glyph: "c", color: "white"}
-		actor: controller: "idle"
-		body: "body.human"
-		tags: ["crawls"]
-	}
 	// A well refills on its own. A cistern and a larder are containers: what is in them is what
 	// someone carried there, so the cistern starts empty. The numbers are placeholders, for tuning.
 	"template.source.well": {
@@ -313,10 +297,8 @@ text: {
 	"text.template.creature.remnant":     "The remnant"
 	"text.template.creature.beast":       "The beast"
 	"text.template.crawling.remnant_arm": "A crawling arm"
-	"text.template.test.dummy":           "Dummy"
 	"text.template.creature.moving_clay": "Moving clay"
 	"text.template.creature.tamed_clay":  "A tamed moving clay"
-	"text.template.test.crawler":         "Crawler"
 	"text.template.person.reaper":        "The Reaper"
 	"text.template.person.salken":        "Salken"
 	"text.template.unknown":              "Someone"
