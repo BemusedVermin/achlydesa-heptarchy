@@ -14,7 +14,7 @@ import (
 
 func startLarge(t *testing.T, seed uint64) (*game.Game, *sim.World, game.Config) {
 	t.Helper()
-	return gametest.Start(t, game.Config{Seed: seed, Content: contenttest.Full(t)})
+	return gametest.New(t, seed, contenttest.Deep)
 }
 
 // deepAround renders whether each cell of a block around the places in the generated deep is solid.
@@ -22,8 +22,8 @@ func deepAround(t *testing.T, w *sim.World) string {
 	t.Helper()
 	var out []byte
 	for depth := 8; depth <= 14; depth++ {
-		for row := 180; row < 220; row++ {
-			for col := 150; col < 260; col++ {
+		for row := 80; row < 120; row++ {
+			for col := 50; col < 160; col++ {
 				terrain, err := w.Map.At(api.Cell{Hex: api.Hex{Q: col - row/2, R: row}, Depth: depth})
 				if err != nil {
 					t.Fatal(err)
@@ -40,8 +40,9 @@ func deepAround(t *testing.T, w *sim.World) string {
 }
 
 func TestLargeWorldStartsLazily(t *testing.T) {
-	_, w, _ := startLarge(t, 1)
-	total := 400 * 400 * 64 / (hexmap.ChunkSize * hexmap.ChunkSize * hexmap.ChunkSize)
+	_, w, cfg := startLarge(t, 1)
+	world := cfg.Content.World()
+	total := world.Cols * world.Rows * (world.MaxDepth + 1) / (hexmap.ChunkSize * hexmap.ChunkSize * hexmap.ChunkSize)
 	if loaded := len(w.Map.Loaded()); loaded*20 > total {
 		t.Errorf("loaded %d of %d chunks at start", loaded, total)
 	}
@@ -65,7 +66,7 @@ func TestLargeWorldSurvivesSaveAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Map.Set(api.Cell{Hex: api.Hex{Q: 100, R: 200}, Depth: 9}, air); err != nil {
+	if err := w.Map.Set(api.Cell{Hex: api.Hex{Q: 60, R: 100}, Depth: 9}, air); err != nil {
 		t.Fatal(err)
 	}
 	want, err := g.Hash()

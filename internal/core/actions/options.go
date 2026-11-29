@@ -16,7 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
-// MaxOptions caps the intents listed for one body. The sample content stays well under it.
+// MaxOptions caps the intents listed for one body. Content stays well under it.
 const MaxOptions = 500
 
 // candidate is an intent worth evaluating, with how it names itself as an option.

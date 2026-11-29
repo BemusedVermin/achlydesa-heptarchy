@@ -60,30 +60,8 @@ parts: {
 		integrity: 8
 		vital:     true
 	}
-	"part.test.crawler_maw": {
-		name:      "text.part.maw"
-		slot:      "head"
-		material:  "material.flesh"
-		integrity: 5
-		grants: [{kind: "targeting", value: 1}, {kind: "action", value: 1}]
-	}
-	"part.test.crawler_legs": {
-		name:      "text.part.legs"
-		slot:      "legs"
-		material:  "material.flesh"
-		integrity: 6
-		grants: [{kind: "speed", value: 1}]
-	}
-	"part.test.crawler_core": {
-		name:      "text.part.core"
-		slot:      "torso"
-		material:  "material.flesh"
-		integrity: 8
-		vital:     true
-	}
-	// The parts of the moving clay: clay through and through, tougher than the test crawler's,
-	// with two maws to bite with. Placeholder numbers, tuned so a party that does not know
-	// clay loses.
+	// The parts of the moving clay: clay through and through, with two maws to bite with. Placeholder
+	// numbers, tuned so a party that does not know clay loses.
 	"part.moving_clay_maw": {
 		name:      "text.part.maw"
 		slot:      "head"
@@ -160,12 +138,6 @@ bodies: {
 		{part: "part.remnant_arm"},
 		{part: "part.remnant_arm"},
 		{part: "part.remnant_core"},
-	]
-	// A test fixture: a flesh body with a clay core, for tests of materials and severing.
-	"body.test.crawler": parts: [
-		{part: "part.test.crawler_maw"},
-		{part: "part.test.crawler_legs"},
-		{part: "part.test.crawler_core", material: "material.clay"},
 	]
 }
 

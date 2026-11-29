@@ -9,7 +9,7 @@ import (
 	"github.com/bemusedvermin/achlydesa-heptarchy/internal/core/comp"
 )
 
-// Bundle is the whole of content/data as decoded.
+// Bundle is the whole of one content set (content/data or content/test) as decoded.
 #Bundle: {
 	materials: {[string]: #Material} @go(Materials,map[string]Material)
 	terrains: {[string]: #Terrain} @go(Terrains,map[string]Terrain)

@@ -113,6 +113,14 @@ func build(cfg Config, scenario func(w *sim.World) error, spawn func(*sim.World,
 	return g, nil
 }
 
+// Validate runs every content check New runs, on an empty world that is then thrown away: effect
+// primitives and references, action choice providers, and the planners and pickers minds name. It
+// starts no scenario, so the start place and party are not checked.
+func Validate(reg *content.Registry) error {
+	_, err := build(Config{Content: reg}, func(*sim.World) error { return nil }, nil)
+	return err
+}
+
 // validateContent runs the content checks that need the packages installed: effect primitives and
 // references, action choice providers, and the planners and pickers minds name.
 func validateContent(w *sim.World) error {

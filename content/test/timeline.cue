@@ -1,0 +1,14 @@
+package test
+
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/content"
+
+timeline: content.#TimelineConfig
+
+// Placeholder numbers.
+timeline: {
+	step_ticks: "speed >= 2 ? 10 : (speed == 1 ? 15 : 25)"
+	// A body's speed is what its functioning parts grant: the totals of its grants, by kind.
+	speed:         "grant.speed"
+	default_speed: 2
+	window_ticks:  30
+}

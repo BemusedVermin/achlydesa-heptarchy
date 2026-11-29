@@ -4,6 +4,8 @@ How to add and change the game's content: what goes where, how records refer to 
 
 Content is everything a designer would tune: numbers, names, text, glyphs and formulas. It lives in `content/data` as [CUE](https://cuelang.org), and the engine never names a record, a tag or a rule. If a change needs new Go, it is an engine change, not a content change.
 
+The tests play content of their own, in `content/test`; see "Test content and production content" below.
+
 ## The layout of `content/data`
 
 Every file is in `package data`, and CUE merges them all into one bundle, so a record may be split across files and any file may add to `text:`. Each collection is a map from ID to record, and a file states its schema once, such as `types: [string]: content.#Type`.
@@ -25,7 +27,7 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `knowledge.cue` | `claims` (kinds of fact) and `origins` (where a fact came from); the `knowledge` config (how many facts a knower outside the party keeps) and the `agents` config (how far an agent sees, and which claims it records of what it sees: where bodies and landmarks are, which are dead, what each landmark gives, how near a landmark must be to count as `near` (`near_radius`), and how decayed the ground is (`ground_claim`, from the world geography's decay level, for the cell an agent stands in and the nearest open cell it sees at each other level)) |
 | `world.cue` | `world`: the one world's size in columns, rows and depths, the `fill` of every cell no place covers, the `edge` beyond the bounds (solid and opaque), the `open` terrain of a marked cell and the `geography` that generates the cells no place covers |
 | `geography.cue` | `geographies`: kinds of generated ground. A geography lists its `stages` in order, each a registered stage's name (`stage`) and its numbers (`params`). Worldgen checks that every stage is registered and takes its params. Fixed cells always keep what their place authors. Its `spawns` list what starts on the generated ground: each entry names a `template`, a `weight`, a depth band (`min_depth`, `max_depth`) and a `density`. A cell that is open with solid ground below, inside the band and outside every place, draws once: an entry takes the share weight x density / (sum of the applying weights), and the rest of the draw is no body. A chunk is populated once, the first time it loads for an export count. Its `landmarks` set pieces into the deep near a settlement (see "A landmark in the deep") |
-| `places/` | `places`: hand-made pieces of the world (towns, set pieces), one file each, with the schema and `_#TestPlace` in `places.cue`. A place has `layers`, `legend`, `marks`, `spawns`, `openings` and `affordances`, and an `at`: the world cell of its column 0, row 0 and depth 0. `at.row` must be even, and no two places may author the same cell. Its mark names are its own: another place may reuse them |
+| `places/` | `places`: hand-made pieces of the world (towns, set pieces), one file each, with the schema in `places.cue`. A place has `layers`, `legend`, `marks`, `spawns`, `openings` and `affordances`, and an `at`: the world cell of its column 0, row 0 and depth 0. `at.row` must be even, and no two places may author the same cell. Its mark names are its own: another place may reuse them |
 | `pieces/` | `pieces`: the building blocks towns are laid out from (a house, a well, a street), with the schema and `_#Piece` in `pieces.cue`. A piece is drawn like a place but has no `at`; its `doors` are where it joins a street or another piece |
 | `start.cue` | `start`: the place or settlement and the mark a new game begins at (a settlement's mark is the first piece laid with it), and the party template |
 | `rules.cue` | `rules`: named formulas |
@@ -70,7 +72,7 @@ The day's phases in `calendar.cue` have IDs too (`phase.dawn`), and are named `t
 
 Records refer to each other by ID, never by nesting one inside another. References in records are checked when content loads, and references inside effect params (such as an `add_status` effect's `status`) when a game starts, so a typo is an error that names the field, not a crash in a fight. Renaming an ID needs no save migration: saves are disposable until v1.0.0.
 
-`test.` after the prefix (`template.test.dummy`, `part.test.crawler_maw`, `place.test.den`) marks a fixture that tests rely on. Change those only together with the tests that use them.
+`test.` after the prefix (`template.test.dummy`, `part.test.crawler_maw`, `place.test.den`) marks a record that only tests use. Such records live in the test content alone, never in the production content.
 
 ## Text IDs
 
@@ -243,11 +245,11 @@ The type choice offers it whenever the inventory holds its item. A type that nee
 
 Give it `crawls_as: "template.crawling.<name>"` to have it fight on as a crawling part once severed, through a `spawn_from_part` trigger on its creature.
 
-### A place, like `places/test_den.cue`
+### A place, like `place.test.den` in the test content
 
-1. Copy `places/test_den.cue` to a new file in `places/`, with a `place.` ID and a `name` of `text.<its ID>`.
-2. Set `at` to a free part of the world: the cell of the place's column 0, row 0 and depth 0, on an even row, with every authored cell inside `world.cue`'s bounds and none shared with another place. Grow the world if it does not fit. Tests do not use these positions: `contenttest.Sample` puts the places side by side in a small world with no generated deep (`contenttest.Fixture`), and `contenttest.Full` loads the real world.
-3. `_#TestPlace & {...}` gives `#` as clay and `.` as air in the `legend`. Everything the layers leave is the world's fill.
+1. Copy `content/test/places/test_den.cue` to a new file in `content/data/places/`, with a `place.` ID and a `name` of `text.<its ID>`, and `package data` at the top.
+2. Set `at` to a free part of the world: the cell of the place's column 0, row 0 and depth 0, on an even row, with every authored cell inside `world.cue`'s bounds and none shared with another place. Grow the world if it does not fit. The test content's world is its own, so this changes no test.
+3. Give the `legend`: the test places take `#` as clay and `.` as air from `_#TestPlace`, which only the test content defines. Everything the layers leave is the world's fill, and the cell right below each open cell a place or piece draws keeps the fill whatever the geography generates, so the deep never carves its floor away.
 4. Draw one or more `layers`, each a `depth` (relative to `at.depth`) and `rows`: one character per cell, in odd-r offset layout (odd rows are shifted half a hex right). A space leaves the fill.
 5. Name the special characters in `marks`; a mark name is unique within its place. Put a mark's character in `spawns` with a template ID to spawn a body of it at every such cell. A mark with no spawn must appear exactly once in the layers; a spawn's character must also be a mark, and may appear any number of times.
    To open the place onto the generated deep, list a mark's character in `openings`: worldgen carves a tunnel out of every such cell (the `join` stage in `geography.cue`). Like a spawn, it may appear any number of times, and it needs a neighbor outside the places. Nothing else makes a tunnel, so a place with no `openings` stays closed, and a wall-less edge is not an opening.
@@ -278,11 +280,20 @@ The layout never changes after the world is built; only the town's condition doe
 
 A geography's `landmarks` set pieces into the deep near a settlement, such as the lake outside the Reaper's crawlspace. Each entry names a `piece`, the settlement it lies `near`, a distance band from the settlement's centre in hexes (`min_distance`, `max_distance`, where `min_distance` must exceed the settlement's radius plus one) and a world depth band (`min_depth`, `max_depth`). The world draws its position, depth and rotation from the world seed alone, after the settlements, so an export never moves it. Every cell must lie inside the world, outside the settlement's radius, and on and beside nothing else fixed; building the world fails with an error when no draw fits. The piece is fixed ground, and each of its doors is an opening where `join` carves a tunnel.
 
+## Test content and production content
+
+There are two content sets, with one schema and the same kinds of record:
+
+- **Production content**, in `content/data` (`package data`), is what the game ships and plays. Tune it freely: no test reads its values, and no golden changes when it does. One test, `TestTheProductionContentLoads` in `internal/content`, loads it and runs every check a new game makes (`game.Validate`): it fails only when the content does not load or validate.
+- **Test content**, in `content/test` (`package test`), is what every other test and golden plays, through `contenttest.Sample` and `contenttest.SampleBundle`. It stands alone: it imports nothing from `content/data` and takes no values from it. Its world is small, a few chunks with the test places side by side and no generated deep, and `place.test.hall` is its start. `contenttest.Deep` grows a copy to a world with the deep, for tests that need one.
+
+A test that needs a value sets it in `content/test`, or in its own copy from `SampleBundle`, never in `content/data`. A record may keep the same ID in both sets where that reads better, but its values in each set are that set's own. A new kind of content that tests use needs entries in both sets: the production records the game plays, and the test records the tests play. Changing a test record changes the tests and goldens that play it, so run them and look at the golden diffs.
+
 ## Checking your work
 
-1. `go tool task content` checks every file against the schemas (`cue vet`). It catches a wrong field or a value of the wrong kind.
-2. `go tool task test -- ./internal/content` loads the real content: it catches a dangling ID, a name that is not `text.<record id>`, a missing text, a value the vocabulary does not allow, and a formula outside effect params that does not compile.
-3. `go tool task test -- ./internal/core/game` starts games on the real content: it catches an unknown effect, event kind or selector, and a bad formula or ID in an effect's params.
-4. `go tool task run -- play --seed 1` plays it. Add `--dev` to reload the content each time you save a file, so a fight can be tuned without restarting. Look for `[missing text:` in what you see.
+1. `go tool task content` checks every file of both sets against the schemas (`cue vet`). It catches a wrong field or a value of the wrong kind.
+2. `go tool task test -- ./internal/content` loads both sets: it catches a dangling ID, a name that is not `text.<record id>`, a missing text, a value the vocabulary does not allow, and a formula outside effect params that does not compile.
+3. Step 2 also runs, on the production content, the checks a new game makes: it catches an unknown effect, event kind or selector, and a bad formula or ID in an effect's params. `go tool task test -- ./internal/core/game` starts games on the test content, which makes the same checks there.
+4. `go tool task run -- play --seed 1` plays the production content. Add `--dev` to reload the content each time you save a file, so a fight can be tuned without restarting. Look for `[missing text:` in what you see.
 
 Before a pull request, `go tool task check` runs all of these and the rest of the tests.

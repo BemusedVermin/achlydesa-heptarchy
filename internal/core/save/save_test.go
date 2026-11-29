@@ -28,7 +28,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
 )
 
-// rig is a game on the sample content's start scenario, with the world kept for tests that edit it.
+// rig is a game on the test content's start scenario, with the world kept for tests that edit it.
 type rig struct {
 	cfg game.Config
 	g   *game.Game

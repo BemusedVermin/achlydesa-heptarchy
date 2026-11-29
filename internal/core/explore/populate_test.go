@@ -8,10 +8,8 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
@@ -106,13 +104,5 @@ func TestTheSameSeedSpawnsTheSameBodies(t *testing.T) {
 	got, want := dummies(second.w), dummies(first.w)
 	if len(want) == 0 || !slices.Equal(got, want) {
 		t.Errorf("bodies = %v, want %v, and some", got, want)
-	}
-}
-
-// TestTheRealWorldStartsWithAboutAThousandIndividuals builds the real 400 by 400 world, which takes seconds.
-func TestTheRealWorldStartsWithAboutAThousandIndividuals(t *testing.T) {
-	_, w, _ := gametest.Start(t, game.Config{Seed: 1, Content: contenttest.Full(t)})
-	if got := w.NextUID(); got < 500 || got > 6000 {
-		t.Errorf("%d individuals at start, want between 500 and 6000 while density is tuned", got)
 	}
 }

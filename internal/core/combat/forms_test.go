@@ -25,7 +25,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
-// ring is a game on an open map built from the real content: the player's fighter, and any of an
+// ring is a game on an open map built from the test content: the player's fighter, and any of an
 // ally, a victim (a test dummy), a clay-cored crawler, a body of old matter, a clay-armed dummy and
 // a body that cannot be grafted onto. Everyone stands on row 0; at gives each body's q.
 type ring struct {
