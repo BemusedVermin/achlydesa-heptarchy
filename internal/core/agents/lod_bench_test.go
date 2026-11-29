@@ -53,14 +53,18 @@ func crowdCell(center api.Cell, i, side int, far bool) api.Cell {
 	return cell
 }
 
-// BenchmarkPhaseWithFarAgents plays one phase at a time of 1,000 minds, one in ten near the party and the
-// rest far from it, on an open floor with wells about.
-func BenchmarkPhaseWithFarAgents(b *testing.B) {
+// crowdGame starts a game of near minds close to the party and far minds away from it, on an open floor
+// with wells about.
+func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game, game.Config) {
+	tb.Helper()
 	wells := map[api.UID]agents.Target{}
-	g, _, _ := gametest.New(b, 1, farContent, func(cfg *game.Config) {
+	g, _, cfg := gametest.New(tb, seed, farContent, func(cfg *game.Config) {
 		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
 			setGround(w, floorGround())
-			return agents.RegisterPlanner(w, farPlanner, crowdPlanner{wells: wells})
+			if err := agents.RegisterPlanner(w, farPlanner, crowdPlanner{wells: wells}); err != nil {
+				return err
+			}
+			return agents.RegisterPlanner(w, carryPlanner, crowdPlanner{wells: wells})
 		}
 		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
 			placeParty(w, crowdParty)
@@ -96,6 +100,13 @@ func BenchmarkPhaseWithFarAgents(b *testing.B) {
 			return nil
 		}
 	})
+	return g, cfg
+}
+
+// BenchmarkPhaseWithFarAgents plays one phase at a time of 1,000 minds, one in ten near the party and the
+// rest far from it.
+func BenchmarkPhaseWithFarAgents(b *testing.B) {
+	g, _ := crowdGame(b, 1, crowdNear, crowdFar)
 	for b.Loop() {
 		if _, err := g.Apply(api.Wait{Source: g.Current(), Until: api.WaitPhase}); err != nil {
 			b.Fatal(err)
