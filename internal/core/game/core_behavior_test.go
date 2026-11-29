@@ -122,6 +122,11 @@ func TestTheTypesOfferedAreTheInnateOnesAndThoseCarried(t *testing.T) {
 	}
 }
 
+// unhandledCommand is a command kind no package handles.
+type unhandledCommand struct{}
+
+func (unhandledCommand) CommandKind() string { return "test.unhandled" }
+
 func TestACommandTheCoreDidNotOfferIsRejectedAndAnUnknownKindIsAnError(t *testing.T) {
 	s := newScene(t, 1, soloParty, dummyRing)
 	dummy := s.body("Dummy").UID
@@ -131,7 +136,7 @@ func TestACommandTheCoreDidNotOfferIsRejectedAndAnUnknownKindIsAnError(t *testin
 	if len(events) != 1 || events[0].EventKind() != api.RejectedKind {
 		t.Errorf("events = %v, want the same arm's second Pin rejected", events)
 	}
-	if _, err := s.g.Apply(unknownCommand{}); err == nil {
+	if _, err := s.g.Apply(unhandledCommand{}); err == nil {
 		t.Error("an unknown command kind was not an error")
 	}
 	if _, err := s.g.View(); err != nil {
