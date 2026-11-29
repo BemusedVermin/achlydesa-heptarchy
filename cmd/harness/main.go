@@ -9,11 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	heptarchy "github.com/BemusedVermin/achlydesa-heptarchy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
 )
-
-const defaultContent = "content/data"
 
 func main() {
 	if err := root().Execute(); err != nil {
@@ -36,7 +34,7 @@ func runCommand() *cobra.Command {
 		Short: "Play seeded games with a random policy and write CSV",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			reg, err := content.Load(dir)
+			reg, err := heptarchy.LoadContent(dir)
 			if err != nil {
 				return err
 			}
@@ -58,7 +56,7 @@ func runCommand() *cobra.Command {
 	cmd.Flags().IntVar(&seeds, "seeds", 1, "number of seeds to play")
 	cmd.Flags().Uint64Var(&seedStart, "seed-start", 1, "first seed")
 	cmd.Flags().IntVar(&steps, "steps", 100, "steps per seed")
-	cmd.Flags().StringVar(&dir, "content", defaultContent, "content directory")
+	cmd.Flags().StringVar(&dir, "content", "", "content folder to load instead of the embedded production content")
 	cmd.Flags().StringVar(&out, "out", "", "CSV file to write (default stdout)")
 	return cmd
 }
@@ -72,7 +70,7 @@ func replayCommand() *cobra.Command {
 		Short: "Replay a command log and print the final hash",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			reg, err := content.Load(dir)
+			reg, err := heptarchy.LoadContent(dir)
 			if err != nil {
 				return err
 			}
@@ -97,7 +95,7 @@ func replayCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().Uint64Var(&seed, "seed", 1, "the seed the log was recorded with")
-	cmd.Flags().StringVar(&dir, "content", defaultContent, "content directory")
+	cmd.Flags().StringVar(&dir, "content", "", "content folder to load instead of the embedded production content")
 	cmd.Flags().BoolVar(&trace, "trace", false, "print each command and the log lines it added before the hash")
 	cmd.Flags().StringVar(&expect, "expect", "", "expected final hash in hex; exit 1 on mismatch")
 	return cmd

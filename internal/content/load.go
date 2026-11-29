@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -36,16 +38,53 @@ func Load(dir string) (*Registry, error) {
 	return newRegistry(bundle)
 }
 
+// LoadFS is Load for the CUE package at dir inside fsys. A package that imports the generated
+// schemas needs the module's cue.mod and those packages in fsys too.
+func LoadFS(fsys fs.FS, dir string) (*Registry, error) {
+	bundle, err := loadBundleFS(fsys, dir)
+	if err != nil {
+		return nil, err
+	}
+	return newRegistry(bundle)
+}
+
+// loadBundle serves a folder through the same loader as an embedded one. The file system is rooted
+// at the nearest enclosing CUE module, so imports of the schemas resolve.
 func loadBundle(dir string) (Bundle, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return Bundle{}, fmt.Errorf("content: resolve %q: %w", dir, err)
 	}
-	files, err := cueFiles(abs)
+	root := moduleRoot(abs)
+	rel, err := filepath.Rel(root, abs)
+	if err != nil {
+		return Bundle{}, fmt.Errorf("content: resolve %q: %w", dir, err)
+	}
+	return loadBundleFS(os.DirFS(root), filepath.ToSlash(rel))
+}
+
+// moduleRoot returns the nearest folder at or above dir that holds a cue.mod, or dir itself.
+func moduleRoot(dir string) string {
+	for current := dir; ; {
+		if info, err := os.Stat(filepath.Join(current, "cue.mod")); err == nil && info.IsDir() {
+			return current
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return dir
+		}
+		current = parent
+	}
+}
+
+func loadBundleFS(fsys fs.FS, dir string) (Bundle, error) {
+	dir = path.Clean(dir)
+	files, err := cueFiles(fsys, dir)
 	if err != nil {
 		return Bundle{}, err
 	}
-	instances := load.Instances(files, &load.Config{Dir: abs})
+	config := &load.Config{FS: fsys, Dir: path.Join("/", dir), ModuleRoot: "/"}
+	instances := load.Instances(files, config)
 	if len(instances) != 1 {
 		return Bundle{}, fmt.Errorf("content: expected one CUE package in %q, found %d", dir, len(instances))
 	}
@@ -65,17 +104,13 @@ func loadBundle(dir string) (Bundle, error) {
 
 // cueFiles lists every .cue file under dir, as paths relative to it in a stable order, so that
 // subfolders such as places/ are part of the same data package.
-func cueFiles(dir string) ([]string, error) {
+func cueFiles(fsys fs.FS, dir string) ([]string, error) {
 	var files []string
-	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".cue" {
+	err := fs.WalkDir(fsys, dir, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || path.Ext(name) != ".cue" {
 			return err
 		}
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return err
-		}
-		files = append(files, "./"+filepath.ToSlash(rel))
+		files = append(files, "./"+strings.TrimPrefix(strings.TrimPrefix(name, dir), "/"))
 		return nil
 	})
 	if err != nil {

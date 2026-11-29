@@ -181,9 +181,10 @@ Content goes from Go structs to CUE schemas to validated data, and almost none o
 2. **`cue get go --local` generates the schemas** as `*_go_gen.cue` files beside the Go structs in `internal/content`, so schema and code never drift.
 3. **Authors write data in CUE** under `content/data`, the production content; the tests have their own test content under `content/test`, on the same schemas. CUE fills defaults and checks references (a form naming an unknown primitive, a creature using an unknown material).
 4. **`cue vet` runs in CI** through `go tool task check`, alongside the tests, so content errors fail before the game starts.
-5. **The loader decodes into Go structs** with `cue/load` and `Value.Decode`, then compiles every Expr formula against a typed environment, with named rules inlined. A formula that references an unknown variable or rule fails at load, not mid-fight.
+5. **The loader decodes into Go structs** with `cue/load` and `Value.Decode`, then compiles every Expr formula against a typed environment, with named rules inlined. A formula that references an unknown variable or rule fails at load, not mid-fight. One loader, `content.LoadFS`, reads from any `fs.FS`; `content.Load(dir)` serves a folder through it, rooted at the nearest `cue.mod`.
 6. **The result is an immutable content registry** that the core reads.
-7. **Dev builds hot-reload.** fsnotify watches `content/`, rebuilds the registry, and swaps it in between ticks.
+7. **The production content ships inside the binaries.** The module root's `embed.go` embeds `content/data`, `cue.mod` and the generated schemas it imports; `cmd/` loads that copy unless `--content` names a folder, and the core never learns of the embed. A test checks that the embedded and the on-disk copy give the same registry hash.
+8. **Dev builds hot-reload.** With `--content`, fsnotify watches the folder, rebuilds the registry, and swaps it in between ticks.
 
 What stays as code versus data:
 
