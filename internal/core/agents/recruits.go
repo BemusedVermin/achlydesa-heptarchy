@@ -13,6 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -47,6 +48,10 @@ func installRecruits(w *sim.World) error {
 				return effects.KnownIDs(raw, map[string]func(api.ContentID) bool{"faction": effects.Known(reg.Faction)})
 			},
 			Apply: applyQuit, Check: checkQuit, Impossible: impossibleUnprompted,
+		},
+		{
+			Name: "rob", Params: []string{"amount"}, Apply: applyRob, Check: checkRob,
+			Impossible: impossibleUnprompted,
 		},
 		{
 			Name: "unprompted", Apply: func(*effects.Context, effects.Params) error { return nil },
@@ -336,6 +341,62 @@ func runRecruits(w *sim.World) error {
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// checkRob holds when a living member of the source's party stands next to it and is not hostile to it.
+func checkRob(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	w := ctx.World
+	party, ok := anatomy.PartyOf(w, ctx.Source)
+	positions := ecs.NewMap[comp.Pos](w.ECS)
+	if !ok || !positions.Has(ctx.Source) {
+		return false, api.Text{ID: notInPartyReason}
+	}
+	dead := ecs.NewMap[comp.Dead](w.ECS)
+	for _, member := range anatomy.Members(w, party) {
+		if member == ctx.Source || dead.Has(member) || !positions.Has(member) ||
+			anatomy.Hostile(w, ctx.Source, member) {
+			continue
+		}
+		if hexmap.CellDistance(positions.Get(ctx.Source).At, positions.Get(member).At) <= 1 {
+			return true, api.Text{}
+		}
+	}
+	return false, api.Text{ID: notInPartyReason}
+}
+
+// applyRob moves up to amount of the party's unbound items, in item order, into the source's own
+// inventory.
+func applyRob(ctx *effects.Context, p effects.Params) error {
+	w := ctx.World
+	if ok, _ := checkRob(ctx, p); !ok {
+		return nil
+	}
+	amount, err := p.Int("amount")
+	if err != nil {
+		return err
+	}
+	party, _ := anatomy.PartyOf(w, ctx.Source)
+	var stacks []comp.ItemStack
+	held := ecs.NewMap[comp.Inventory](w.ECS)
+	if !held.Has(party) {
+		return nil
+	}
+	for _, stack := range held.Get(party).Stacks {
+		if stack.BoundTo == 0 {
+			stacks = append(stacks, stack)
+		}
+	}
+	for _, stack := range stacks {
+		take := min(amount, inventory.Count(w, party, stack.Item, 0))
+		if take <= 0 {
+			continue
+		}
+		if reason := inventory.Transfer(w, party, ctx.Source, ctx.Source, stack.Item, take); reason != inventory.None {
+			return fmt.Errorf("agents: robbing %q was refused with reason %d", stack.Item, reason)
+		}
+		amount -= take
 	}
 	return nil
 }

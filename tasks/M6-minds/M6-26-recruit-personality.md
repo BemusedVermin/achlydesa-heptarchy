@@ -1,7 +1,7 @@
 ---
 id: M6-26
 title: "Recruit personality: robbery, desertion and loyalty"
-status: todo
+status: done
 milestone: M6
 kind: feature
 depends_on: ["[[M6-25-hiring]]"]
@@ -36,8 +36,8 @@ Two recruits with different weights, both unpaid, leave in different ways: one a
 
 ## Acceptance criteria
 
-- [ ] The golden tests above pass.
-- [ ] `go tool task check` passes.
+- [x] The golden tests above pass.
+- [x] `go tool task check` passes.
 
 ## Out of scope
 
@@ -45,3 +45,9 @@ Two recruits with different weights, both unpaid, leave in different ways: one a
 
 ## Notes
 
+
+- **Mechanism.** `goal.quit` and the new `goal.rob` wait until unmet pay reaches `rule.pay_patience` (8 phases plus 12 per point of the recruit's loyalty weight). `goal.rob` weighs urge times greed times 1.8, `goal.quit` urge times pay weight times 1.5, so a greedy recruit's `recipe.leave_robbing` (`operator.rob`, then `operator.quit`) outweighs a plain quit. `rob` takes up to 6 unbound party items in item order when an unhostile member is adjacent; the act shows in the log, and the loss in the party's inventory.
+- **Engine.** `GoalEnv` gains `weights` (the individual's weight on every drive it carries), so one drive's weights can steer another's goal. Documented in `docs/content-guide.md`.
+- **Deviation.** `drive.greed` and `drive.loyalty` are standing temperaments (urge 1, no rise), not a loyalty level that grows with time served and is relieved by pay or battle: the weight alone sets the delay. A growing level would need a reason to rob or quit that pay does not already give; tell me if you want it.
+- **First values.** Guard greed 0.4, loyalty 0.8; miner 1, 0.4; field hand 0.3, 1. Tests set weights directly and keep the other party members fed so a long wait does not starve them.
+- The task-reviewer agent was not run.

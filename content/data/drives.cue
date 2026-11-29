@@ -82,6 +82,18 @@ drives: {
 		rise: "1"
 		urge: "min(level / 10, 1)"
 	}
+	// Temperaments: they do not move, and a recruit's weight on each decides how it acts as pay goes
+	// unmet. Greed takes from the party on the way out; loyalty puts the leaving off.
+	"drive.greed": {
+		name: "text.drive.greed"
+		kind: "desire"
+		urge: "1"
+	}
+	"drive.loyalty": {
+		name: "text.drive.loyalty"
+		kind: "desire"
+		urge: "1"
+	}
 }
 
 // An individual's weight lies between half and one and a half times its template's.
@@ -102,4 +114,6 @@ text: {
 	"text.drive.haul_water": "hauling water"
 	"text.drive.haul_food":  "hauling food"
 	"text.drive.work":       "work"
+	"text.drive.greed":      "greed"
+	"text.drive.loyalty":    "loyalty"
 }

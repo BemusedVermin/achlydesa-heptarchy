@@ -96,7 +96,7 @@ _#Resident: {
 _#Recruit: _#Resident & {
 	tags: ["hirable"]
 	actions: [
-		"action.step", "action.strike", "action.work", "action.chat", "action.grumble", "action.quit",
+		"action.step", "action.strike", "action.work", "action.chat", "action.grumble", "action.rob", "action.quit",
 	]
 	lists: types: ["type.cut"]
 	...
@@ -137,19 +137,19 @@ templates: {
 	"template.person.guard": _#Recruit & {
 		name: "text.template.person.guard"
 		appearance: {glyph: "g", color: "red"}
-		drives: {"drive.pay": 1, "drive.work": 0.3}
+		drives: {"drive.pay": 1, "drive.work": 0.3, "drive.greed": 0.4, "drive.loyalty": 0.8}
 		recruit: {wants: [{tag: "lees", count: 1}], worth: 2}
 	}
 	"template.person.miner": _#Recruit & {
 		name: "text.template.person.miner"
 		appearance: {glyph: "m", color: "yellow"}
-		drives: {"drive.pay": 1, "drive.work": 0.3}
+		drives: {"drive.pay": 1, "drive.work": 0.3, "drive.greed": 1, "drive.loyalty": 0.4}
 		recruit: {wants: [{tag: "fuel", count: 1}], worth: 3}
 	}
 	"template.person.field_hand": _#Recruit & {
 		name: "text.template.person.field_hand"
 		appearance: {glyph: "h", color: "green"}
-		drives: {"drive.pay": 1, "drive.work": 0.3}
+		drives: {"drive.pay": 1, "drive.work": 0.3, "drive.greed": 0.3, "drive.loyalty": 1}
 		recruit: {wants: [{tag: "edible", count: 1}], worth: 2}
 	}
 	"template.person.reaper": _#Person & {

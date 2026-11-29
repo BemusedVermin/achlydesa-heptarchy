@@ -184,7 +184,7 @@ Brief: [M6-minds/README.md](M6-minds/README.md)
 | [M6-23](M6-minds/M6-23-residents.md) | Residents: roles, jobs and a town that can run dry | done | content | M | M6-15, M6-16, M6-18, M6-22 |
 | [M6-24](M6-minds/M6-24-party-needs.md) | The party eats, drinks and rests | done | feature | M | M6-03, M6-07, M6-13 |
 | [M6-25](M6-minds/M6-25-hiring.md) | Hiring recruits, pay and quitting | done | feature | M | M6-19, M6-23, M6-24 |
-| [M6-26](M6-minds/M6-26-recruit-personality.md) | Recruit personality: robbery, desertion and loyalty | todo | feature | M | M6-25 |
+| [M6-26](M6-minds/M6-26-recruit-personality.md) | Recruit personality: robbery, desertion and loyalty | done | feature | M | M6-25 |
 | [M6-27](M6-minds/M6-27-exotic-recruits.md) | Graftable and exotic recruits | todo | content | S | M6-21, M6-26 |
 | [M6-28](M6-minds/M6-28-golden-and-budget.md) | Golden scenarios for the exit criteria, and the step budget | todo | test | M | M6-17, M6-21, M6-23, M6-26 |
 

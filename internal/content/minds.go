@@ -92,11 +92,13 @@ type BeliefEnv struct {
 }
 
 // GoalEnv is what a goal's weight formula sees: the level of its drive, the individual's weight on
-// it, and the drive's urge at that level. All are 0 for a goal with no drive.
+// it, and the drive's urge at that level. All are 0 for a goal with no drive. Weights holds the
+// individual's weight on every drive it carries, keyed by drive ID, and reads 0 for one it lacks.
 type GoalEnv struct {
-	Level  float64 `expr:"level"`
-	Weight float64 `expr:"weight"`
-	Urge   float64 `expr:"urge"`
+	Level   float64            `expr:"level"`
+	Weight  float64            `expr:"weight"`
+	Urge    float64            `expr:"urge"`
+	Weights map[string]float64 `expr:"weights"`
 }
 
 type compiledGoal struct {
