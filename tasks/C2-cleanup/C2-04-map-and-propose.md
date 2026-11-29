@@ -1,7 +1,7 @@
 ---
 id: C2-04
 title: Map the core as it is, and propose the simulation core
-status: in-progress
+status: done
 milestone: C2
 kind: debt
 depends_on: ["[[C2-02-embed-content]]"]
@@ -175,18 +175,18 @@ The owner's framing (2026-11-27):
 
 ## Acceptance criteria
 
-- [ ] `proposal.md` has all eleven parts in order, every term in the model is defined where it first appears, and both graphs render on GitHub.
-- [ ] The divide table puts every effect primitive, component and rule in Go today into one of the three layers.
-- [ ] The engine vocabulary contains no word from the glossary's Game section.
-- [ ] The learning interface gives its step API's signatures and how runs go side by side.
-- [ ] The rule-language part writes the same four rules in each option, and its choice is filed as a `kind: question` task that the rule-moving tasks depend on. So is the simultaneity question.
-- [ ] The cost model gives an estimate for each C2-03 benchmark, with its reasoning.
-- [ ] Every package in `internal/core` today appears in the move table.
-- [ ] In the proposed graph, every piece of state has one owner, map state included, and every arrow names the API it goes through.
-- [ ] Every row of the rules table names the task that moves it.
-- [ ] The implementation tasks, the questions, the docs task and the lock-in are filed as `proposed`, with rows in `tasks/INDEX.md` and the brief.
-- [ ] `git diff --name-only origin/master...HEAD` lists only files under `tasks/`.
-- [ ] `go tool task check-pr` passes.
+- [x] `proposal.md` has all eleven parts in order, every term in the model is defined where it first appears, and both graphs render on GitHub.
+- [x] The divide table puts every effect primitive, component and rule in Go today into one of the three layers.
+- [x] The engine vocabulary contains no word from the glossary's Game section.
+- [x] The learning interface gives its step API's signatures and how runs go side by side.
+- [x] The rule-language part writes the same four rules in each option, and its choice is filed as a `kind: question` task that the rule-moving tasks depend on. So is the simultaneity question.
+- [x] The cost model gives an estimate for each C2-03 benchmark, with its reasoning.
+- [x] Every package in `internal/core` today appears in the move table.
+- [x] In the proposed graph, every piece of state has one owner, map state included, and every arrow names the API it goes through.
+- [x] Every row of the rules table names the task that moves it.
+- [x] The implementation tasks, the questions, the docs task and the lock-in are filed as `proposed`, with rows in `tasks/INDEX.md` and the brief.
+- [x] `git diff --name-only origin/master...HEAD` lists only files under `tasks/`.
+- [x] `go tool task check-pr` passes.
 
 ## Out of scope
 
@@ -195,3 +195,21 @@ The owner's framing (2026-11-27):
 - Making the core a public package or its own module: the boundary allows it, and the owner decides later.
 
 ## Notes
+
+**Shape of the proposal.** The engine moves to a new root, `internal/engine`, as 12 components (kernel, registry, store, space, gen, timeline, observe, rules, control, detail, measure, session). `internal/core` keeps only this game's shell (`api`, `game`, `gametest`), and `internal/content` stays as a facade. That keeps every C2-03 game-level test's imports unchanged. The proposal's part 6, choice 4, gives the reasons; it isn't filed as a question because a path is easy to reverse.
+
+**Questions filed:** C2-05 (simultaneity), C2-06 (the rule language) and C2-07 (how the store holds declared state). The rule-moving tasks depend on C2-06 through C2-14, which every later rule task depends on.
+
+**Implementation tasks filed:** C2-08 to C2-23, then C2-24 (docs) and C2-25 (the lock-in, in the owner's session), all `proposed`. Each implementation task carries the four criteria the spec asks for.
+
+**Deviations and assumptions:**
+
+- **No benchmark baseline yet.** C2-03 runs side by side with this task, so its baseline isn't in its Notes. The cost model's estimates are ratios to that baseline, and all are reasoned guesses.
+- **The word "action".** It is in the glossary's Game section, so the engine vocabulary calls the timed thing a **job**, and the game's actions start jobs. The proposal's model uses "choice" for what a controller picks. `comp.Pending` becomes `timeline.Job` (C2-12's renames); C2-24 adds the glossary entry.
+- **The rule examples assume C2-06's recommendation.** Part 4's and part 10's library names (`lib/body.damage`, `body.star`) take Starlark as given. If `/decide` picks another option, only the file extensions change.
+- **How the graphs were checked.** Both graphs parse with Mermaid 11.4.1, run in Node with jsdom. The full graph has 205 arrows, under GitHub's 500-edge limit.
+
+**For the owner:**
+
+- The proposal's part 6 has five recommendations made without a question: the engine's path (4), the typed view (5), typed events (6), sharing the content library (7) and the mask's action space (8). Each is reversible.
+- C2-21 may regenerate goldens if C2-05 picks "together". Its spec allows that, in that task only.

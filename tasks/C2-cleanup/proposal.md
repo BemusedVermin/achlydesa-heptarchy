@@ -379,7 +379,7 @@ The engine is meant to be reusable, but most of it speaks this game:
 - **Components:** `comp.Part` with `Integrity`, `MaxIntegrity`, `Vital` and `Grants` (`comp/comp.go:162-171`); `Graft` and `Reattached` (`:203`, `:208`); `Protected`, `Dead` and `Downed` (`:179-187`); `Party`, `Calm`, `Trail`, `RestPlace` (`:29`, `:48`, `:54`, `:119`); `Allegiance` with a `Faction` (`:211`); `Drives`, `Languages`, `Affordance`, `Source` (`comp/drives.go:8`, `comp/languages.go:6`, `comp/inventory.go:20`, `:31`).
 - **Fixed vocabularies in Go:** grant kinds `"action" | "targeting" | "speed"` (`comp/comp.go:150-151`); channel tags `body`, `part`, `grant:` (`internal/core/anatomy/install.go:16-20`).
 - **Formula environments:** `content.BodyEnv` has `grafts`, `graft`, `integrity`, `winding_up` and `is_party` (`internal/content/env.go:29-51`), and `CombatConfig` has `CorpseGlyph`, `AttackTag` and `MaterialClaim` (`internal/content/types.go:470-492`).
-- **Primitives:** 33 effect primitives are registered in Go. 25 of them only mean something in this game: `damage`, `sever`, `attach_part`, `act_alone`, `spawn_from_part`, `remove_corpse`, `hire`, `rob` and the rest (part 4 classifies each).
+- **Primitives:** 27 effect primitives are registered in Go. All but the four timing primitives only mean something in this game: `damage`, `sever`, `attach_part`, `act_alone`, `spawn_from_part`, `remove_corpse`, `hire`, `rob` and the rest (part 4 classifies each).
 - **Events:** `api.PartDamaged`, `BodyDied`, `PartyWiped`, `AlertStarted`, `Fell`, `PartyWoke` (`internal/core/api/combat.go`, `api/explore.go`) are engine types.
 
 ### 2.4 Code that must know another package's internals
