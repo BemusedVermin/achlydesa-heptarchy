@@ -232,6 +232,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
+| [C2-03.F1](followups/C2-03.F1-graft-strikes-ally.md) | A graft acting on its own strikes its host's ally | proposed | bug | unplanned | C2-03 |
+| [C2-03.F2](followups/C2-03.F2-goap-never-walks.md) | A GOAP mind plans a walk but never takes its first step | proposed | bug | unplanned | C2-03 |
+| [C2-03.F3](followups/C2-03.F3-export-fails-at-descent.md) | An export fails at the test descent's soop openings | proposed | bug | unplanned | C2-03 |
+| [C2-03.F4](followups/C2-03.F4-no-flee-recipe.md) | Fleeing: no recipe meets goal.flee, so a terrified creature freezes | proposed | content | unplanned | C2-03 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
