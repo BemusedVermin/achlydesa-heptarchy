@@ -75,10 +75,11 @@ drives: {
 		kind: "desire"
 		urge: "1"
 	}
-	// Raised by going unpaid, once something pays and hires.
+	// Rises a phase at a time since the last payment, and is met by being paid.
 	"drive.pay": {
 		name: "text.drive.pay"
 		kind: "desire"
+		rise: "1"
 		urge: "min(level / 10, 1)"
 	}
 }

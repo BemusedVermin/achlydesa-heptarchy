@@ -67,27 +67,29 @@ goals: {
 	"goal.work": {
 		drive: "drive.work"
 		want: [{fact: "drive_met", tag: "drive.work"}]
-		when:   "known[\"affordance.work\"]"
+		when:   "!party && known[\"affordance.work\"]"
 		weight: "urge * weight"
 	}
 	"goal.wander": {
+		when:   "!party"
 		weight: "0.05"
 	}
 	// Tell a near agent what it does not know. Only applies when one is in reach with something to
 	// hear; weaker than any drive, stronger than wandering.
 	"goal.chat": {
+		when:   "!party"
 		weight: "0.08"
 	}
 	// Fight a hostile believed near. Weighed against the drives like any goal.
 	"goal.fight": {
-		when:   "hostile"
+		when:   "hostile && !party"
 		weight: "0.5"
 	}
 	// Run from it when safety, which is terror, is low.
 	"goal.flee": {
 		drive: "drive.safety"
 		want: [{fact: "drive_met", tag: "drive.safety"}]
-		when:   "hostile && !met[\"drive.safety\"]"
+		when:   "hostile && !party && !met[\"drive.safety\"]"
 		weight: "urge * weight"
 	}
 }

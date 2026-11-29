@@ -43,6 +43,7 @@ _terrorOnDeath: {
 _actions: [
 	"action.step", "action.strike", "action.sweep", "action.sever", "action.pin", "action.stand",
 	"action.give", "action.graft", "action.take", "action.put", "action.consume", "action.rest",
+	"action.hire", "action.pay",
 ]
 _innateTypes: ["type.cut", "type.name", "type.press"]
 
@@ -82,11 +83,22 @@ _#Resident: {
 	}
 	body:    "body.human"
 	faction: "faction.town"
-	actions: [
+	actions: [...string] | *[
 		"action.step", "action.take", "action.put", "action.consume", "action.sleep", "action.worship",
 		"action.work", "action.chat",
 	]
 	triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
+	...
+}
+
+// A person the party can hire. The party feeds a recruit it hires, so it carries no needs but pay and
+// work, and it fights for the party once hired.
+_#Recruit: _#Resident & {
+	tags: ["hirable"]
+	actions: [
+		"action.step", "action.strike", "action.work", "action.chat", "action.grumble", "action.quit",
+	]
+	lists: types: ["type.cut"]
 	...
 }
 
@@ -119,6 +131,26 @@ templates: {
 		name: "text.template.person.farmer"
 		appearance: {glyph: "f", color: "green"}
 		drives: _residentNeeds & {"drive.haul_food": 0.3}
+	}
+	// The people the party can hire: what each wants, and how many payments a hire asks. First values,
+	// for tuning.
+	"template.person.guard": _#Recruit & {
+		name: "text.template.person.guard"
+		appearance: {glyph: "g", color: "red"}
+		drives: {"drive.pay": 1, "drive.work": 0.3}
+		recruit: {wants: [{tag: "lees", count: 1}], worth: 2}
+	}
+	"template.person.miner": _#Recruit & {
+		name: "text.template.person.miner"
+		appearance: {glyph: "m", color: "yellow"}
+		drives: {"drive.pay": 1, "drive.work": 0.3}
+		recruit: {wants: [{tag: "fuel", count: 1}], worth: 3}
+	}
+	"template.person.field_hand": _#Recruit & {
+		name: "text.template.person.field_hand"
+		appearance: {glyph: "h", color: "green"}
+		drives: {"drive.pay": 1, "drive.work": 0.3}
+		recruit: {wants: [{tag: "edible", count: 1}], worth: 2}
 	}
 	"template.person.reaper": _#Person & {
 		drives: _partyNeeds
@@ -265,6 +297,9 @@ text: {
 	"text.template.person.resident":      "A resident"
 	"text.template.person.hauler":        "A hauler"
 	"text.template.person.farmer":        "A farmer"
+	"text.template.person.guard":         "A guard"
+	"text.template.person.miner":         "A miner"
+	"text.template.person.field_hand":    "A field hand"
 	"text.template.source.well":          "A well"
 	"text.template.container.cistern":    "A cistern"
 	"text.template.container.larder":     "A larder"

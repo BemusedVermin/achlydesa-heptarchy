@@ -87,6 +87,8 @@ type BeliefEnv struct {
 	Met   map[string]bool `expr:"met"`
 	// Hostile is whether the agent believes a body hostile to it is near.
 	Hostile bool `expr:"hostile"`
+	// Party is whether the agent is a member of a party.
+	Party bool `expr:"party"`
 }
 
 // GoalEnv is what a goal's weight formula sees: the level of its drive, the individual's weight on

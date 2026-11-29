@@ -1,0 +1,320 @@
+package agents
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/mlange-42/ark/ecs"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+)
+
+const recruitSystem = "agents.recruits"
+
+// Text IDs of the reasons a hire or a payment is refused.
+const (
+	notInPartyReason api.ContentID = "text.agents.not_in_party"
+	partyFullReason  api.ContentID = "text.agents.party_full"
+	cannotPayReason  api.ContentID = "text.agents.cannot_pay"
+	cannotQuitReason api.ContentID = "text.agents.cannot_quit"
+)
+
+func installRecruits(w *sim.World) error {
+	drive := map[string]effects.Kind{"drive": effects.KindText}
+	for _, p := range []effects.Primitive{
+		{
+			Name: "hire", Params: []string{"drive"}, Kinds: drive, VerifyContent: verifyDrive,
+			Apply: applyHire, Check: checkHire, Impossible: impossibleHire,
+		},
+		{
+			Name: "pay", Params: []string{"drive"}, Kinds: drive, VerifyContent: verifyDrive,
+			Apply: applyPay, Check: checkPay, Impossible: impossiblePay,
+		},
+		{
+			Name: "quit", Params: []string{"faction"},
+			Kinds: map[string]effects.Kind{"faction": effects.KindText},
+			VerifyContent: func(reg *content.Registry, raw map[string]string) error {
+				return effects.KnownIDs(raw, map[string]func(api.ContentID) bool{"faction": effects.Known(reg.Faction)})
+			},
+			Apply: applyQuit, Check: checkQuit, Impossible: impossibleUnprompted,
+		},
+		{
+			Name: "unprompted", Apply: func(*effects.Context, effects.Params) error { return nil },
+			Impossible: impossibleUnprompted,
+		},
+	} {
+		if err := effects.Register(w, p); err != nil {
+			return err
+		}
+	}
+	return w.Systems.Register(sim.System{Name: recruitSystem, Cadence: sim.PerEntry, Run: runRecruits})
+}
+
+// recruitOf is the recruit definition of the body's template.
+func recruitOf(w *sim.World, body ecs.Entity) (content.RecruitDef, bool) {
+	template, ok := w.Content.Template(w.TemplateOf(body))
+	if !ok || template.Recruit == nil {
+		return content.RecruitDef{}, false
+	}
+	return *template.Recruit, true
+}
+
+// payment picks, from the holder's unbound stacks in item order, the items that meet each want, or
+// reports false when the holder cannot.
+func payment(w *sim.World, holder ecs.Entity, wants []content.WantDef) ([]comp.ItemStack, bool) {
+	inventories := ecs.NewMap[comp.Inventory](w.ECS)
+	if !inventories.Has(holder) {
+		return nil, len(wants) == 0
+	}
+	left := map[api.ContentID]int{}
+	for _, stack := range inventories.Get(holder).Stacks {
+		if stack.BoundTo == 0 {
+			left[stack.Item] += stack.Count
+		}
+	}
+	var out []comp.ItemStack
+	for _, want := range wants {
+		need := want.Count
+		for _, stack := range inventories.Get(holder).Stacks {
+			if need == 0 {
+				break
+			}
+			item, ok := w.Content.Item(stack.Item)
+			if !ok || stack.BoundTo != 0 || !slices.Contains(item.Tags, want.Tag) {
+				continue
+			}
+			take := min(need, left[stack.Item])
+			if take > 0 {
+				left[stack.Item] -= take
+				need -= take
+				out = append(out, comp.ItemStack{Item: stack.Item, Count: take})
+			}
+		}
+		if need > 0 {
+			return nil, false
+		}
+	}
+	return out, true
+}
+
+func priceText(wants []content.WantDef) string {
+	parts := make([]string, len(wants))
+	for i, want := range wants {
+		parts[i] = strconv.Itoa(want.Count) + " " + want.Tag
+	}
+	return strings.Join(parts, ", ")
+}
+
+func livingMembers(w *sim.World, party ecs.Entity) int {
+	dead := ecs.NewMap[comp.Dead](w.ECS)
+	n := 0
+	for _, member := range anatomy.Members(w, party) {
+		if !dead.Has(member) {
+			n++
+		}
+	}
+	return n
+}
+
+func cannotPay(wants []content.WantDef) api.Text {
+	return api.Text{ID: cannotPayReason, Args: map[string]string{"price": priceText(wants)}}
+}
+
+func checkHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	w := ctx.World
+	party, ok := anatomy.PartyOf(w, ctx.Source)
+	if !ok {
+		return false, api.Text{ID: notInPartyReason}
+	}
+	def, _ := recruitOf(w, ctx.Target)
+	if livingMembers(w, party) >= w.Content.Party().Slots {
+		return false, api.Text{ID: partyFullReason}
+	}
+	wants := content.RecruitBundle(def)
+	if _, ok := payment(w, party, wants); !ok {
+		return false, cannotPay(wants)
+	}
+	return true, api.Text{}
+}
+
+func impossibleHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	_, hirable := recruitOf(ctx.World, ctx.Target)
+	_, member := anatomy.PartyOf(ctx.World, ctx.Target)
+	return !hirable || member || anatomy.OutOfFight(ctx.World, ctx.Target), api.Text{}
+}
+
+// applyHire takes the bundle from the party's inventory into the recruit's, and makes the recruit
+// the party's last member with the allegiance of whoever hired it, hired and paid up.
+func applyHire(ctx *effects.Context, p effects.Params) error {
+	w := ctx.World
+	if ok, _ := checkHire(ctx, p); !ok {
+		return nil
+	}
+	drive, err := p.String("drive")
+	if err != nil {
+		return err
+	}
+	party, _ := anatomy.PartyOf(w, ctx.Source)
+	def, _ := recruitOf(w, ctx.Target)
+	if err := handOver(ctx, party, content.RecruitBundle(def)); err != nil {
+		return err
+	}
+	if allegiances := ecs.NewMap[comp.Allegiance](w.ECS); allegiances.Has(ctx.Source) {
+		sim.Put(w, ctx.Target, *allegiances.Get(ctx.Source))
+	}
+	anatomy.Join(w, party, ctx.Target)
+	timeline.Resume(w, ctx.Target)
+	drop(w, ctx.Target)
+	ecs.NewMap[comp.Mind](w.ECS).Get(ctx.Target).Goal = ""
+	setPaid(w, ctx.Target, drive)
+	return nil
+}
+
+// handOver moves the items that meet the wants from the holder to the target, by the source.
+func handOver(ctx *effects.Context, holder ecs.Entity, wants []content.WantDef) error {
+	stacks, _ := payment(ctx.World, holder, wants)
+	for _, stack := range stacks {
+		if reason := inventory.Transfer(
+			ctx.World, holder, ctx.Target, ctx.Source, stack.Item, stack.Count,
+		); reason != inventory.None {
+			return fmt.Errorf(
+				"agents: handing over %q was refused with reason %d after its check passed",
+				stack.Item,
+				reason,
+			)
+		}
+	}
+	return nil
+}
+
+func setPaid(w *sim.World, body ecs.Entity, drive string) {
+	carriers := ecs.NewMap[comp.Drives](w.ECS)
+	if carriers.Has(body) {
+		if _, carried := carriers.Get(body).Levels[api.ContentID(drive)]; carried {
+			carriers.Get(body).Levels[api.ContentID(drive)] = 0
+		}
+	}
+}
+
+// payee reports whether the target is a hirable member of the source's party.
+func payee(w *sim.World, source, target ecs.Entity) bool {
+	if _, ok := recruitOf(w, target); !ok {
+		return false
+	}
+	mine, ok := anatomy.PartyOf(w, source)
+	theirs, member := anatomy.PartyOf(w, target)
+	return ok && member && mine == theirs
+}
+
+func checkPay(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	w := ctx.World
+	if !payee(w, ctx.Source, ctx.Target) {
+		return false, api.Text{ID: notInPartyReason}
+	}
+	party, _ := anatomy.PartyOf(w, ctx.Source)
+	def, _ := recruitOf(w, ctx.Target)
+	if _, ok := payment(w, party, def.Wants); !ok {
+		return false, cannotPay(def.Wants)
+	}
+	return true, api.Text{}
+}
+
+func impossiblePay(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	return !payee(ctx.World, ctx.Source, ctx.Target), api.Text{}
+}
+
+// applyPay hands the recruit its upkeep from the party's inventory, and its drive for pay is met.
+func applyPay(ctx *effects.Context, p effects.Params) error {
+	if ok, _ := checkPay(ctx, p); !ok {
+		return nil
+	}
+	drive, err := p.String("drive")
+	if err != nil {
+		return err
+	}
+	party, _ := anatomy.PartyOf(ctx.World, ctx.Source)
+	def, _ := recruitOf(ctx.World, ctx.Target)
+	if err := handOver(ctx, party, def.Wants); err != nil {
+		return err
+	}
+	setPaid(ctx.World, ctx.Target, drive)
+	return nil
+}
+
+func checkQuit(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	party, ok := anatomy.PartyOf(ctx.World, ctx.Source)
+	leads := ok && ecs.NewMap[comp.Party](ctx.World.ECS).Get(party).Leader == ctx.World.UIDOf(ctx.Source)
+	if !ok || leads {
+		return false, api.Text{ID: cannotQuitReason}
+	}
+	return true, api.Text{}
+}
+
+// impossibleUnprompted hides an act that is only ever a body's own choice from the player who
+// controls it.
+func impossibleUnprompted(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+	return timeline.ControllerOf(ctx.World, ctx.Source) == timeline.PlayerController, api.Text{}
+}
+
+// applyQuit takes the body out of its party and makes it its own again, with the allegiance
+// the effect names. Its body, grafts, pieces and inventory go with it.
+func applyQuit(ctx *effects.Context, p effects.Params) error {
+	w := ctx.World
+	if ok, _ := checkQuit(ctx, p); !ok {
+		return nil
+	}
+	faction, err := p.String("faction")
+	if err != nil {
+		return err
+	}
+	body := ctx.Source
+	anatomy.Leave(w, body)
+	sim.Put(w, body, comp.Allegiance{Faction: api.ContentID(faction)})
+	if actors := ecs.NewMap[comp.Actor](w.ECS); actors.Has(body) {
+		actors.Get(body).Controller = MindController
+	}
+	timeline.Resume(w, body)
+	drop(w, body)
+	ecs.NewMap[comp.Mind](w.ECS).Get(body).Goal = ""
+	return nil
+}
+
+// runRecruits lets each recruit that follows the party think. One whose goal is its own, such as
+// grumbling or quitting, is handed to the mind controller until the goal changes or its plan is done.
+func runRecruits(w *sim.World) error {
+	dead := ecs.NewMap[comp.Dead](w.ECS)
+	delegates := ecs.NewMap[comp.Delegate](w.ECS)
+	minds := ecs.NewMap[comp.Mind](w.ECS)
+	var bodies []ecs.Entity
+	query := ecs.NewFilter2[comp.Mind, comp.MemberOf](w.ECS).Query()
+	for query.Next() {
+		bodies = append(bodies, query.Entity())
+	}
+	for _, body := range w.SortByUID(bodies) {
+		if dead.Has(body) || anatomy.OutOfFight(w, body) || delegates.Has(body) ||
+			timeline.ControllerOf(w, body) == timeline.PlayerController {
+			continue
+		}
+		if _, hirable := recruitOf(w, body); !hirable {
+			continue
+		}
+		if err := think(w, body); err != nil {
+			return err
+		}
+		if minds.Get(body).Goal != "" {
+			if err := timeline.DelegateTo(w, body, MindController); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -373,6 +373,23 @@ type Template struct {
 	// Affordances are what an entity of this template gives from the moment it spawns, as
 	// "affordance." IDs, which makes it a landmark.
 	Affordances []api.ContentID `json:"affordances,omitempty"`
+	// Recruit makes a body of this template hirable by a party.
+	Recruit *RecruitDef `json:"recruit,omitempty"`
+}
+
+// RecruitDef is what a hirable person wants and brings.
+type RecruitDef struct {
+	// Wants are the item tags the person is paid in, each with the count one payment asks of it.
+	Wants []WantDef `json:"wants"`
+	// Worth scales a payment into the bundle hiring asks, rounded up.
+	Worth float64 `json:"worth"`
+}
+
+// WantDef is a count of the items that carry a tag.
+type WantDef struct {
+	// Tag is one of vocabulary.tags.items.
+	Tag   string `json:"tag"`
+	Count int    `json:"count"`
 }
 
 // TriggerRole is which subject of an event a trigger's entity must be.

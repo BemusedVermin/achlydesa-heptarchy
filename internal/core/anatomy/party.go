@@ -67,3 +67,27 @@ func nameOf(w *sim.World, uid api.UID) string {
 	e, _ := w.ByUID(uid)
 	return w.Content.Render(w.Content.TemplateName(w.TemplateOf(e)))
 }
+
+// Join makes the body the last member of the party.
+func Join(w *sim.World, party, member ecs.Entity) {
+	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
+	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
+	state.Order = append(state.Order, w.UIDOf(member))
+}
+
+// Leave takes the member out of the party. It reports false for a body that is not a member or is
+// the party's leader, which cannot leave.
+func Leave(w *sim.World, member ecs.Entity) bool {
+	party, ok := PartyOf(w, member)
+	if !ok {
+		return false
+	}
+	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
+	uid := w.UIDOf(member)
+	if state.Leader == uid {
+		return false
+	}
+	state.Order = slices.DeleteFunc(state.Order, func(other api.UID) bool { return other == uid })
+	ecs.NewMap[comp.MemberOf](w.ECS).Remove(member)
+	return true
+}

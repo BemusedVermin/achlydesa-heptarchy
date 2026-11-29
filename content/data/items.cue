@@ -5,7 +5,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/content"
 items: [string]: content.#Item & {bound: *false | bool}
 
 items: {
-	"item.coal": {name: "text.item.coal", tags: ["consumable"]}
+	"item.coal": {name: "text.item.coal", tags: ["consumable", "fuel"]}
 	"item.salk_dust": {name: "text.item.salk_dust", tags: ["consumable"]}
 	"item.lake_water": {
 		name: "text.item.lake_water"
@@ -14,7 +14,7 @@ items: {
 	}
 	"item.daylight_jar": {name: "text.item.daylight_jar", tags: ["consumable"]}
 	"item.violet_blood": {name: "text.item.violet_blood", tags: ["consumable"]}
-	"item.lees": {name: "text.item.lees", tags: ["consumable"]}
+	"item.lees": {name: "text.item.lees", tags: ["consumable", "lees"]}
 	// A belonging of one candidate, burned by the keepsake type against that candidate.
 	"item.keepsake": {name: "text.item.keepsake", tags: ["keepsake"], bound: true}
 }

@@ -123,6 +123,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	problems = append(problems, registry.checkAffordances()...)
 	problems = append(problems, registry.checkMinds()...)
 	problems = append(problems, registry.checkParty()...)
+	problems = append(problems, registry.checkRecruits()...)
 	problems = append(problems, registry.checkWorld()...)
 	problems = append(problems, registry.checkPieces()...)
 	problems = append(problems, registry.checkSettlements()...)
