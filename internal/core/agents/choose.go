@@ -6,6 +6,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
@@ -34,7 +35,7 @@ func beliefEnv(s State) content.BeliefEnv {
 
 // Choose picks the goal the body works toward: the applicable goal with the highest weight, the
 // body's current goal counting agents.keep_bonus more. A goal whose drive the body does not carry
-// never applies. Ties go to the lowest goal ID. It returns "" when no goal applies.
+// never applies, nor does one weighing nothing. Ties go to the lowest goal ID. It returns "" when no goal applies.
 func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
 	beliefs, err := StateOf(w, body)
 	if err != nil {
@@ -46,6 +47,7 @@ func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
 		return "", err
 	}
 	env.Hostile = len(foes) > 0
+	_, env.Party = anatomy.PartyOf(w, body)
 	current := ecs.NewMap[comp.Mind](w.ECS).Get(body).Goal
 	var carried *comp.Drives
 	if carriers := ecs.NewMap[comp.Drives](w.ECS); carriers.Has(body) {
@@ -87,6 +89,9 @@ func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
 		score, err := w.Content.GoalWeight(id, goalEnv)
 		if err != nil {
 			return "", fmt.Errorf("agents: body %d: %w", w.UIDOf(body), err)
+		}
+		if score <= 0 {
+			continue
 		}
 		if id == current {
 			score += w.Content.Agents().KeepBonus

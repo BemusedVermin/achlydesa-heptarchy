@@ -30,8 +30,8 @@ func TestDriveFormulas(t *testing.T) {
 	if err != nil || urge <= 0 || urge >= 1 {
 		t.Errorf("water urge at level 6 = %v, %v; want between 0 and 1", urge, err)
 	}
-	if rise, err := registry.DriveRise("drive.pay", DriveEnv{}); err != nil || rise != 0 {
-		t.Errorf("pay rise = %v, %v; want 0 for a desire without a rise", rise, err)
+	if rise, err := registry.DriveRise("drive.work", DriveEnv{}); err != nil || rise != 0 {
+		t.Errorf("work rise = %v, %v; want 0 for a desire without a rise", rise, err)
 	}
 	if _, err := registry.DriveUrge("drive.safety", DriveEnv{Level: -40}); err == nil {
 		t.Error("an urge below 0 was accepted")

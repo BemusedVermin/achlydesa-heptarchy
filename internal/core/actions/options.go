@@ -353,6 +353,7 @@ func (ev *evaluator) label(cand candidate, p *plan) string {
 	if in.Target != in.Actor && !in.Target.IsZero() {
 		detail = append(detail, ev.nameOf(in.Target))
 	}
+	detail = append(detail, effects.Details(p.context(w), p.onLand)...)
 	args := map[string]string{
 		"name": w.Content.Render(api.Text{ID: p.def.Name}), "detail": strings.Join(detail, ", "),
 		"lands": strconv.FormatInt(p.windup, 10), "busy": strconv.FormatInt(p.windup+p.recovery, 10),

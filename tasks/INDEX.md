@@ -183,7 +183,7 @@ Brief: [M6-minds/README.md](M6-minds/README.md)
 | [M6-22](M6-minds/M6-22-settlements.md) | The three towns as settlements | done | content | M | M6-09, M6-13, M6-20 |
 | [M6-23](M6-minds/M6-23-residents.md) | Residents: roles, jobs and a town that can run dry | done | content | M | M6-15, M6-16, M6-18, M6-22 |
 | [M6-24](M6-minds/M6-24-party-needs.md) | The party eats, drinks and rests | done | feature | M | M6-03, M6-07, M6-13 |
-| [M6-25](M6-minds/M6-25-hiring.md) | Hiring recruits, pay and quitting | todo | feature | M | M6-19, M6-23, M6-24 |
+| [M6-25](M6-minds/M6-25-hiring.md) | Hiring recruits, pay and quitting | done | feature | M | M6-19, M6-23, M6-24 |
 | [M6-26](M6-minds/M6-26-recruit-personality.md) | Recruit personality: robbery, desertion and loyalty | todo | feature | M | M6-25 |
 | [M6-27](M6-minds/M6-27-exotic-recruits.md) | Graftable and exotic recruits | todo | content | S | M6-21, M6-26 |
 | [M6-28](M6-minds/M6-28-golden-and-budget.md) | Golden scenarios for the exit criteria, and the step budget | todo | test | M | M6-17, M6-21, M6-23, M6-26 |
@@ -339,3 +339,5 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-21.F1.F1](followups/M6-21.F1.F1-beast-food.md) | Decide how a beast meets its hunger | done | question | M6 | M6-21.F1 |
 | [M6-22.F1](followups/M6-22.F1-geography-landmarks.md) | Let the geography place landmark pieces in the deep | done | seam | M6 | M6-22 |
 | [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | done | debt | M6 | M6-22 |
+| [M6-25.F1](followups/M6-25.F1-hire-price-in-menu.md) | Show what a hire and a payment cost in the action menu | done | feature | M6 | M6-25 |
+| [M6-25.F2](followups/M6-25.F2-recruit-needs.md) | Question: do recruits eat, drink and rest as party members? | done | question | M6 | M6-25 |

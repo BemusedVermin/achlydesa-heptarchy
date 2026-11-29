@@ -457,6 +457,25 @@ import (
 	// Affordances are what an entity of this template gives from the moment it spawns, as
 	// "affordance." IDs, which makes it a landmark.
 	affordances?: [...api.#ContentID] @go(Affordances,[]api.ContentID)
+
+	// Recruit makes a body of this template hirable by a party.
+	recruit?: null | #RecruitDef @go(Recruit,*RecruitDef)
+}
+
+// RecruitDef is what a hirable person wants and brings.
+#RecruitDef: {
+	// Wants are the item tags the person is paid in, each with the count one payment asks of it.
+	wants: [...#WantDef] @go(Wants,[]WantDef)
+
+	// Worth scales a payment into the bundle hiring asks, rounded up.
+	worth: float64 @go(Worth)
+}
+
+// WantDef is a count of the items that carry a tag.
+#WantDef: {
+	// Tag is one of vocabulary.tags.items.
+	tag:   string @go(Tag)
+	count: int    @go(Count)
 }
 
 // TriggerRole is which subject of an event a trigger's entity must be.

@@ -10,6 +10,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
@@ -235,7 +236,12 @@ func (mindController) Decide(w *sim.World, body ecs.Entity) error {
 		return err
 	}
 	if mind := minds.Get(body); len(mind.Plan.Steps) > 0 && (mind.Step >= len(mind.Plan.Steps) || !planHolds(w, body)) {
+		finished := mind.Step >= len(mind.Plan.Steps)
 		drop(w, body)
+		if finished && lentToMind(w, body) {
+			timeline.Resume(w, body)
+			return nil
+		}
 	}
 	if len(minds.Get(body).Plan.Steps) == 0 {
 		if made, err := makePlan(w, body); err != nil || !made {
@@ -480,4 +486,13 @@ func skipFinished(w *sim.World, body ecs.Entity) {
 		}
 		mind.Step++
 	}
+}
+
+// lentToMind reports whether a party member's own controller has handed it to the mind controller
+// for one plan, which it gives back once the plan is done.
+func lentToMind(w *sim.World, body ecs.Entity) bool {
+	actors := ecs.NewMap[comp.Actor](w.ECS)
+	_, member := anatomy.PartyOf(w, body)
+	return member && actors.Has(body) && actors.Get(body).Controller != MindController &&
+		ecs.NewMap[comp.Delegate](w.ECS).Has(body)
 }

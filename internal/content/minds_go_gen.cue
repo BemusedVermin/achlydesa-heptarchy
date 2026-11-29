@@ -94,6 +94,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 	// Hostile is whether the agent believes a body hostile to it is near.
 	Hostile: bool
+
+	// Party is whether the agent is a member of a party.
+	Party: bool
 }
 
 // GoalEnv is what a goal's weight formula sees: the level of its drive, the individual's weight on
