@@ -9,8 +9,8 @@ import (
 )
 
 // copySchemaTree copies the CUE of the repository (cue.mod, the generated schemas under internal and
-// content/data) into a temporary module root, so content can be loaded there with extra files added.
-// It returns the data directory.
+// content/test) into a temporary module root, so content can be loaded there with extra files added.
+// It returns the test content directory.
 func copySchemaTree(t *testing.T) string {
 	t.Helper()
 	root := filepath.Join("..", "..")
@@ -41,16 +41,16 @@ func copySchemaTree(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	return filepath.Join(dest, "content", "data")
+	return filepath.Join(dest, "content", "test")
 }
 
 func TestCUEConstraintsHoldAgainstTheRealSchema(t *testing.T) {
 	dir := copySchemaTree(t)
 	if _, err := Load(dir); err != nil {
-		t.Fatalf("the copied sample does not load: %v", err)
+		t.Fatalf("the copied test content does not load: %v", err)
 	}
 	// A material both weak and immune to one type must be refused by materials.cue.
-	const override = `package data
+	const override = `package test
 
 materials: "material.both": {name: "text.material.both", lists: {weak_to: ["type.cut"], immune_to: ["type.cut"]}}
 `
@@ -87,7 +87,7 @@ func TestLoadRejectsAValueOutsideItsSet(t *testing.T) {
 			dir := copySchemaTree(t)
 			if err := os.WriteFile(
 				filepath.Join(dir, "typo.cue"),
-				[]byte("package data\n\n"+test.src+"\n"),
+				[]byte("package test\n\n"+test.src+"\n"),
 				0o600,
 			); err != nil {
 				t.Fatal(err)
