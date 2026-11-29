@@ -4,7 +4,7 @@ title: "Hiring recruits, pay and quitting"
 status: todo
 milestone: M6
 kind: feature
-depends_on: [M6-19, M6-23, M6-24]
+depends_on: ["[[M6-19-flee-engage]]", "[[M6-23-residents]]", "[[M6-24-party-needs]]"]
 discovered_by: null
 size: M
 ---

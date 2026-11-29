@@ -80,7 +80,7 @@ On a new branch from `origin/master` named `audit/C<n>`:
   - the ordering above;
   - the exit criteria: every task done or obsolete, and the lock-in merged.
 - **One task file per task:** `C<n>-NN-<slug>.md`, from `tasks/TEMPLATE.md`, with `status: proposed`, `milestone: C<n>`, a kind, a size and `depends_on`.
-- **`tasks/INDEX.md`:** a `C<n> · Cleanup` section after the milestone just finished, one row per task.
+- **The brief's front matter:** `milestone: C<n>`, `title: Cleanup`, and an `order` between the milestone just finished and the next. Then run `go tool task index`, which adds the section.
 - **`docs/glossary.md`:** create it if it doesn't exist, with `## Game` and `## Code` sections and one line per term: `**term**: definition`. Add the settled terms. Contested ones wait for `/decide`.
 
 Commit, push, and open a pull request as in step 7 of the do-task skill. Its body:
@@ -100,6 +100,6 @@ Run when every other task of the latest `C<n>` is done or obsolete. On a new bra
 2. **`AGENTS.md`.** Add the decided conventions to Style. Add `docs/glossary.md`, and `docs/content-guide.md` once it exists, to "Read before touching code" if they aren't there.
 3. **`.claude/rules/`.** Add each area's conventions to its rule file, and point the rule files at the glossary. Point `content.md` at the content guide.
 4. **Lens files.** Add what this round found and locked in, so the next audit checks those first and doesn't report them again.
-5. **The lock-in task.** Set it to `done`, with Notes listing what changed. Change its `INDEX.md` row in the same commit.
+5. **The lock-in task.** Set it to `done`, with Notes listing what changed. Run `go tool task index`.
 
 Run `go tool task check`, then open the pull request. Tell the owner what is now enforced.

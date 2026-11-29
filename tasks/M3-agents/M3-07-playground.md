@@ -4,7 +4,7 @@ title: "A playground: the test maps joined by gates"
 status: done
 milestone: M3
 kind: content
-depends_on: [M3-06]
+depends_on: ["[[M3-06-gates]]"]
 discovered_by: null
 size: M
 ---

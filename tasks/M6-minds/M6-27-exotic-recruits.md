@@ -4,7 +4,7 @@ title: "Graftable and exotic recruits"
 status: todo
 milestone: M6
 kind: content
-depends_on: [M6-21, M6-26]
+depends_on: ["[[M6-21-monster-families]]", "[[M6-26-recruit-personality]]"]
 discovered_by: null
 size: S
 ---

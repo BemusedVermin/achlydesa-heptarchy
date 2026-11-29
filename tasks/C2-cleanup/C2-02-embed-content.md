@@ -4,7 +4,7 @@ title: "One binary: embed the production content"
 status: todo
 milestone: C2
 kind: feature
-depends_on: [C2-01]
+depends_on: ["[[C2-01-test-content]]"]
 discovered_by: null
 size: M
 ---

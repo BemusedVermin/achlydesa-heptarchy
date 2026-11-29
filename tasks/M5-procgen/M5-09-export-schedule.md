@@ -4,7 +4,7 @@ title: The export schedule and count
 status: done
 milestone: M5
 kind: feature
-depends_on: [M4-07]
+depends_on: ["[[M4-07-one-world]]"]
 discovered_by: null
 size: S
 ---

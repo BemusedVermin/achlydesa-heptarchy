@@ -4,7 +4,7 @@ title: Combat effect primitives
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-01, M2-03]
+depends_on: ["[[M2-01-knowledge]]", "[[M2-03-materials-types-items]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: "The GOAP planner for important individuals"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-10, M6-12, M6-13, M6-14]
+depends_on: ["[[M6-10-operators-beliefs]]", "[[M6-12-movement-actions]]", "[[M6-13-thing-actions]]", "[[M6-14-goal-choice]]"]
 discovered_by: null
 size: M
 ---

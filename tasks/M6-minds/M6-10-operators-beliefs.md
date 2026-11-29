@@ -4,7 +4,7 @@ title: "Operators and beliefs: the state both planners plan over"
 status: done
 milestone: M6
 kind: seam
-depends_on: [M6-03, M6-04, M6-07]
+depends_on: ["[[M6-03-drives]]", "[[M6-04-memory-sight]]", "[[M6-07-landmarks]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: Graftable and exotic recruits
 status: done
 milestone: M3
 kind: content
-depends_on: [M3-16, M3-18]
+depends_on: ["[[M3-16-upkeep-desertion]]", "[[M3-18-monster-families]]"]
 discovered_by: null
 size: S
 ---

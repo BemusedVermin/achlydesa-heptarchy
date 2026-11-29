@@ -30,7 +30,7 @@ On a new branch from `origin/master` named `decide/<today's date>`, for every qu
 1. **Task file.** Add a paragraph to the Spec that starts with `**Decided by the owner:**` and gives the answer as he gave it, plus what follows for the content or code. Then:
    - If work follows, set `status: todo`. If `milestone` is `unplanned`, set it to the current milestone (the first one in `tasks/INDEX.md` that still has tasks not done).
    - If nothing needs to change (the answer keeps what the game does today), set `status: done` and say so in Notes.
-   - Update its row in `tasks/INDEX.md` in the same commit.
+   - Run `go tool task index`.
 2. **Docs.** Write the decision where it belongs, in the doc's own voice, as a statement of how things are, not as a change log:
    - a game-design decision in `docs/game-design.md`, in its section;
    - a name for a concept, from an audit, in `docs/glossary.md`, as one line: `**term**: definition`;

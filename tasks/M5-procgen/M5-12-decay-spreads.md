@@ -4,7 +4,7 @@ title: Decay spreads downward over exports
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-10]
+depends_on: ["[[M5-10-regenerate-on-export]]"]
 discovered_by: null
 size: S
 ---

@@ -4,7 +4,7 @@ title: Populate generated ground
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-06, M5-08]
+depends_on: ["[[M5-06-the-large-world]]", "[[M5-08-unload-chunks]]"]
 discovered_by: null
 size: M
 ---

@@ -1,9 +1,15 @@
+---
+milestone: O1
+title: Obsidian
+order: 66
+---
+
 # O1 · Obsidian
 
 **Goal:** the repository works as an Obsidian vault for tasks, ideas and lore. Each task file's front matter is the only record of the task: the index is generated from it, and dependencies are links, so Obsidian's graph and backlinks show what each task waits on and what waits on it. GitHub, agents and the tools keep working.
 
 The setup pull request already added these:
-- the shared vault settings in `.obsidian/app.json`;
+- the Obsidian settings to make, in `.claude/README.md` ("Browse in Obsidian"), with `.obsidian/` itself ignored;
 - the views in `tasks/tasks.base`;
 - the `lore/` and `ideas/` folders, each with a README and a base;
 - the note templates in `templates/`.
@@ -18,7 +24,7 @@ The setup pull request already added these:
 
 ## Order
 
-**O1-01, then O1-02.** Both run in the owner's session, because they change `Taskfile.yml`, `.claude/` and `internal/tools/agentkit/`, which agents can't touch on a `task/` branch. O1 touches no game code, so it doesn't wait for M6. O1-02 rewrites the front matter of every task file, so run it when no other task's pull request is open.
+**O1-01, then O1-02.** Both change `Taskfile.yml`, `.claude/` and `internal/tools/agentkit/`, which agents can't touch on a `task/` branch, so both were done in the owner's session, in the setup pull request that made the repository a vault. O1 touches no game code, so it didn't wait for M6.
 
 **Exit criteria:** both tasks are done, nobody edits `INDEX.md` by hand, and every dependency in front matter is a link that resolves.
 

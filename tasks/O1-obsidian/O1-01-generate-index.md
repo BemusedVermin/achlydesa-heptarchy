@@ -1,7 +1,7 @@
 ---
 id: O1-01
 title: Generate the task index from front matter
-status: todo
+status: done
 milestone: O1
 kind: debt
 depends_on: []
@@ -53,11 +53,11 @@ size: M
 
 ## Acceptance criteria
 
-- [ ] On the commit before this change, `go tool task index` reproduces every row of today's index: the same IDs, titles, statuses, kinds, sizes and dependencies. Notes list what differs (row order, wording lines).
-- [ ] Change a status in a task file without regenerating, and `go tool task index -- --check` fails. Regenerate, and it passes.
-- [ ] `check` and `check-ci` run the check.
-- [ ] `grep -rn "INDEX.md" .claude AGENTS.md tasks/README.md` finds no instruction to edit it by hand.
-- [ ] `go run ./internal/tools/agentkit ready` still runs, and reports no disagreement.
+- [x] On the commit before this change, `go tool task index` reproduces every row of today's index: the same IDs, titles, statuses, kinds, sizes and dependencies. Notes list what differs (row order, wording lines).
+- [x] Change a status in a task file without regenerating, and `go tool task index -- --check` fails. Regenerate, and it passes.
+- [x] `check` and `check-ci` run the check.
+- [x] `grep -rn "INDEX.md" .claude AGENTS.md tasks/README.md` finds no instruction to edit it by hand.
+- [x] `go run ./internal/tools/agentkit ready` still runs, and reports no disagreement.
 - [ ] `go tool task check` passes.
 
 ## Out of scope
@@ -66,3 +66,15 @@ size: M
 - Drawing dependency graphs into the index.
 
 ## Notes
+
+- Done in the setup pull request that made the repository an Obsidian vault, in the owner's session.
+- **The generator is `agentkit index`, not a new `internal/tools/taskindex`.** It reuses agentkit's front-matter parser, so there is one parser (AGENTS.md rule 8). `--check` also fails on a `[[wikilink]]` in a markdown body under `docs/`, `ideas/`, `lore/`, `tasks/` and `templates/`, now that `.obsidian/` is ignored and nothing forces Obsidian's link setting. It runs in `check`, `check-ci` and `check-pr`.
+- **Milestone briefs** got front matter: `milestone`, `title`, `order`, and optionally `note` and `design`. A milestone with no task files is listed as an outline, and one under `post-mvp/` in the post-MVP table.
+- **What differs from the hand-kept index:**
+  - row order within milestones, now dependency order with ties by ID;
+  - the header line;
+  - "Open ones come first" in the Follow-ups intro;
+  - the O1 section's note, dropped.
+
+  Four rows had drifted from their task files, and the files now win: the titles of C1-06 and C1-09 (single quotes), and the discovered-by of M2-07.F1.F1.F1 and M4-03.F1. M2-12.F1 said `milestone: null`; it's now `unplanned`, as the index had it.
+- **Not run here.** The repository's Go 1.27.4 toolchain couldn't be downloaded in this session. agentkit (standard library only) was vetted and its tests passed with Go 1.24.7 in a scratch module, and that build generated and checked the index. `go tool task check` hasn't run, so CI is its first run.

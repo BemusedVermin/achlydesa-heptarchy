@@ -4,7 +4,7 @@ title: "Monster families: moving clay, remnants and beasts as minds"
 status: done
 milestone: M6
 kind: content
-depends_on: [M6-05, M6-07, M6-15, M6-16, M6-19, M6-20]
+depends_on: ["[[M6-05-target-tags]]", "[[M6-07-landmarks]]", "[[M6-15-goap]]", "[[M6-16-htn]]", "[[M6-19-flee-engage]]", "[[M6-20-populate-world]]"]
 discovered_by: null
 size: M
 ---

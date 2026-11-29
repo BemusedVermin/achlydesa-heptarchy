@@ -4,7 +4,7 @@ title: "agentkit cleanup (owner does this one)"
 status: obsolete
 milestone: C1
 kind: debt
-depends_on: [C1-24, C1-14]
+depends_on: ["[[C1-24-tools-fix-the-windows-test-shared-git-code-tests]]", "[[C1-14-yaml]]"]
 discovered_by: null
 size: L
 ---

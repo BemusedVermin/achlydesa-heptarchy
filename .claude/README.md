@@ -140,17 +140,18 @@ Type `/decide` in any session, including one in the Code tab on your phone. It a
 
 ### Browse in Obsidian
 
-Open the repository folder as a vault (**Open folder as vault**). The committed settings in `.obsidian/app.json` make Obsidian:
-- write ordinary relative markdown links, so they work on GitHub and for agents. Typing `[[` still brings up note suggestions;
-- update links when you rename a file;
-- leave the code folders out of search and the graph.
+Open the repository folder as a vault (**Open folder as vault**). `.obsidian/` is ignored, so set these once, in Settings:
 
-Your layout and plugins stay local.
+- **Files and links:** turn off **Use [[Wikilinks]]**, set **New link format** to **Relative path to file**, and turn on **Automatically update internal links**. Obsidian then writes ordinary markdown links, which GitHub and agents follow. Typing `[[` still brings up note suggestions.
+- **Files and links, Excluded files:** add `cmd/`, `content/`, `cue.mod/` and `internal/`, so search and the graph show only notes.
+- **Core plugins:** turn on **Templates** and **Bases**. Under **Templates**, set the folder to `templates`.
+
+If a `[[wikilink]]` slips into a body anyway, `go tool task check-pr` names the file and line.
 
 - **`tasks/tasks.base`** shows the tasks in views: open by milestone, to triage, open questions, in progress or blocked, and done.
-- **`lore/`** holds setting notes and **`ideas/`** holds your undecided ideas. Each folder has a base, and the templates in `templates/` work with the Templates core plugin. To turn an idea into a task, ask Claude.
-
-O1-01 and O1-02 finish the setup in your session: the index is generated from front matter, and dependencies become links, so the graph and backlinks show the task tree.
+- **The graph and backlinks** show the task tree: `depends_on` and `discovered_by` are links to task files. A task's backlinks list what waits on it and the follow-ups it led to.
+- **`lore/`** holds setting notes and **`ideas/`** holds your undecided ideas. Each folder has a base, and the templates in `templates/` fill in their properties. To turn an idea into a task, ask Claude.
+- **`tasks/INDEX.md`** is generated. After you change a task's properties in Obsidian, run `go tool task index`.
 
 ### In the cloud
 

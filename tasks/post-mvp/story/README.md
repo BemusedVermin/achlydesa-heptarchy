@@ -1,3 +1,10 @@
+---
+milestone: PM-STORY
+title: Story
+order: 100
+design: docs/story.md
+---
+
 # PM-STORY · Story (post-MVP)
 
 **Status:** outline, post-MVP. Break it into task files only once the MVP (M1 to M9) is done. Task IDs: `PM-STORY-01` and on.

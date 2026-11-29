@@ -4,7 +4,7 @@ title: "One world: the maps become places"
 status: done
 milestone: M4
 kind: seam
-depends_on: [M4-06]
+depends_on: ["[[M4-06-world-and-places]]"]
 discovered_by: null
 size: M
 ---

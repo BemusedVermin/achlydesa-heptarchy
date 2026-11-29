@@ -4,7 +4,7 @@ title: "timeline: actions that land later"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-17]
+depends_on: ["[[M1-17-action-timing]]"]
 discovered_by: null
 size: M
 ---

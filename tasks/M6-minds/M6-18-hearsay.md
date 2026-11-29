@@ -4,7 +4,7 @@ title: "Hearsay: agents tell each other what they know"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-04, M6-11]
+depends_on: ["[[M6-04-memory-sight]]", "[[M6-11-mind-controller]]"]
 discovered_by: null
 size: S
 ---

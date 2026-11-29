@@ -4,7 +4,7 @@ title: The agents chooser for combat, and dodging
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-04]
+depends_on: ["[[M3-04-more-behavior-primitives]]"]
 discovered_by: null
 size: M
 ---

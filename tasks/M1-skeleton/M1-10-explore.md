@@ -4,7 +4,7 @@ title: "explore: maps from content, movement and the seamless plan view"
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-09, M1-14, M1-20]
+depends_on: ["[[M1-09-game]]", "[[M1-14-sight-pathing]]", "[[M1-20-actions]]"]
 discovered_by: null
 size: L
 ---

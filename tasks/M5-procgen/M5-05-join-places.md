@@ -4,7 +4,7 @@ title: Join the generated deep to the fixed places
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-02]
+depends_on: ["[[M5-02-cave-noise]]"]
 discovered_by: null
 size: M
 ---

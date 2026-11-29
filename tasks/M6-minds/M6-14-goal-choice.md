@@ -4,7 +4,7 @@ title: "Goal choice: drives score into a goal"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-03, M6-11]
+depends_on: ["[[M6-03-drives]]", "[[M6-11-mind-controller]]"]
 discovered_by: null
 size: M
 ---

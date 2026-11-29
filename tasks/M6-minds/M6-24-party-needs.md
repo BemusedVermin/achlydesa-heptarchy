@@ -4,7 +4,7 @@ title: "The party eats, drinks and rests"
 status: todo
 milestone: M6
 kind: feature
-depends_on: [M6-03, M6-07, M6-13]
+depends_on: ["[[M6-03-drives]]", "[[M6-07-landmarks]]", "[[M6-13-thing-actions]]"]
 discovered_by: null
 size: M
 ---

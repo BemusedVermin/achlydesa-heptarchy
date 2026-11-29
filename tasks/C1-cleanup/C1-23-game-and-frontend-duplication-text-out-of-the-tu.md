@@ -4,7 +4,7 @@ title: "Game and frontend: duplication, text out of the tui, tests, comments"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-18, C1-12]
+depends_on: ["[[C1-18-shared-helpers-in-the-lowest-layer-and-one-test]]", "[[C1-12-frontend]]"]
 discovered_by: null
 size: L
 ---

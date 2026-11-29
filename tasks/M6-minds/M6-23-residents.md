@@ -4,7 +4,7 @@ title: "Residents: roles, jobs and a town that can run dry"
 status: todo
 milestone: M6
 kind: content
-depends_on: [M6-15, M6-16, M6-18, M6-22]
+depends_on: ["[[M6-15-goap]]", "[[M6-16-htn]]", "[[M6-18-hearsay]]", "[[M6-22-settlements]]"]
 discovered_by: null
 size: M
 ---

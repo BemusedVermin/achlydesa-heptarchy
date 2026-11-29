@@ -4,7 +4,7 @@ title: "effects: the effect core, selectors and timing primitives"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-06, M1-18]
+depends_on: ["[[M1-06-content]]", "[[M1-18-pending-actions]]"]
 discovered_by: null
 size: M
 ---

@@ -1,3 +1,9 @@
+---
+milestone: M5
+title: Procgen
+order: 50
+---
+
 # M5 · Procgen
 
 **Goal:** generate the deep between M4's fixed places. It is a 3D deep, built in chunks at human scale within the world's bounds, running right up to every town's edge with no seam, with caves that wander in every direction the way Minecraft's do. Exports reseed it, keeping the party's pocket and a route home.

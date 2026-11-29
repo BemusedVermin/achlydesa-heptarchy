@@ -32,7 +32,7 @@ git switch -c task/M2-07-hostility-alert origin/master
 - If you're resuming and the branch already exists, switch to it instead.
 - If `git status` shows changes you didn't make, stop and ask: they're the owner's.
 
-Set the task's status to `in-progress` in its front matter and in its row of `tasks/INDEX.md`.
+Set the task's status to `in-progress` in its front matter, then run `go tool task index`.
 
 ## 3. Implement
 
@@ -44,7 +44,7 @@ Set the task's status to `in-progress` in its front matter and in its row of `ta
 - If the work changes what the design docs in `docs/` say, update them as part of the task and say so in Notes.
 - Commit as you go, with messages like `M2-07: alert spreads to nearby bodies`.
 - While you work, test only the packages you're changing: `go tool task test -- ./internal/core/combat/...`. The whole suite is slow, and other agents may be running tests on the same machine.
-- **Blocked?** Set the status to `blocked` in the task file and the index, say why in Notes, commit, and stop. Report what blocks you. Don't push a blocked branch.
+- **Blocked?** Set the status to `blocked` in the task file, run `go tool task index`, say why in Notes, commit, and stop. Report what blocks you. Don't push a blocked branch.
 
 ## 4. Verify
 
@@ -61,13 +61,13 @@ If you can't start an agent, work through the checklist in `.claude/agents/task-
 ## 6. Finish the task file
 
 - Notes: assumptions, deviations, files touched outside the Deliverables, follow-ups filed (IDs), and anything the owner should look at.
-- Set the status to `done` in the task file and in `tasks/INDEX.md`.
+- Set the status to `done` in the task file, then run `go tool task index`.
 - Commit. `git status` must be clean.
 
 ## 7. Push and open the pull request
 
-1. `git fetch origin`, then `git rebase origin/master`. If `tasks/INDEX.md` conflicts, keep both sides' rows, with your task's status on yours. If a conflict was in code or content, run `go tool task check-ci BASE=origin/master` again after resolving it.
-2. Run `go tool task check-pr`. It checks that `tasks/INDEX.md` agrees with the task files and that your task is `done`. On a cleanup task, it also checks that behavior didn't change. Fix whatever it reports.
+1. `git fetch origin`, then `git rebase origin/master`. If `tasks/INDEX.md` conflicts, take either side, then run `go tool task index`. If a conflict was in code or content, run `go tool task check-ci BASE=origin/master` again after resolving it.
+2. Run `go tool task check-pr`. It checks that `tasks/INDEX.md` is up to date, that every front-matter link resolves, and that your task is `done`. On a cleanup task, it also checks that behavior didn't change. Fix whatever it reports.
 3. `git push -u origin HEAD`. CI runs the check, and check-pr, on the pull request; if either fails, fix it, commit and push again.
 4. Write the PR body to a file outside the repository, such as in your system's temp folder. Use the layout of `.github/pull_request_template.md`: Summary, Notes, and a ticked Test plan.
 5. Open the PR:

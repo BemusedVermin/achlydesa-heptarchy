@@ -22,4 +22,4 @@ You coordinate. You don't implement, commit, push or merge anything yourself.
 6. Start one `task-implementer` agent per task, all at once, in the background. Pass `model: opus` for the Opus tasks and no model for the rest. Each prompt is just `Implement task <ID>.`: the agent already has the workflow.
 7. As each agent finishes, relay its report: the task ID, the PR link or why it stopped, the follow-ups it filed, and anything the owner has to decide.
 
-Parallel pull requests often conflict on `tasks/INDEX.md` once the first of them merges. To fix one, open a session and ask Claude to update that PR from master. The do-task skill's last section covers it.
+Parallel pull requests often conflict on `tasks/INDEX.md` once the first of them merges. Such a conflict is resolved by taking either side and running `go tool task index`. To fix one, open a session and ask Claude to update that PR from master. The do-task skill's last section covers it.

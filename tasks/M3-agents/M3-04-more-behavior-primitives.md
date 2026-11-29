@@ -4,7 +4,7 @@ title: "Behavior primitives: consume, carry, flee, guard and engage"
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-01, M3-03]
+depends_on: ["[[M3-01-foundation-hostility-choosers]]", "[[M3-03-behaviors-agents-controller]]"]
 discovered_by: null
 size: M
 ---

@@ -1,3 +1,9 @@
+---
+milestone: M3
+title: Agents
+order: 30
+---
+
 # M3 · Agents
 
 **Reverted on 2026-11-25 (M4-01).** M3 put AI before the world existed and hard-coded behavior around stand-in maps. Its code and content are gone; what to add back is listed in `tasks/M4-world/M4-01-revert-m3.md`. The tasks below record what was built.

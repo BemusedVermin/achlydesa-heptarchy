@@ -7,6 +7,8 @@
 //	after-edit       formats and lints an edited Go file and flags filler in its new comments
 //	ready            lists the tasks an agent can start now
 //	check-pr         checks a branch's task bookkeeping and the comments it changed; CI runs it
+//	index            writes tasks/INDEX.md from the task files; with --check, fails if it's stale
+//	                 or a markdown body holds a [[wikilink]]
 //	clean-worktrees  removes agent worktrees and branches whose work is pushed or merged
 //	comments         lists the comments under the given paths that break .claude/rules/comments.md
 //

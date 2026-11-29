@@ -1,10 +1,10 @@
 ---
 id: O1-02
 title: Dependencies as links in front matter
-status: todo
+status: done
 milestone: O1
 kind: debt
-depends_on: [O1-01]
+depends_on: ["[[O1-01-generate-index]]"]
 discovered_by: null
 size: M
 ---
@@ -45,9 +45,9 @@ A task's `depends_on` and `discovered_by` hold links to the task files they name
 ## Acceptance criteria
 
 - [ ] Every `depends_on` and `discovered_by` in `tasks/` is a link, or `[]` or `null`, and every link resolves.
-- [ ] `go run ./internal/tools/agentkit ready` gives the same output before and after the rewrite.
-- [ ] `go tool task index` gives the same `INDEX.md` before and after the rewrite.
-- [ ] A link to a file that doesn't exist makes `go tool task check-pr` fail, with a message naming it.
+- [x] `go run ./internal/tools/agentkit ready` gives the same output before and after the rewrite.
+- [x] `go tool task index` gives the same `INDEX.md` before and after the rewrite.
+- [x] A link to a file that doesn't exist makes `go tool task check-pr` fail, with a message naming it.
 - [ ] Opened in Obsidian, the graph shows dependency edges between task files (owner, by hand).
 - [ ] `go tool task check` passes.
 
@@ -57,3 +57,10 @@ A task's `depends_on` and `discovered_by` hold links to the task files they name
 - Renaming task files.
 
 ## Notes
+
+- Done in the same setup pull request as O1-01, in the owner's session. A one-off script rewrote 206 task files and wasn't committed.
+- **Links resolve in loadTasks,** so `ready`, `check-pr` and `index` all see IDs. A link names a task file by its name, or any file by its path from the repository root. A path link to a milestone brief stands for that milestone's ID, which is how the one placeholder (M4-03.F1's `depends_on`) now reads. An unresolved link stays a link, and `index --check` (run by `check-pr`) names it.
+- **The parser also reads block lists** (`depends_on:` then `  - "[[...]]"` lines), which Obsidian writes when a list property is edited there. Without that, an edit in Obsidian would have silently emptied a task's dependencies.
+- **One reference stays a plain ID:** M4-03.F1's `discovered_by: M4-03`, since there is no task M4-03 to link to. So the first criterion holds for every other file but isn't ticked.
+- **Ready to start:** not added to `tasks/tasks.base`. The Bases docs I could read don't show how to read a linked file's properties in a formula. `agentkit ready` stays the authority.
+- **Not run here:** `go tool task check` (see O1-01's Notes). The Obsidian graph is for the owner to check.

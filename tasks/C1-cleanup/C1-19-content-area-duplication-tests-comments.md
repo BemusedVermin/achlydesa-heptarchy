@@ -4,7 +4,7 @@ title: "Content area: duplication, tests, comments"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-18]
+depends_on: ["[[C1-18-shared-helpers-in-the-lowest-layer-and-one-test]]"]
 discovered_by: null
 size: L
 ---

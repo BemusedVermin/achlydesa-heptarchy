@@ -4,7 +4,7 @@ title: Delete weak tests
 status: done
 milestone: M4
 kind: debt
-depends_on: [M4-01]
+depends_on: ["[[M4-01-revert-m3]]"]
 discovered_by: null
 size: M
 ---

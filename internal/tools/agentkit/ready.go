@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -10,20 +11,26 @@ import (
 	"strings"
 )
 
-// taskFile is what ready and check-pr need from a task file's front matter.
+// taskFile is what ready, check-pr and index need from a task file's front matter. Links in
+// dependsOn and discoveredBy are resolved to the IDs they name; one that names nothing stays a link.
 type taskFile struct {
-	id        string
-	title     string
-	status    string
-	kind      string
-	dependsOn []string
+	id           string
+	title        string
+	status       string
+	kind         string
+	size         string
+	milestone    string
+	discoveredBy string
+	dependsOn    []string
 	// path is slash-separated, relative to the repository root.
 	path string
 }
 
 // parseFrontMatter reads the YAML front matter at the start of a task file: flat "key: value"
 // lines between two "---" lines. Values may be quoted, may be flow lists like [M1-01, M1-02], and
-// may end in a # comment. It reports false when the text has no front matter.
+// may end in a # comment. A key with no value followed by "- item" lines, the block list Obsidian
+// writes when a property is edited there, reads as the flow list of those items. It reports false
+// when the text has no front matter.
 func parseFrontMatter(text string) (map[string]string, bool) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if !strings.HasPrefix(text, "---\n") {
@@ -34,14 +41,108 @@ func parseFrontMatter(text string) (map[string]string, bool) {
 		return nil, false
 	}
 	fields := map[string]string{}
+	listKey := ""
+	var items []string
+	endList := func() {
+		if len(items) > 0 {
+			fields[listKey] = "[" + strings.Join(items, ", ") + "]"
+		}
+		listKey, items = "", nil
+	}
 	for line := range strings.SplitSeq(body, "\n") {
+		if item, isItem := strings.CutPrefix(strings.TrimSpace(line), "- "); isItem && listKey != "" {
+			items = append(items, stripComment(strings.TrimSpace(item)))
+			continue
+		}
+		endList()
 		key, value, found := strings.Cut(line, ":")
 		if !found || strings.HasPrefix(key, " ") || strings.HasPrefix(key, "#") {
 			continue
 		}
-		fields[strings.TrimSpace(key)] = unquote(stripComment(strings.TrimSpace(value)))
+		key, value = strings.TrimSpace(key), unquote(stripComment(strings.TrimSpace(value)))
+		fields[key] = value
+		if value == "" {
+			listKey = key
+		}
 	}
+	endList()
 	return fields, true
+}
+
+// optional reads a front-matter value that may be unset: null and none mean it isn't.
+func optional(value string) string {
+	if value == "null" || value == "none" {
+		return ""
+	}
+	return value
+}
+
+// linkTarget returns what a front-matter wikilink such as "[[M6-17-far-agents]]" points at, without
+// any "|display text" or "#heading", and false for a value that isn't a link.
+func linkTarget(value string) (string, bool) {
+	inner, found := strings.CutPrefix(value, "[[")
+	if !found {
+		return "", false
+	}
+	if inner, found = strings.CutSuffix(inner, "]]"); !found {
+		return "", false
+	}
+	inner, _, _ = strings.Cut(inner, "|")
+	inner, _, _ = strings.Cut(inner, "#")
+	return strings.TrimSpace(inner), true
+}
+
+// resolveLinks replaces each link in the tasks' depends_on and discovered_by with the ID it names.
+// A link names a task file by its name without ".md", or any file by its path from the repository
+// root: "[[tasks/M7-seats/README]]" names a milestone's brief and stands for its milestone ID, the
+// placeholder for "after that milestone". A link that names nothing is left for the index to report.
+func resolveLinks(root string, tasks []taskFile) error {
+	byName := map[string]string{}
+	for _, task := range tasks {
+		byName[strings.TrimSuffix(filepath.Base(filepath.FromSlash(task.path)), ".md")] = task.id
+	}
+	resolve := func(value string) (string, error) {
+		target, isLink := linkTarget(value)
+		if !isLink {
+			return value, nil
+		}
+		if !strings.Contains(target, "/") {
+			if id, found := byName[target]; found {
+				return id, nil
+			}
+			return value, nil
+		}
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(target)+".md"))
+		if errors.Is(err, fs.ErrNotExist) {
+			return value, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		fields, _ := parseFrontMatter(string(data))
+		if id := fields["id"]; id != "" {
+			return id, nil
+		}
+		if milestone := fields["milestone"]; milestone != "" {
+			return milestone, nil
+		}
+		return value, nil
+	}
+	for index := range tasks {
+		for position, dependency := range tasks[index].dependsOn {
+			resolved, err := resolve(dependency)
+			if err != nil {
+				return err
+			}
+			tasks[index].dependsOn[position] = resolved
+		}
+		resolved, err := resolve(tasks[index].discoveredBy)
+		if err != nil {
+			return err
+		}
+		tasks[index].discoveredBy = resolved
+	}
+	return nil
 }
 
 // stripComment removes a trailing # comment that isn't inside quotes.
@@ -96,8 +197,8 @@ func parseList(value string) []string {
 	return items
 }
 
-// loadTasks reads every task file under root/tasks: the markdown files that start with front
-// matter holding an id, except the template.
+// loadTasks reads every task file under root/tasks, the markdown files that start with front matter
+// holding an id, except the template, and resolves the links in their front matter.
 func loadTasks(root string) ([]taskFile, error) {
 	var tasks []taskFile
 	err := filepath.WalkDir(filepath.Join(root, "tasks"), func(path string, entry fs.DirEntry, err error) error {
@@ -117,17 +218,23 @@ func loadTasks(root string) ([]taskFile, error) {
 			return err
 		}
 		tasks = append(tasks, taskFile{
-			id:        fields["id"],
-			title:     fields["title"],
-			status:    fields["status"],
-			kind:      fields["kind"],
-			dependsOn: parseList(fields["depends_on"]),
-			path:      filepath.ToSlash(relative),
+			id:           fields["id"],
+			title:        fields["title"],
+			status:       fields["status"],
+			kind:         fields["kind"],
+			size:         fields["size"],
+			milestone:    fields["milestone"],
+			discoveredBy: optional(fields["discovered_by"]),
+			dependsOn:    parseList(fields["depends_on"]),
+			path:         filepath.ToSlash(relative),
 		})
 		return nil
 	})
 	slices.SortFunc(tasks, func(first, second taskFile) int { return compareIDs(first.id, second.id) })
-	return tasks, err
+	if err != nil {
+		return tasks, err
+	}
+	return tasks, resolveLinks(root, tasks)
 }
 
 // indexRow matches a row of a table in tasks/INDEX.md, capturing the task ID from its link.

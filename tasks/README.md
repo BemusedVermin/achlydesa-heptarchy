@@ -6,7 +6,7 @@ Every piece of work is a markdown file with YAML front matter. `INDEX.md` is the
 
 ```
 tasks/
-├── INDEX.md              # every task, its status and dependencies
+├── INDEX.md              # generated: every task, its status and dependencies
 ├── TEMPLATE.md           # copy this for new tasks and follow-ups
 ├── tasks.base            # Obsidian views over the front matter
 ├── M1-skeleton/          # README.md (milestone brief) + one file per task
@@ -26,13 +26,17 @@ title: "sim: world, event bus and system scheduler"   # quote titles that contai
 status: todo            # proposed | todo | in-progress | blocked | done | obsolete
 milestone: M1           # M1..M9, a cleanup milestone (C1, C2, ...), a speed milestone (P1, P2, ...), O1, a post-MVP milestone (PM-STORY), or unplanned
 kind: feature           # feature | seam | bug | debt | test | content | perf | question
-depends_on: [M1-01]
-discovered_by: null     # the task ID that filed it, for follow-ups
+depends_on: ["[[M1-01-tooling]]"]   # links to the task files it needs, by file name; [] for none
+discovered_by: null     # for a follow-up, a link to the task file that filed it
 size: M                 # S (< 200 lines), M (200-600), L (> 600: split it)
 ---
 ```
 
-The task file is the source of truth for status. `INDEX.md` mirrors it, so update both in the same change.
+The task file is the source of truth. `INDEX.md` is generated from the task files and the milestone briefs, so never edit it by hand: after changing either, run `go tool task index`. A merge conflict in `INDEX.md` is resolved by taking either side and running the command again.
+
+Links in front matter are quoted `[[wikilinks]]` naming a file without `.md`, because that's the only form Obsidian resolves there. A placeholder on a whole milestone links to its brief by path: `"[[tasks/M7-seats/README]]"`. `go tool task index -- --check` fails on a link that names nothing. Obsidian may rewrite a list as one `- item` per line when you edit it there, and the tools read that form too.
+
+Each milestone brief (`<milestone folder>/README.md`) starts with the front matter the index reads: `milestone` (its ID), `title`, `order` (a whole number placing it in the index), and optionally a `note` shown after its Brief link and, for a post-MVP milestone, `design`. A milestone with no task files yet is listed as an outline.
 
 ## Statuses
 
@@ -68,8 +72,8 @@ Claude Code is set up to run agents on tasks: `/do-task <ID>` takes one task to 
 Agents file a follow-up for anything they notice outside their task's scope. The rules are in `AGENTS.md`. In brief:
 
 - **File name:** `followups/<parent ID>.F<n>-<slug>.md`, numbered from F1 within the parent task, so parallel agents never collide.
-- **Front matter:** `status: proposed`, `discovered_by: <parent ID>`, plus the best-guess `milestone` and `kind`.
-- **Index:** add a row to the Follow-ups table in `INDEX.md`.
+- **Front matter:** `status: proposed`, `discovered_by: "[[<parent task's file name>]]"`, plus the best-guess `milestone` and `kind`.
+- **Index:** run `go tool task index`.
 - **Questions:** use `kind: question` for design decisions. Give the options, what each costs, and a recommendation. Never settle a game-design question in code.
 
 The owner triages follow-ups: each becomes `todo` in a milestone, gets merged into another task, or is closed with a reason. He can do it by hand, with `/triage` (it marks what no longer applies and asks him about the rest), or by handing an agent a triage task such as M2-15. Either way, the pull request proposes the decisions and merging it approves them. Design questions go through `/decide` instead.
@@ -77,11 +81,11 @@ The owner triages follow-ups: each becomes `todo` in a milestone, gets merged in
 ### How a follow-up is triaged
 
 - **Obsolete:** another change already fixed it, it no longer applies, or it duplicates another task. Set `status: obsolete`, and say which change or task in Notes.
-- **`todo` in a milestone:** pick the earliest milestone whose goal, exit criteria or tasks need it; a bug that hurts current work goes in the current milestone. Set `status: todo` and `milestone`, then set `depends_on` so `agentkit ready` offers it at the right time. For a milestone that is still an outline, depend on the milestone itself, such as `[M3]`: `agentkit ready` shows it as waiting on M3, and `/plan-milestone` replaces that with the real tasks it needs.
+- **`todo` in a milestone:** pick the earliest milestone whose goal, exit criteria or tasks need it; a bug that hurts current work goes in the current milestone. Set `status: todo` and `milestone`, then set `depends_on` so `agentkit ready` offers it at the right time. For a milestone that is still an outline, depend on the milestone's brief, such as `["[[tasks/M7-seats/README]]"]`: `agentkit ready` shows it as waiting on M7, and `/plan-milestone` replaces that with the real tasks it needs.
 - **Folded into another task:** if it fits a task that isn't done yet, add its point to that task's Spec, Deliverables and acceptance criteria. Then set the follow-up to `obsolete`, naming the task.
 - **Not now:** leave it `proposed`.
 
-Record each decision as one line in the follow-up's Notes, such as `Triaged 2026-11-23: todo in M2, because it blocks the M2 exit criteria.`, and change its `INDEX.md` row in the same commit.
+Record each decision as one line in the follow-up's Notes, such as `Triaged 2026-11-23: todo in M2, because it blocks the M2 exit criteria.`, and run `go tool task index`.
 
 ## Cleanup milestones
 

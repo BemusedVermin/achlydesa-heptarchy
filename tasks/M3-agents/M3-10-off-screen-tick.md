@@ -4,7 +4,7 @@ title: "The off-screen tick: drift, stocks and migration"
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-09]
+depends_on: ["[[M3-09-level-of-detail]]"]
 discovered_by: null
 size: M
 ---

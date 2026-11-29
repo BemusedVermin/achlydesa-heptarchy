@@ -66,6 +66,7 @@ tasks:
       - task: test
       - task: lint
       - task: content
+      - go run ./internal/tools/agentkit index --check
 
   check-ci:
     desc: "Like check, but tests only the affected packages (BASE=origin/master); used by CI"
@@ -75,11 +76,18 @@ tasks:
       - task: test-affected
       - task: lint
       - task: content
+      - go run ./internal/tools/agentkit index --check
 
   check-pr:
     desc: "Check this branch's task bookkeeping; for a cleanup task, that it changed no behavior (CI runs it on every PR)"
     cmds:
       - go run ./internal/tools/agentkit check-pr {{.CLI_ARGS}}
+      - go run ./internal/tools/agentkit index --check
+
+  index:
+    desc: "Write tasks/INDEX.md from the task files and milestone briefs (-- --check only checks it, and the links)"
+    cmds:
+      - go run ./internal/tools/agentkit index {{.CLI_ARGS}}
 
   comments:
     desc: "List the comments that break .claude/rules/comments.md (-- ./internal/core/combat ./internal/content)"

@@ -4,7 +4,7 @@ title: "The sample world: two towns and the deep between them"
 status: done
 milestone: M3
 kind: content
-depends_on: [M3-10, M3-11, M3-14, M3-18]
+depends_on: ["[[M3-10-off-screen-tick]]", "[[M3-11-residents]]", "[[M3-14-rest-heal]]", "[[M3-18-monster-families]]"]
 discovered_by: null
 size: M
 ---

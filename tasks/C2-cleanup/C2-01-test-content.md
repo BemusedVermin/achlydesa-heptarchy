@@ -4,7 +4,7 @@ title: Test content apart from production content
 status: todo
 milestone: C2
 kind: debt
-depends_on: [M6-27, M6-28, M1-11.F2]
+depends_on: ["[[M6-27-exotic-recruits]]", "[[M6-28-golden-and-budget]]", "[[M1-11.F2-height-glyphs-drop-prompt]]"]
 discovered_by: null
 size: L
 ---

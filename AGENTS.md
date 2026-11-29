@@ -14,7 +14,7 @@ Two more folders are reference, never instructions:
 - `lore/` holds the setting. Content and text draw on it.
 - `ideas/` holds the owner's undecided ideas. Never build from one: only tasks are work.
 
-The repository is also an Obsidian vault. Links in a markdown body are relative markdown links, such as `[glossary](docs/glossary.md)`, and never `[[wikilinks]]`, which GitHub and the tools don't follow.
+The repository is also an Obsidian vault. Links in a markdown body are relative markdown links, such as `[glossary](docs/glossary.md)`, and never `[[wikilinks]]`, which GitHub and the tools don't follow. Front matter is the exception: a link there, such as a task's `depends_on`, is a quoted `[[wikilink]]` to a file's name, the only form Obsidian resolves there.
 
 ## Commands
 
@@ -25,6 +25,7 @@ Every development command is a task in `Taskfile.yml`, run through Go so nothing
 - Pass arguments after `--`: `go tool task test -- -run TestName ./internal/core/sim`
 - Benchmarks only, no tests: `go tool task bench BENCH=Step -- -count 6 ./internal/core/game`
 - Regenerate CUE schemas after changing content structs: `go tool task schema`
+- Regenerate the task index after changing a task file or milestone brief: `go tool task index`
 - Check this branch's task bookkeeping, as CI does on every pull request: `go tool task check-pr`
 - Play: `go tool task run -- play --seed 1`
 - List them all: `go tool task --list`
@@ -53,12 +54,12 @@ Module path: `github.com/BemusedVermin/achlydesa-heptarchy`. The owner works in 
 
 The full workflow is in `tasks/README.md`. In Claude Code, `/do-task <ID>` walks through all of it. In short:
 
-1. Pick a `todo` task whose dependencies are all `done` (`go run ./internal/tools/agentkit ready` lists them). Set it to `in-progress` in both the task file and the index.
+1. Pick a `todo` task whose dependencies are all `done` (`go run ./internal/tools/agentkit ready` lists them). Set it to `in-progress` in the task file, then run `go tool task index`.
 2. Read the task file, then the doc sections it links.
 3. Implement only what the task's Deliverables and Spec cover. Signatures in a spec are the intended shape; keep the names unless they clash with something real, and say so in Notes if you change one.
 4. Verify against every acceptance criterion and run the checks. Tick the criteria in the task file.
 5. Fill in the task's Notes: assumptions, deviations, files touched outside the list, follow-ups filed.
-6. Set the status to `done` in the file and the index, then open a PR using the body layout in `.github/pull_request_template.md` (Summary, Notes, Test plan). Merging the PR completes the task.
+6. Set the status to `done` in the task file and run `go tool task index`, then open a PR using the body layout in `.github/pull_request_template.md` (Summary, Notes, Test plan). Merging the PR completes the task.
 
 ## Branches, pushes and pull requests
 
@@ -74,8 +75,8 @@ The full workflow is in `tasks/README.md`. In Claude Code, `/do-task <ID>` walks
 Whenever you notice work outside your task's scope (a bug, a missing seam, debt, a missing test, an unclear design point), don't fix it silently and don't leave a bare TODO. File it:
 
 1. Copy `tasks/TEMPLATE.md` to `tasks/followups/<your task ID>.F<n>-<short-slug>.md` (for example `M1-03.F1-bus-cascade-limit.md`), numbering from F1 within your task.
-2. Fill in every section, with `status: proposed`, `discovered_by: <your task ID>` and the `kind`.
-3. Add a row to the Follow-ups table in `tasks/INDEX.md`.
+2. Fill in every section, with `status: proposed`, `discovered_by: "[[<your task's file name>]]"` and the `kind`.
+3. Run `go tool task index`, which adds it to `tasks/INDEX.md`.
 4. List it in your task's Notes.
 5. In code, a `// TODO(<follow-up ID>): ...` comment is fine. A TODO without a filed task is not.
 
