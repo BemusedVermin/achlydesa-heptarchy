@@ -22,6 +22,9 @@ type sighting struct {
 	at      api.Cell
 	dead    bool
 	gives   []api.ContentID
+	// landmark is set when the thing gives anything at all, so that a stocked thing that has run
+	// out is believed to give nothing rather than left as it was remembered.
+	landmark bool
 }
 
 // sense has a living body learn what it sees within the content's agent sight, as the claims content
@@ -68,7 +71,8 @@ func sightings(w *sim.World, body ecs.Entity, from api.Cell, cfg content.AgentsC
 		if visible {
 			s := sighting{subject: w.UIDOf(other), at: at, dead: deaths.Has(other)}
 			if affordances.Has(other) {
-				s.gives = affordances.Get(other).Tags
+				s.landmark = true
+				s.gives = givenNow(w, other, affordances.Get(other).Tags)
 			}
 			seen = append(seen, s)
 		}
@@ -106,10 +110,24 @@ func learnSighting(w *sim.World, body ecs.Entity, cfg content.AgentsConfig, s si
 		fact.Claim, fact.Value = cfg.DeadClaim, ""
 		knowledge.Learn(w, body, fact)
 	}
-	if len(s.gives) > 0 && cfg.GivesClaim != "" {
+	if (len(s.gives) > 0 || s.landmark) && cfg.GivesClaim != "" {
 		fact.Claim, fact.Value = cfg.GivesClaim, givesValue(s.gives)
 		knowledge.Learn(w, body, fact)
 	}
+}
+
+// givenNow is the tags the thing gives at this moment: one whose affordance names an item tag is
+// given only while the thing, if it holds stock at all, holds an item with it.
+func givenNow(w *sim.World, thing ecs.Entity, tags []api.ContentID) []api.ContentID {
+	var out []api.ContentID
+	stocked := ecs.NewMap[comp.Source](w.ECS).Has(thing) || ecs.NewMap[comp.Inventory](w.ECS).Has(thing)
+	for _, tag := range tags {
+		def, _ := w.Content.Affordance(tag)
+		if def.Item == "" || !stocked || len(stockedWith(w, thing, def.Item)) > 0 {
+			out = append(out, tag)
+		}
+	}
+	return out
 }
 
 // givesSeparator joins the affordance IDs of a gives fact's value; an ID never holds one.

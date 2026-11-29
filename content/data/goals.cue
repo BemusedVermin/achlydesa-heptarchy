@@ -44,6 +44,32 @@ goals: {
 		when:   "!met[\"drive.old_ground\"]"
 		weight: "urge * weight"
 	}
+	"goal.worship": {
+		drive: "drive.faith"
+		want: [{fact: "drive_met", tag: "drive.faith"}]
+		when:   "!met[\"drive.faith\"]"
+		weight: "urge * weight"
+	}
+	// Work goals apply only to the roles that carry their drive, and only once the agent knows where
+	// to put what it carries. Their weights are the roles' own, below the needs once those press.
+	"goal.haul_water": {
+		drive: "drive.haul_water"
+		want: [{fact: "drive_met", tag: "drive.haul_water"}]
+		when:   "known[\"affordance.water_store\"]"
+		weight: "urge * weight"
+	}
+	"goal.haul_food": {
+		drive: "drive.haul_food"
+		want: [{fact: "drive_met", tag: "drive.haul_food"}]
+		when:   "known[\"affordance.food_store\"]"
+		weight: "urge * weight"
+	}
+	"goal.work": {
+		drive: "drive.work"
+		want: [{fact: "drive_met", tag: "drive.work"}]
+		when:   "known[\"affordance.work\"]"
+		weight: "urge * weight"
+	}
 	"goal.wander": {
 		weight: "0.05"
 	}

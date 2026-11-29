@@ -167,6 +167,10 @@ import (
 
 	// Name is a text ID.
 	name: api.#ContentID @go(Name)
+
+	// Item is an item tag. A source or container that gives this affordance is seen to give it only
+	// while it holds an item with the tag, so an empty cistern stops giving water.
+	item?: string @go(Item)
 }
 
 // Origin is where a fact came from, such as a sweep.
