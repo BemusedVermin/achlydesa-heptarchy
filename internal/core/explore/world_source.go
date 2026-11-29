@@ -27,6 +27,9 @@ type WorldSource struct {
 	bounds           hexmap.Bounds
 	authored         map[hexmap.ChunkKey][]placed
 	covered          map[api.Cell]bool
+	// ground holds the unauthored cells right below an open authored cell. They keep the fill, so the
+	// generated deep never carves the floor out from under a place or a piece.
+	ground map[api.Cell]bool
 	places           []hexmap.Footprint
 	marks            map[placeMark]api.Cell
 	spawns           []Spawn
@@ -59,6 +62,7 @@ func NewWorldSource(reg *content.Registry, seed uint64) (*WorldSource, error) {
 		authored: map[hexmap.ChunkKey][]placed{},
 		marks:    map[placeMark]api.Cell{},
 		covered:  map[api.Cell]bool{},
+		ground:   map[api.Cell]bool{},
 	}
 	var err error
 	if src.fill, err = Terrain(reg, world.Fill); err != nil {
@@ -184,6 +188,12 @@ func (s *WorldSource) add(id api.ContentID, drawn drawing) {
 		s.authored[key] = append(s.authored[key], p)
 		s.covered[p.cell] = true
 	}
+	for _, p := range drawn.cells {
+		below := api.Cell{Hex: p.cell.Hex, Depth: p.cell.Depth + 1}
+		if !p.terrain.Solid && s.bounds.Contains(below) && !s.covered[below] {
+			s.ground[below] = true
+		}
+	}
 	s.spawns = append(s.spawns, drawn.spawns...)
 	for _, landmark := range drawn.landmarks {
 		landmark.Place = id
@@ -191,9 +201,9 @@ func (s *WorldSource) add(id api.ContentID, drawn drawing) {
 	}
 }
 
-// Covers reports whether a place or a stamped piece authors the cell. It makes WorldSource the fixed
-// layer of worldgen.
-func (s *WorldSource) Covers(cell api.Cell) bool { return s.covered[cell] }
+// Covers reports whether a place or a stamped piece authors the cell, or the cell is the fill right
+// below an open authored cell. It makes WorldSource the fixed layer of worldgen.
+func (s *WorldSource) Covers(cell api.Cell) bool { return s.covered[cell] || s.ground[cell] }
 
 // Places lists the openings of every place, settlement and landmark: places in ID order, then
 // settlements, then landmarks.

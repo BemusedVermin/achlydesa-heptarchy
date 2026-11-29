@@ -11,16 +11,14 @@ import (
 )
 
 // landmarkTownBundle is the test town in a world with the deep, and a lake laid in the deep a walk
-// outside it.
-//
-// TODO(C2-01.F1): a band of 2 to 5 leaves the lake cut off from the deep on seed 1.
+// outside it and at least two depths below it.
 func landmarkTownBundle(tb testing.TB) content.Bundle {
 	tb.Helper()
 	bundle := townBundle(tb)
 	bundle.World.Geography = "geography.deep"
 	contenttest.Edit(bundle.Geographies, "geography.deep", func(geography *content.GeographyDef) {
 		geography.Landmarks = []content.GeographyLandmark{{
-			Piece: "piece.lake", Near: townID, MinDistance: 26, MaxDistance: 34, MinDepth: 4, MaxDepth: 7,
+			Piece: "piece.lake", Near: townID, MinDistance: 26, MaxDistance: 34, MinDepth: 2, MaxDepth: 5,
 		}}
 	})
 	return bundle
@@ -55,31 +53,34 @@ func TestALandmarkStandsInTheDeepOutsideItsTown(t *testing.T) {
 }
 
 func TestATownAndItsLandmarkConnectToTheDeep(t *testing.T) {
-	src, m := verifiedWorldOf(t, contenttest.Registry(t, landmarkTownBundle(t)), 1, 0, 0, 0)
-	openings := src.Openings()
-	frontier := []api.Cell{openings[0].Cell, openings[0].Exit}
-	seen := map[api.Cell]bool{frontier[0]: true, frontier[1]: true}
-	for len(frontier) > 0 {
-		from := frontier[0]
-		frontier = frontier[1:]
-		for dir := range api.Dir(api.DirCount) {
-			step, ok, err := m.Step(from, dir, verifyRules)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if ok && !seen[step.To.Cell] {
-				seen[step.To.Cell] = true
-				frontier = append(frontier, step.To.Cell)
+	reg := contenttest.Registry(t, landmarkTownBundle(t))
+	for seed := uint64(1); seed <= 4; seed++ {
+		src, m := verifiedWorldOf(t, reg, seed, 0, 0, 0)
+		openings := src.Openings()
+		frontier := []api.Cell{openings[0].Cell, openings[0].Exit}
+		seen := map[api.Cell]bool{frontier[0]: true, frontier[1]: true}
+		for len(frontier) > 0 {
+			from := frontier[0]
+			frontier = frontier[1:]
+			for dir := range api.Dir(api.DirCount) {
+				step, ok, err := m.Step(from, dir, verifyRules)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if ok && !seen[step.To.Cell] {
+					seen[step.To.Cell] = true
+					frontier = append(frontier, step.To.Cell)
+				}
 			}
 		}
-	}
-	for _, place := range []api.ContentID{townID, "piece.lake"} {
-		reached := false
-		for _, opening := range openings {
-			reached = reached || opening.Place == place && (seen[opening.Cell] || seen[opening.Exit])
-		}
-		if !reached {
-			t.Errorf("%s is not reachable from %v", place, openings[0].Place)
+		for _, place := range []api.ContentID{townID, "piece.lake"} {
+			reached := false
+			for _, opening := range openings {
+				reached = reached || opening.Place == place && (seen[opening.Cell] || seen[opening.Exit])
+			}
+			if !reached {
+				t.Errorf("seed %d: %s is not reachable from %v", seed, place, openings[0].Place)
+			}
 		}
 	}
 }

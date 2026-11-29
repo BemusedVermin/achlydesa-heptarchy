@@ -232,7 +232,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
-| [C2-01.F1](followups/C2-01.F1-landmark-unreachable.md) | A landmark piece laid two depths below its town is cut off from the deep | proposed | bug | unplanned | C2-01 |
 | [C2-01.F2](followups/C2-01.F2-production-effect-params.md) | Check the production content's effect params when it loads | proposed | seam | C2 | C2-01 |
 | [C2-01.F3](followups/C2-01.F3-affected-test-content.md) | Make check-ci test the packages that play the test content when it changes | proposed | debt | C2 | C2-01 |
 | [C2-01.F4](followups/C2-01.F4-protected-wording.md) | Say test content in AGENTS.md and the rules files | proposed | debt | C2 | C2-01 |
@@ -252,6 +251,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C1-26.F1](followups/C1-26.F1-move-means-movement-in-game-design.md) | Use "move" only for movement in game-design.md | done | debt | C1 | C1-26 |
 | [C1-26.F1.F1](followups/C1-26.F1.F1-rename-moves-form-type-heading.md) | Rename the "Moves = form × type" heading | done | debt | C1 | C1-26.F1 |
 | [C1-31.F1](followups/C1-31.F1-collection-names-enum.md) | Collection names as an enforced set | done | debt | C1 | C1-31 |
+| [C2-01.F1](followups/C2-01.F1-landmark-unreachable.md) | A landmark piece laid two depths below its town is cut off from the deep | done | bug | unplanned | C2-01 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |
