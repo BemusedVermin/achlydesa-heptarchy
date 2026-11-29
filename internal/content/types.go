@@ -5,7 +5,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 )
 
-// Bundle is the whole of content/data as decoded.
+// Bundle is the whole of one content set (content/data or content/test) as decoded.
 type Bundle struct {
 	Materials map[string]Material  `json:"materials"`
 	Terrains  map[string]Terrain   `json:"terrains"`
