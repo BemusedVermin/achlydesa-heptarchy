@@ -1,7 +1,7 @@
 ---
 id: C2-02
 title: "One binary: embed the production content"
-status: todo
+status: in-progress
 milestone: C2
 kind: feature
 depends_on: ["[[C2-01-test-content]]"]

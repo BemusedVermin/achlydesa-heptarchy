@@ -2,18 +2,18 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/cobra"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/frontend/tui"
 )
-
-const defaultContent = "content/data"
 
 func main() {
 	if err := root().Execute(); err != nil {
@@ -32,8 +32,8 @@ type playOptions struct {
 
 func (o *playOptions) addFlags(cmd *cobra.Command) {
 	cmd.Flags().Uint64Var(&o.seed, "seed", 1, "world seed")
-	cmd.Flags().StringVar(&o.content, "content", defaultContent, "content directory")
-	cmd.Flags().BoolVar(&o.dev, "dev", false, "reload the content when its files change")
+	cmd.Flags().StringVar(&o.content, "content", "", "content folder to load instead of the embedded production content")
+	cmd.Flags().BoolVar(&o.dev, "dev", false, "reload the content when its files change (needs --content)")
 	cmd.Flags().StringVar(&o.record, "record", "", "keep this replay log up to date after every command")
 }
 
@@ -69,7 +69,10 @@ func play(opts *playOptions) error {
 		}
 		defer func() { _ = f.Close() }()
 	}
-	reg, err := content.Load(opts.content)
+	if opts.dev && opts.content == "" {
+		return errors.New("--dev watches a folder: name it with --content")
+	}
+	reg, err := heptarchy.LoadContent(opts.content)
 	if err != nil {
 		return err
 	}
