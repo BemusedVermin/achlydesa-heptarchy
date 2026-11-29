@@ -29,11 +29,11 @@ type WorldSource struct {
 	covered          map[api.Cell]bool
 	// ground holds the unauthored cells right below an open authored cell. They keep the fill, so the
 	// generated deep never carves the floor out from under a place or a piece.
-	ground map[api.Cell]bool
-	places           []hexmap.Footprint
-	marks            map[placeMark]api.Cell
-	spawns           []Spawn
-	landmarks        []Landmark
+	ground    map[api.Cell]bool
+	places    []hexmap.Footprint
+	marks     map[placeMark]api.Cell
+	spawns    []Spawn
+	landmarks []Landmark
 }
 
 type placeMark struct {

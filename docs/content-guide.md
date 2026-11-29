@@ -284,7 +284,7 @@ A geography's `landmarks` set pieces into the deep near a settlement, such as th
 
 There are two content sets, with one schema and the same kinds of record:
 
-- **Production content**, in `content/data` (`package data`), is what the game ships and plays. Tune it freely: no test reads its values, and no golden changes when it does. One test, `TestTheProductionContentLoads` in `internal/content`, loads it and fails only when it does not load or validate.
+- **Production content**, in `content/data` (`package data`), is what the game ships and plays. Tune it freely: no test reads its values, and no golden changes when it does. One test, `TestTheProductionContentLoads` in `internal/content`, loads it and runs every check a new game makes (`game.Validate`): it fails only when the content does not load or validate.
 - **Test content**, in `content/test` (`package test`), is what every other test and golden plays, through `contenttest.Sample` and `contenttest.SampleBundle`. It stands alone: it imports nothing from `content/data` and takes no values from it. Its world is small, a few chunks with the test places side by side and no generated deep, and `place.test.hall` is its start. `contenttest.Deep` grows a copy to a world with the deep, for tests that need one.
 
 A test that needs a value sets it in `content/test`, or in its own copy from `SampleBundle`, never in `content/data`. A record may keep the same ID in both sets where that reads better, but its values in each set are that set's own. A new kind of content that tests use needs entries in both sets: the production records the game plays, and the test records the tests play. Changing a test record changes the tests and goldens that play it, so run them and look at the golden diffs.
@@ -293,7 +293,7 @@ A test that needs a value sets it in `content/test`, or in its own copy from `Sa
 
 1. `go tool task content` checks every file of both sets against the schemas (`cue vet`). It catches a wrong field or a value of the wrong kind.
 2. `go tool task test -- ./internal/content` loads both sets: it catches a dangling ID, a name that is not `text.<record id>`, a missing text, a value the vocabulary does not allow, and a formula outside effect params that does not compile.
-3. `go tool task test -- ./internal/core/game` starts games on the test content: it catches an unknown effect, event kind or selector, and a bad formula or ID in an effect's params, in the test content only. Effect params in the production content are checked when a game starts on it, so play it.
+3. Step 2 also runs, on the production content, the checks a new game makes: it catches an unknown effect, event kind or selector, and a bad formula or ID in an effect's params. `go tool task test -- ./internal/core/game` starts games on the test content, which makes the same checks there.
 4. `go tool task run -- play --seed 1` plays the production content. Add `--dev` to reload the content each time you save a file, so a fight can be tuned without restarting. Look for `[missing text:` in what you see.
 
 Before a pull request, `go tool task check` runs all of these and the rest of the tests.

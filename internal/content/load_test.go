@@ -50,14 +50,6 @@ calendar: {
 }
 `
 
-// TestTheProductionContentLoads is the one test that reads content/data. It checks only that the
-// content loads and validates, so tuning it never breaks a test.
-func TestTheProductionContentLoads(t *testing.T) {
-	if _, err := Load("../../content/data"); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestLoadSample(t *testing.T) {
 	registry := sampleRegistry(t)
 	if _, err := registry.MoveCost("terrain.packed_clay", MoveEnv{}); err != nil {

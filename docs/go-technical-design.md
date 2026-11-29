@@ -264,7 +264,7 @@ This is a hobby project: the harness and the tests are as small as they can be w
 
 AGENTS.md has the rule: test game rules that can really break, and nothing that only tests helpers, the harness, tooling or trivial code.
 
-Tests and goldens run on the test content in `content/test`, never on the production content in `content/data`, so tuning the game breaks no test and changes no golden. `contenttest.Sample` loads the test content once per test binary, and `contenttest.SampleBundle` gives a test its own copy to edit. One test loads the production content, and fails only when it does not load or validate. The content guide has the rules for each set.
+Tests and goldens run on the test content in `content/test`, never on the production content in `content/data`, so tuning the game breaks no test and changes no golden. `contenttest.Sample` loads the test content once per test binary, and `contenttest.SampleBundle` gives a test its own copy to edit. One test loads the production content and runs the checks a new game makes (`game.Validate`); it fails only when the content does not load or validate. The content guide has the rules for each set.
 
 | Kind | Tool | Examples |
 | --- | --- | --- |

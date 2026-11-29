@@ -24,7 +24,18 @@ var module = []pkg{
 }
 
 func TestSelectPackages(t *testing.T) {
-	everything := []string{"m/a", "m/b", "m/c", "m/d", "m/e", "m/f", "m/g", "m/h", "m/i", "m/internal/content/contenttest"}
+	everything := []string{
+		"m/a",
+		"m/b",
+		"m/c",
+		"m/d",
+		"m/e",
+		"m/f",
+		"m/g",
+		"m/h",
+		"m/i",
+		"m/internal/content/contenttest",
+	}
 	tests := []struct {
 		name    string
 		changed []string
