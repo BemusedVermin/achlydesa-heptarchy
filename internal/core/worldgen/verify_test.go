@@ -20,7 +20,7 @@ import (
 
 var verifyRules = hexmap.StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
 
-// newVerifiedWorld builds the fixture world's deep; a budget above zero replaces verify's max_chunks.
+// newVerifiedWorld builds the test world's deep; a budget above zero replaces verify's max_chunks.
 func newVerifiedWorld(tb testing.TB, seed, exportCount uint64, budget int) (*worldgen.Source, *hexmap.Map) {
 	tb.Helper()
 	return newVerifiedWorldWith(tb, seed, exportCount, budget, 0)

@@ -25,7 +25,7 @@ type fixture struct {
 	w   *sim.World
 }
 
-// newFixture starts the sample content's party in the named place, or at its own start if empty.
+// newFixture starts the test content's party in the named place, or at its own start if empty.
 func newFixture(t *testing.T, place api.ContentID, mutate func(*content.Bundle)) *fixture {
 	t.Helper()
 	bundle := contenttest.SampleBundle(t)

@@ -11,7 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
-// New builds a game on the sample content, after mutate has edited a fresh bundle (nil leaves it as it
+// New builds a game on the test content, after mutate has edited a fresh bundle (nil leaves it as it
 // is). Each configure function may set fields of the config, such as Spawn, before the game starts.
 // It returns the game, its world and the config, which Reload and game.Load need.
 func New(

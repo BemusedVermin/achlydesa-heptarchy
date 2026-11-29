@@ -51,7 +51,7 @@ func use(tag string, count int) []content.Requirement {
 	return []content.Requirement{{Tag: tag, Count: count}}
 }
 
-// testBundle is the sample content plus the actions the tests need.
+// testBundle is the test content plus the actions the tests need.
 func testBundle(t *testing.T, o opts) content.Bundle {
 	t.Helper()
 	bundle := contenttest.SampleBundle(t)

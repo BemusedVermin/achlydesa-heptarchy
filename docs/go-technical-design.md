@@ -179,7 +179,7 @@ Content goes from Go structs to CUE schemas to validated data, and almost none o
 
 1. **Go structs define the shapes.** Components (in `comp`) and content records (`Material`, `ActionDef`, `Template`, `CurdleMode`...) are plain structs. A template is a bag of optional components, so a creature, a person, a town and a candidate are all templates rather than separate types.
 2. **`cue get go --local` generates the schemas** as `*_go_gen.cue` files beside the Go structs in `internal/content`, so schema and code never drift.
-3. **Authors write data in CUE** under `content/data`. CUE fills defaults and checks references (a form naming an unknown primitive, a creature using an unknown material).
+3. **Authors write data in CUE** under `content/data`, the production content; the tests have their own test content under `content/test`, on the same schemas. CUE fills defaults and checks references (a form naming an unknown primitive, a creature using an unknown material).
 4. **`cue vet` runs in CI** through `go tool task check`, alongside the tests, so content errors fail before the game starts.
 5. **The loader decodes into Go structs** with `cue/load` and `Value.Decode`, then compiles every Expr formula against a typed environment, with named rules inlined. A formula that references an unknown variable or rule fails at load, not mid-fight.
 6. **The result is an immutable content registry** that the core reads.
@@ -264,13 +264,15 @@ This is a hobby project: the harness and the tests are as small as they can be w
 
 AGENTS.md has the rule: test game rules that can really break, and nothing that only tests helpers, the harness, tooling or trivial code.
 
+Tests and goldens run on the test content in `content/test`, never on the production content in `content/data`, so tuning the game breaks no test and changes no golden. `contenttest.Sample` loads the test content once per test binary, and `contenttest.SampleBundle` gives a test its own copy to edit. One test loads the production content, and fails only when it does not load or validate. The content guide has the rules for each set.
+
 | Kind | Tool | Examples |
 | --- | --- | --- |
 | Rules | `testing` | Combat, effects, actions, the timeline, pathing and sight, saves, content loading |
 | Determinism | `testing` | The same seed gives the same harness CSV; replaying a log gives the same world hash |
 | Properties | rapid | Where one property covers many cases, such as saves round-tripping |
 | Fuzzing | Go native fuzzing | The content loader against malformed input (nightly) |
-| Content checks | `cue vet` | Every data file against the generated schema |
+| Content checks | `cue vet` | Every data file of both content sets against the generated schema |
 | Architecture | golangci-lint depguard | `internal/core` imports no UI package; feature packages import only foundation packages |
 
 ## Custom code inventory and build order
