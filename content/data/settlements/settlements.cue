@@ -17,6 +17,7 @@ settlements: "settlement.reaper": {
 		"piece.house_hauler": {weight: 2, count: 3}
 		"piece.house_guard": {weight: 2, count: 1}
 		"piece.house_miner": {weight: 2, count: 1}
+		"piece.house_tamed_clay": {weight: 2, count: 1}
 		"piece.larder": {weight: 2, count: 2}
 		"piece.cistern": {weight: 2, count: 2}
 		"piece.shrine": {weight: 1, count: 1}

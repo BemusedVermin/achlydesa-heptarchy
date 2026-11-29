@@ -27,6 +27,8 @@ const (
 	nothingToAttach      api.ContentID = "text.combat.no_severed_part"
 )
 
+const attachToSource = "source"
+
 // bodyOf is the body a part is attached to, or the zero entity.
 func bodyOf(w *sim.World, part ecs.Entity) ecs.Entity {
 	partOf := ecs.NewMap[comp.PartOf](w.ECS)
@@ -229,6 +231,9 @@ func expireStatuses(w *sim.World) error {
 }
 
 func verifyAttach(raw map[string]string) error {
+	if to, ok := raw["to"]; ok && to != attachToSource {
+		return fmt.Errorf("to must be %q, got %q", attachToSource, to)
+	}
 	_, hasItem := raw["item"]
 	if effects.IsFormula(raw["from"]) {
 		return nil
@@ -275,14 +280,32 @@ func severedNear(w *sim.World, body ecs.Entity) ecs.Entity {
 	return slices.MinFunc(found, w.CompareUID)
 }
 
+// attachBody is the body a part attaches to: the effect's target, or its source when to is "source".
+func attachBody(ctx *effects.Context, p effects.Params) ecs.Entity {
+	if to, _ := p.String("to"); to == attachToSource {
+		return ctx.Source
+	}
+	return ctx.Target
+}
+
+// severedFor is the severed part the body would take: the one the event names when the body takes it
+// for itself, else the one lying where the body stands.
+func severedFor(ctx *effects.Context, p effects.Params, body ecs.Entity) ecs.Entity {
+	if to, _ := p.String("to"); to == attachToSource {
+		return severedPart(ctx)
+	}
+	return severedNear(ctx.World, body)
+}
+
 func checkAttach(ctx *effects.Context, p effects.Params) (bool, api.Text) {
 	w := ctx.World
-	if !w.ECS.Alive(ctx.Target) {
+	body := attachBody(ctx, p)
+	if !w.ECS.Alive(body) {
 		return false, api.Text{ID: nothingToAttach}
 	}
 	from, _ := p.String("from")
 	if from == api.AttachedFromSevered {
-		if severedNear(w, ctx.Target).IsZero() {
+		if severedFor(ctx, p, body).IsZero() {
 			return false, api.Text{ID: nothingToAttach}
 		}
 		return true, api.Text{}
@@ -300,10 +323,10 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 	if err != nil {
 		return err
 	}
-	body := ctx.Target
+	body := attachBody(ctx, p)
 	var part ecs.Entity
 	if from == api.AttachedFromSevered {
-		part = severedNear(w, body)
+		part = severedFor(ctx, p, body)
 		ecs.NewMap[comp.Pos](w.ECS).Remove(part)
 	} else {
 		item, err := p.String("item")

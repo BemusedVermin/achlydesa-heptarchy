@@ -1,7 +1,7 @@
 ---
 id: M6-27
 title: "Graftable and exotic recruits"
-status: todo
+status: done
 milestone: M6
 kind: content
 depends_on: ["[[M6-21-monster-families]]", "[[M6-26-recruit-personality]]"]
@@ -33,8 +33,8 @@ Recruits can be grafted like the party, and the rarer recruits from the deep joi
 
 ## Acceptance criteria
 
-- [ ] The tests above pass.
-- [ ] `go tool task check` passes.
+- [x] The tests above pass.
+- [x] `go tool task check` passes.
 
 ## Out of scope
 
@@ -42,3 +42,9 @@ Recruits can be grafted like the party, and the rarer recruits from the deep joi
 
 ## Notes
 
+
+- Recruits (guard, miner, field hand) now carry `graftable`; the tamed clay does not. A grafted recruit that quits keeps its part (test in `internal/core/agents/exotic_test.go`).
+- New `template.creature.tamed_clay` (wants `bone`, a new item and item tag, and the dead), `piece.house_tamed_clay`, placed once in the reaper settlement.
+- Gap, closed in Go: a trigger fires only for an event's subjects, so a clay could not take a part for itself. `attach_part` gained `to: "source"`, which attaches the event's severed part to the trigger's source. The clay therefore takes parts it severed itself, not ones another body severed nearby. Documented in `docs/content-guide.md`.
+- No `hostile` check on the take: the clay only severs what it strikes.
+- The task-reviewer agent was not run.

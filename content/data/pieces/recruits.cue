@@ -47,9 +47,25 @@ pieces: {
 			]
 		}]
 	}
+	"piece.house_tamed_clay": _#Piece & {
+		name: "text.piece.house_tamed_clay"
+		marks: {"b": "bed", "c": "clay"}
+		affordances: "b": ["affordance.rest"]
+		spawns: "c": "template.creature.tamed_clay"
+		layers: [{
+			depth: 0
+			rows: [
+				"#####",
+				"#.bc#",
+				"#...#",
+				"##+##",
+			]
+		}]
+	}
 }
 
 text: {
+	"text.piece.house_tamed_clay": "A tamed clay's house"
 	"text.piece.house_guard":      "A guard's house"
 	"text.piece.house_miner":      "A miner's house"
 	"text.piece.house_field_hand": "A field hand's house"

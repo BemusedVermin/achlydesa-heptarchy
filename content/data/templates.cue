@@ -37,6 +37,14 @@ _terrorOnDeath: {
 	do: [{do: "satisfy", params: {bodies: "witnesses", drive: "drive.safety", amount: "-3"}}]
 }
 
+// A body takes a part it severed as its own, gaining that part's action.
+_clayTakesPart: {
+	on:   "combat.part_severed"
+	if:   ""
+	role: "source"
+	do: [{do: "attach_part", params: {from: "severed", to: "source"}}]
+}
+
 // What a person knows: the seven forms (tagged form in forms.cue), a step, and the types innate to a
 // body. The design gives everyone Cut and Name, and the Reaper Press (the thrukk grip). Relic is
 // innate to grafts: the type choice offers it to a body that carries one.
@@ -94,7 +102,7 @@ _#Resident: {
 // A person the party can hire. The party feeds a recruit it hires, so it carries no needs but pay and
 // work, and it fights for the party once hired.
 _#Recruit: _#Resident & {
-	tags: ["hirable"]
+	tags: ["hirable", "graftable"]
 	actions: [
 		"action.step", "action.strike", "action.work", "action.chat", "action.grumble", "action.rob", "action.quit",
 	]
@@ -173,6 +181,23 @@ templates: {
 		appearance: {glyph: "c", color: "yellow"}
 		body: "body.moving_clay"
 		triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
+	}
+	// An exotic recruit: moving clay tamed to the party. It wants bone, hungers for the dead, and takes
+	// a part it severs as its own. It has no graftable tag. First values, for tuning.
+	"template.creature.tamed_clay": _#Minded & {
+		faction: "faction.town"
+		name:    "text.template.creature.tamed_clay"
+		appearance: {glyph: "c", color: "yellow"}
+		body: "body.moving_clay"
+		tags: ["hirable"]
+		actions: [
+			"action.step", "action.strike", "action.sever", "action.consume_corpse", "action.work",
+			"action.grumble", "action.quit",
+		]
+		lists: types: ["type.cut"]
+		drives: {"drive.pay": 1, "drive.the_dead": 1, "drive.work": 0.3, "drive.loyalty": 0.8}
+		recruit: {wants: [{tag: "bone", count: 1}], worth: 3}
+		triggers: [_clayTakesPart, _corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	}
 	// A thing of the deep that has never died. A part cut off it sometimes crawls away and fights.
 	// The 0.3 is a placeholder, for tuning.
@@ -290,6 +315,7 @@ text: {
 	"text.template.crawling.remnant_arm": "A crawling arm"
 	"text.template.test.dummy":           "Dummy"
 	"text.template.creature.moving_clay": "Moving clay"
+	"text.template.creature.tamed_clay":  "A tamed moving clay"
 	"text.template.test.crawler":         "Crawler"
 	"text.template.person.reaper":        "The Reaper"
 	"text.template.person.salken":        "Salken"
