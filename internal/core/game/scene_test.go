@@ -159,6 +159,18 @@ func (s *scene) until(limit int, done func() bool) bool {
 	return done()
 }
 
+// within is until for slow outcomes: it waits ten ticks at a time, for at most ticks in all.
+func (s *scene) within(ticks int64, done func() bool) bool {
+	s.tb.Helper()
+	for range ticks / 10 {
+		if done() {
+			return true
+		}
+		s.wait(10)
+	}
+	return done()
+}
+
 // toMember lets the other members wait until the member with the UID decides.
 func (s *scene) toMember(uid api.UID) {
 	s.tb.Helper()

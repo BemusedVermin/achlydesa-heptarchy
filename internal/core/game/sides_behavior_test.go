@@ -72,7 +72,7 @@ func TestTheAlertEndsAfterTheCalmSpellAndOnlyAnAlertsModeIsUndone(t *testing.T) 
 			if alertEnded() {
 				t.Fatal("the alert ended with the clay in sight")
 			}
-			if !s.until(200, alertEnded) {
+			if !s.within(200, alertEnded) {
 				t.Fatal("the alert never ended out of sight")
 			}
 			if waited := s.view().Tick - start; waited < 30 {
@@ -203,7 +203,7 @@ func TestHostileFactionsFightEachOtherOutOfTheirSight(t *testing.T) {
 	fought := func() bool {
 		return has(s.events, func(e api.PartDamaged) bool { return e.Source != 0 && e.Source != reaper && e.Body != reaper })
 	}
-	if !s.until(200, fought) {
+	if !s.within(200, fought) {
 		t.Error("the clay and the beast never fought")
 	}
 }
