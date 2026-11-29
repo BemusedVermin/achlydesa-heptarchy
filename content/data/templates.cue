@@ -69,7 +69,45 @@ _#Minded: _#Hunter & {
 	mind: planner:     "htn"
 }
 
+// A resident of a town, on the mind controller and the HTN planner. A role is a template with
+// drive weights: what a body carries decides which goals apply to it. Weights are first values, for
+// tuning; a role's work weighs less than the needs once they press.
+_#Resident: {
+	actor: controller: "mind"
+	mind: planner:     "htn"
+	body:    "body.human"
+	faction: "faction.town"
+	actions: [
+		"action.step", "action.take", "action.put", "action.consume", "action.sleep", "action.worship",
+		"action.work", "action.chat",
+	]
+	triggers: [_corpseGivesDead]
+	...
+}
+
+_residentNeeds: {
+	"drive.water": 1
+	"drive.food":  1
+	"drive.rest":  1
+	"drive.faith": 1
+}
+
 templates: {
+	"template.person.resident": _#Resident & {
+		name: "text.template.person.resident"
+		appearance: {glyph: "p", color: "white"}
+		drives: _residentNeeds & {"drive.work": 0.3}
+	}
+	"template.person.hauler": _#Resident & {
+		name: "text.template.person.hauler"
+		appearance: {glyph: "h", color: "cyan"}
+		drives: _residentNeeds & {"drive.haul_water": 0.3}
+	}
+	"template.person.farmer": _#Resident & {
+		name: "text.template.person.farmer"
+		appearance: {glyph: "f", color: "green"}
+		drives: _residentNeeds & {"drive.haul_food": 0.3}
+	}
 	"template.person.reaper": _#Person & {
 		name: "text.template.person.reaper"
 		appearance: {glyph: "@", color: "red"}
@@ -106,6 +144,8 @@ templates: {
 	}
 	// A flesh creature with a skull and an eye: Press cracks the bone, Light blinds the eye.
 	"template.creature.beast": _#Minded & {
+		actions: ["action.step", "action.strike", "action.consume_corpse"]
+		drives: "drive.food": 1
 		name: "text.template.creature.beast"
 		appearance: {glyph: "b", color: "red"}
 		body: "body.beast"
@@ -150,28 +190,28 @@ templates: {
 		name: "text.template.container.cistern"
 		appearance: {glyph: "u", color: "blue"}
 		container: true
-		affordances: ["affordance.water", "affordance.store"]
+		affordances: ["affordance.water", "affordance.store", "affordance.water_store"]
 		tags: ["stock"]
 	}
 	"template.source.lake": {
 		name: "text.template.source.lake"
 		appearance: {glyph: "~", color: "blue"}
 		source: {item: "item.water", max: 200, refill: "10"}
-		affordances: ["affordance.water"]
+		affordances: ["affordance.water", "affordance.water_source"]
 		tags: ["stock"]
 	}
 	"template.source.field": {
 		name: "text.template.source.field"
 		appearance: {glyph: "\"", color: "green"}
 		source: {item: "item.ration", max: 30, refill: "1"}
-		affordances: ["affordance.food"]
+		affordances: ["affordance.food", "affordance.food_source", "affordance.work"]
 		tags: ["stock"]
 	}
 	"template.container.coal_pile": {
 		name: "text.template.container.coal_pile"
 		appearance: {glyph: "^", color: "white"}
 		container: true
-		affordances: ["affordance.store"]
+		affordances: ["affordance.store", "affordance.work"]
 		tags: ["stock"]
 		inventory: [{item: "item.coal", count: 20}]
 	}
@@ -179,7 +219,7 @@ templates: {
 		name: "text.template.container.larder"
 		appearance: {glyph: "u", color: "yellow"}
 		container: true
-		affordances: ["affordance.food", "affordance.store"]
+		affordances: ["affordance.food", "affordance.store", "affordance.food_store"]
 		tags: ["stock"]
 		inventory: [{item: "item.ration", count: 5}]
 	}
@@ -207,6 +247,9 @@ text: {
 	"text.template.person.reaper":        "The Reaper"
 	"text.template.person.salken":        "Salken"
 	"text.template.unknown":              "Someone"
+	"text.template.person.resident":      "A resident"
+	"text.template.person.hauler":        "A hauler"
+	"text.template.person.farmer":        "A farmer"
 	"text.template.source.well":          "A well"
 	"text.template.container.cistern":    "A cistern"
 	"text.template.container.larder":     "A larder"

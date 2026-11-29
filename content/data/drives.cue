@@ -51,6 +51,30 @@ drives: {
 		rise: "decay > 0 ? 1 : -1"
 		urge: "min(level / 4, 1)"
 	}
+	// Faith, met at a shrine. First values, for tuning.
+	"drive.faith": {
+		name: "text.drive.faith"
+		kind: "need"
+		rise: "0.25"
+		urge: "min(level / 20, 1)"
+	}
+	// The pull of a role's work. It does not rise or fall: a role's weight on it sets how it ranks
+	// against the needs, which outrank it once they press.
+	"drive.haul_water": {
+		name: "text.drive.haul_water"
+		kind: "desire"
+		urge: "1"
+	}
+	"drive.haul_food": {
+		name: "text.drive.haul_food"
+		kind: "desire"
+		urge: "1"
+	}
+	"drive.work": {
+		name: "text.drive.work"
+		kind: "desire"
+		urge: "1"
+	}
 	// Raised by going unpaid, once something pays and hires.
 	"drive.pay": {
 		name: "text.drive.pay"
@@ -73,4 +97,8 @@ text: {
 	"text.drive.the_dead":   "the dead"
 	"text.drive.old_ground": "old ground"
 	"text.drive.pay":        "pay"
+	"text.drive.faith":      "faith"
+	"text.drive.haul_water": "hauling water"
+	"text.drive.haul_food":  "hauling food"
+	"text.drive.work":       "work"
 }

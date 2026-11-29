@@ -13,7 +13,7 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `materials.cue` | `materials`: what parts are made of, their weaknesses and immunities |
 | `terrains.cue` | `terrains`: what one cell of the world is made of |
 | `templates.cue` | `templates`: people, creatures, crawling parts, test bodies, the party, and sources and containers. A container is any template with an `inventory` and a place to stand; `container: true` makes one that has an inventory from the moment it spawns, even with nothing in it; a `source` (`item`, `max`, and a `refill` formula over `stock` and `max`) starts full and gets back `refill` of its item at each phase boundary, never above `max`. A template's `affordances` (`affordance.` IDs) make each entity of it a landmark from the moment it spawns, as a well gives water; a body's `combat.body_died` trigger with the `afford` effect makes its corpse one |
-| `affordances.cue` | `affordances`: what a landmark can give (water, rest, worship, the dead). Agents record what each landmark they see gives |
+| `affordances.cue` | `affordances`: what a landmark can give (water, rest, worship, the dead). Agents record what each landmark they see gives. An affordance with an `item` (an item tag) is seen to be given by a source or container only while it holds such an item, so an empty cistern stops giving water; the hauled ones are `water_source`, `water_store`, `food_source` and `food_store` |
 | `bodies.cue` | `parts` (part templates) and `bodies` (body plans) |
 | `forms.cue` | the seven forms, as `actions` tagged `form` |
 | `actions.cue` | the other `actions`, such as `action.step` |

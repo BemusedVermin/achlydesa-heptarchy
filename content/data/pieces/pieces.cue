@@ -32,13 +32,45 @@ pieces: {
 	// One room with a bed.
 	"piece.house": _#Piece & {
 		name: "text.piece.house"
-		marks: "b": "bed"
+		marks: {"b": "bed", "r": "resident"}
 		affordances: "b": ["affordance.rest"]
+		spawns: "r": "template.person.resident"
 		layers: [{
 			depth: 0
 			rows: [
 				"#####",
-				"#.b.#",
+				"#.br#",
+				"#...#",
+				"##+##",
+			]
+		}]
+	}
+	// A house of one role: the same room with a resident of that role standing in it.
+	"piece.house_hauler": _#Piece & {
+		name: "text.piece.house_hauler"
+		marks: {"b": "bed", "h": "hauler"}
+		affordances: "b": ["affordance.rest"]
+		spawns: "h": "template.person.hauler"
+		layers: [{
+			depth: 0
+			rows: [
+				"#####",
+				"#.bh#",
+				"#...#",
+				"##+##",
+			]
+		}]
+	}
+	"piece.house_farmer": _#Piece & {
+		name: "text.piece.house_farmer"
+		marks: {"b": "bed", "f": "farmer"}
+		affordances: "b": ["affordance.rest"]
+		spawns: "f": "template.person.farmer"
+		layers: [{
+			depth: 0
+			rows: [
+				"#####",
+				"#.bf#",
 				"#...#",
 				"##+##",
 			]
@@ -162,14 +194,16 @@ pieces: {
 }
 
 text: {
-	"text.piece.street":    "A street"
-	"text.piece.house":     "A house"
-	"text.piece.well":      "A well"
-	"text.piece.larder":    "A larder"
-	"text.piece.shrine":    "A shrine"
-	"text.piece.graveyard": "A graveyard"
-	"text.piece.field":     "A field"
-	"text.piece.cistern":   "A cistern"
-	"text.piece.lake":      "A lake"
-	"text.piece.coal_pile": "A coal pile"
+	"text.piece.street":       "A street"
+	"text.piece.house":        "A house"
+	"text.piece.house_hauler": "A hauler's house"
+	"text.piece.house_farmer": "A farmer's house"
+	"text.piece.well":         "A well"
+	"text.piece.larder":       "A larder"
+	"text.piece.shrine":       "A shrine"
+	"text.piece.graveyard":    "A graveyard"
+	"text.piece.field":        "A field"
+	"text.piece.cistern":      "A cistern"
+	"text.piece.lake":         "A lake"
+	"text.piece.coal_pile":    "A coal pile"
 }

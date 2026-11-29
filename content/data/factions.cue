@@ -12,6 +12,8 @@ factions: {
 		name: "text.faction.clay"
 		hostile_to: ["faction.party", "faction.wild", "faction.crawling"]
 	}
+	// The people of a town. They have no enemies yet: fighting and fleeing are not theirs.
+	"faction.town": {name: "text.faction.town", hostile_to: []}
 	// A severed part that crawls off: hostile to everyone, itself included.
 	"faction.crawling": {
 		name: "text.faction.crawling"
@@ -23,5 +25,6 @@ text: {
 	"text.faction.clay":     "the moving clay"
 	"text.faction.crawling": "the crawling"
 	"text.faction.party":    "the party"
+	"text.faction.town":     "the townsfolk"
 	"text.faction.wild":     "the wild"
 }

@@ -13,7 +13,8 @@ settlements: "settlement.reaper": {
 	street: "piece.street"
 	pieces: {
 		"piece.street": {weight: 8, count: 20}
-		"piece.house": {weight: 4, count: 10}
+		"piece.house": {weight: 4, count: 7}
+		"piece.house_hauler": {weight: 2, count: 3}
 		"piece.larder": {weight: 2, count: 2}
 		"piece.cistern": {weight: 2, count: 2}
 		"piece.shrine": {weight: 1, count: 1}
@@ -39,7 +40,8 @@ settlements: "settlement.salken_village": {
 	street: "piece.street"
 	pieces: {
 		"piece.street": {weight: 8, count: 20}
-		"piece.house": {weight: 4, count: 10}
+		"piece.house": {weight: 4, count: 7}
+		"piece.house_farmer": {weight: 2, count: 3}
 		"piece.field": {weight: 3, count: 3}
 		"piece.well": {weight: 2, count: 2}
 		"piece.larder": {weight: 2, count: 2}
@@ -65,7 +67,8 @@ settlements: "settlement.lake": {
 	street: "piece.street"
 	pieces: {
 		"piece.street": {weight: 8, count: 20}
-		"piece.house": {weight: 4, count: 10}
+		"piece.house": {weight: 4, count: 7}
+		"piece.house_hauler": {weight: 2, count: 3}
 		"piece.lake": {weight: 2, count: 1}
 		"piece.cistern": {weight: 2, count: 2}
 		"piece.larder": {weight: 2, count: 2}
