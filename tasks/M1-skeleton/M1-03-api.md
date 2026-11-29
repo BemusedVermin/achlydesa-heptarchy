@@ -4,7 +4,7 @@ title: "api: the plain-data boundary and its codec"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-01]
+depends_on: ["[[M1-01-tooling]]"]
 discovered_by: null
 size: S
 ---

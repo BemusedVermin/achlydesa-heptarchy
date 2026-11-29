@@ -4,7 +4,7 @@ title: "Recruit personality: robbery, desertion and loyalty"
 status: todo
 milestone: M6
 kind: feature
-depends_on: [M6-25]
+depends_on: ["[[M6-25-hiring]]"]
 discovered_by: null
 size: M
 ---

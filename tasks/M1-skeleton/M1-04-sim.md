@@ -4,7 +4,7 @@ title: "sim: world, event bus, scheduler, command registry"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-02, M1-03]
+depends_on: ["[[M1-02-rng]]", "[[M1-03-api]]"]
 discovered_by: null
 size: M
 ---

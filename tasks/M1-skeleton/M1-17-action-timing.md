@@ -4,7 +4,7 @@ title: "timeline: part-level action timing"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-15]
+depends_on: ["[[M1-15-turns]]"]
 discovered_by: null
 size: L
 ---

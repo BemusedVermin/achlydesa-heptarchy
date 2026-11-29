@@ -4,7 +4,7 @@ title: "Hostility, alert and death"
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-06]
+depends_on: ["[[M2-06-forms-moves]]"]
 discovered_by: null
 size: M
 ---

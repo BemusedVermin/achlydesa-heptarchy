@@ -13,7 +13,7 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `materials.cue` | `materials`: what parts are made of, their weaknesses and immunities |
 | `terrains.cue` | `terrains`: what one cell of the world is made of |
 | `templates.cue` | `templates`: people, creatures, crawling parts, test bodies, the party, and sources and containers. A container is any template with an `inventory` and a place to stand; `container: true` makes one that has an inventory from the moment it spawns, even with nothing in it; a `source` (`item`, `max`, and a `refill` formula over `stock` and `max`) starts full and gets back `refill` of its item at each phase boundary, never above `max`. A template's `affordances` (`affordance.` IDs) make each entity of it a landmark from the moment it spawns, as a well gives water; a body's `combat.body_died` trigger with the `afford` effect makes its corpse one |
-| `affordances.cue` | `affordances`: what a landmark can give (water, rest, worship, the dead). Agents record what each landmark they see gives |
+| `affordances.cue` | `affordances`: what a landmark can give (water, rest, worship, the dead). Agents record what each landmark they see gives. An affordance with an `item` (an item tag) is seen to be given by a source or container only while it holds such an item, so an empty cistern stops giving water; the hauled ones are `water_source`, `water_store`, `food_source` and `food_store` |
 | `bodies.cue` | `parts` (part templates) and `bodies` (body plans) |
 | `forms.cue` | the seven forms, as `actions` tagged `form` |
 | `actions.cue` | the other `actions`, such as `action.step` |
@@ -24,7 +24,7 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `drives.cue` | `drives`: needs and desires (see Drives below), and `agents`: the numbers every agent shares, such as `met`, when a planner counts a drive as met |
 | `knowledge.cue` | `claims` (kinds of fact) and `origins` (where a fact came from); the `knowledge` config (how many facts a knower outside the party keeps) and the `agents` config (how far an agent sees, and which claims it records of what it sees: where bodies and landmarks are, which are dead, what each landmark gives, how near a landmark must be to count as `near` (`near_radius`), and how decayed the ground is (`ground_claim`, from the world geography's decay level, for the cell an agent stands in and the nearest open cell it sees at each other level)) |
 | `world.cue` | `world`: the one world's size in columns, rows and depths, the `fill` of every cell no place covers, the `edge` beyond the bounds (solid and opaque), the `open` terrain of a marked cell and the `geography` that generates the cells no place covers |
-| `geography.cue` | `geographies`: kinds of generated ground. A geography lists its `stages` in order, each a registered stage's name (`stage`) and its numbers (`params`). Worldgen checks that every stage is registered and takes its params. Fixed cells always keep what their place authors. Its `spawns` list what starts on the generated ground: each entry names a `template`, a `weight`, a depth band (`min_depth`, `max_depth`) and a `density`. A cell that is open with solid ground below, inside the band and outside every place, draws once: an entry takes the share weight x density / (sum of the applying weights), and the rest of the draw is no body. A chunk is populated once, the first time it loads for an export count |
+| `geography.cue` | `geographies`: kinds of generated ground. A geography lists its `stages` in order, each a registered stage's name (`stage`) and its numbers (`params`). Worldgen checks that every stage is registered and takes its params. Fixed cells always keep what their place authors. Its `spawns` list what starts on the generated ground: each entry names a `template`, a `weight`, a depth band (`min_depth`, `max_depth`) and a `density`. A cell that is open with solid ground below, inside the band and outside every place, draws once: an entry takes the share weight x density / (sum of the applying weights), and the rest of the draw is no body. A chunk is populated once, the first time it loads for an export count. Its `landmarks` set pieces into the deep near a settlement (see "A landmark in the deep") |
 | `places/` | `places`: hand-made pieces of the world (towns, set pieces), one file each, with the schema and `_#TestPlace` in `places.cue`. A place has `layers`, `legend`, `marks`, `spawns`, `openings` and `affordances`, and an `at`: the world cell of its column 0, row 0 and depth 0. `at.row` must be even, and no two places may author the same cell. Its mark names are its own: another place may reuse them |
 | `pieces/` | `pieces`: the building blocks towns are laid out from (a house, a well, a street), with the schema and `_#Piece` in `pieces.cue`. A piece is drawn like a place but has no `at`; its `doors` are where it joins a street or another piece |
 | `start.cue` | `start`: the place or settlement and the mark a new game begins at (a settlement's mark is the first piece laid with it), and the party template |
@@ -160,7 +160,7 @@ An effect is `{do: "<primitive>", params: {...}}`. The primitives are `damage`, 
 
 Params that pick bodies or parts are selectors:
 
-- bodies: `self`, `target`, `allies`, `enemies`, `others` or `everyone`, optionally narrowed to a template tag, as in `others[crawls]`;
+- bodies: `self`, `target`, `allies`, `enemies`, `others`, `everyone` or `witnesses`, optionally narrowed to a template tag, as in `others[crawls]`. `allies`, `enemies`, `others` and `everyone` are the bodies in sight of the source; `witnesses` are those in sight of the target, not the target, which reaches the bodies that see a `combat.body_died` (an event with no source);
 - channels and parts: `used`, `target_part`, or `<bodies>:<tag>`, as in `target:all`, `target:legs` or `self:all`.
 
 ## Drives
@@ -273,6 +273,10 @@ A settlement is a town the world lays out from pieces, from the world seed alone
 - `landmark_min`: for each `affordance.` ID, the fewest landmark cells giving it, counting the marks that give it and the spawns whose template does. Pieces that give a lacking affordance are laid first. Laying fails with an error when the pieces cannot meet it.
 
 The layout never changes after the world is built; only the town's condition does.
+
+### A landmark in the deep, in `geography.cue`
+
+A geography's `landmarks` set pieces into the deep near a settlement, such as the lake outside the Reaper's crawlspace. Each entry names a `piece`, the settlement it lies `near`, a distance band from the settlement's centre in hexes (`min_distance`, `max_distance`, where `min_distance` must exceed the settlement's radius plus one) and a world depth band (`min_depth`, `max_depth`). The world draws its position, depth and rotation from the world seed alone, after the settlements, so an export never moves it. Every cell must lie inside the world, outside the settlement's radius, and on and beside nothing else fixed; building the world fails with an error when no draw fits. The piece is fixed ground, and each of its doors is an opening where `join` carves a tunnel.
 
 ## Checking your work
 

@@ -4,7 +4,7 @@ title: "save: versioned snapshots and migrations"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-16]
+depends_on: ["[[M1-16-lead-follow]]"]
 discovered_by: null
 size: M
 ---

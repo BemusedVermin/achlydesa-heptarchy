@@ -136,6 +136,9 @@ type Affordance struct {
 	Data
 	// Name is a text ID.
 	Name api.ContentID `json:"name"`
+	// Item is an item tag. A source or container that gives this affordance is seen to give it only
+	// while it holds an item with the tag, so an empty cistern stops giving water.
+	Item string `json:"item,omitempty"`
 }
 
 // Origin is where a fact came from, such as a sweep.
@@ -496,6 +499,24 @@ type GeographyDef struct {
 	Spawns []GeographySpawn `json:"spawns,omitempty"`
 	// Decay changes the solid ground the stages leave, by depth and export count. Empty leaves it as it is.
 	Decay *DecayDef `json:"decay,omitempty"`
+	// Landmarks are pieces set into the deep near a settlement, laid from the world seed alone so that an
+	// export never moves them. Each is fixed ground, and its doors are openings onto the generated deep.
+	Landmarks []GeographyLandmark `json:"landmarks,omitempty"`
+}
+
+// GeographyLandmark is one piece the geography sets into the deep, such as a lake outside a town.
+type GeographyLandmark struct {
+	// Piece is the "piece." ID to stamp.
+	Piece api.ContentID `json:"piece"`
+	// Near is the "settlement." ID the piece lies near.
+	Near api.ContentID `json:"near"`
+	// MinDistance and MaxDistance bound how far the piece's column 0, row 0 lies from the settlement's
+	// centre, in hexes, both inclusive. MinDistance must exceed the settlement's radius plus one.
+	MinDistance int `json:"min_distance"`
+	MaxDistance int `json:"max_distance"`
+	// MinDepth and MaxDepth bound the world depth the piece is stamped at, both inclusive.
+	MinDepth int `json:"min_depth"`
+	MaxDepth int `json:"max_depth"`
 }
 
 // DecayDef says how decayed the generated ground is at a depth, and what decayed ground is made of.

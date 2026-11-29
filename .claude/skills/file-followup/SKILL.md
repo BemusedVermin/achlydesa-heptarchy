@@ -17,14 +17,13 @@ What you found: $ARGUMENTS
    - `status: proposed`
    - `milestone`: your best guess, or `unplanned`
    - `kind`: `feature`, `seam`, `bug`, `debt`, `test`, `content` or `question`
-   - `depends_on`: the tasks it needs first, often `[<ID>]`
-   - `discovered_by: <ID>`
+   - `depends_on`: quoted links to the task files it needs first, by file name without `.md`, often `["[[<your task's file name>]]"]`
+   - `discovered_by: "[[<your task's file name>]]"`
    - `size`: `S`, `M` or `L`
 5. **Sections**: fill in every one. Say what you saw, where (file and line), and why it matters.
    - For `kind: question`, give the options, what each costs, and a recommendation. Never settle a game-design question in code.
    - For a change to `docs/`, quote the passage and give the new wording.
-6. **Index**: add a row at the top of the Follow-ups table in `tasks/INDEX.md`:
-   `| [<ID>.F<n>](followups/<file>.md) | <title> | proposed | <kind> | <milestone> | <ID> |`
+6. **Index**: run `go tool task index`.
 7. **Notes**: list the follow-up's ID in your task's Notes.
 8. **Code**: if the gap shows in code, add `// TODO(<ID>.F<n>): <one line>` there.
 

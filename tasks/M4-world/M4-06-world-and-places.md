@@ -4,7 +4,7 @@ title: "Content: the world and its places"
 status: done
 milestone: M4
 kind: seam
-depends_on: [M4-04]
+depends_on: ["[[M4-04-bounded-world-store]]"]
 discovered_by: null
 size: M
 ---

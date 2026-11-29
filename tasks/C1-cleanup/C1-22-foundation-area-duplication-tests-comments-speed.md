@@ -4,7 +4,7 @@ title: "Foundation area: duplication, tests, comments, speed errors"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-18, C1-16]
+depends_on: ["[[C1-18-shared-helpers-in-the-lowest-layer-and-one-test]]", "[[C1-16-speed]]"]
 discovered_by: null
 size: L
 ---

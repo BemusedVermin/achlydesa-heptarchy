@@ -4,7 +4,7 @@ title: Behaviors and the agents controller
 status: done
 milestone: M3
 kind: seam
-depends_on: [M3-02]
+depends_on: ["[[M3-02-needs]]"]
 discovered_by: null
 size: M
 ---

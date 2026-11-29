@@ -1,3 +1,9 @@
+---
+milestone: M7
+title: Seats
+order: 70
+---
+
 # M7 · Seats
 
 **Status:** outline. Break it into task files once M6 is done.

@@ -4,7 +4,7 @@ title: "Golden scenarios for the exit criteria, and the step budget"
 status: todo
 milestone: M6
 kind: test
-depends_on: [M6-17, M6-21, M6-23, M6-26]
+depends_on: ["[[M6-17-far-agents]]", "[[M6-21-monster-families]]", "[[M6-23-residents]]", "[[M6-26-recruit-personality]]"]
 discovered_by: null
 size: M
 ---

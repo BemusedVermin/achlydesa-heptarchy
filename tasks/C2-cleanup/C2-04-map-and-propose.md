@@ -4,7 +4,7 @@ title: Map the core as it is, and propose the simulation core
 status: todo
 milestone: C2
 kind: debt
-depends_on: [C2-02]
+depends_on: ["[[C2-02-embed-content]]"]
 discovered_by: null
 size: L
 ---

@@ -4,7 +4,7 @@ title: "Tools: fix the Windows test, shared git code, tests, comments"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-18, C1-15]
+depends_on: ["[[C1-18-shared-helpers-in-the-lowest-layer-and-one-test]]", "[[C1-15-gitcmd]]"]
 discovered_by: null
 size: L
 ---

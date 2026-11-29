@@ -4,7 +4,7 @@ title: "Far agents: goals only, over the chunk graph"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-06, M6-12, M6-14]
+depends_on: ["[[M6-06-chunk-graph]]", "[[M6-12-movement-actions]]", "[[M6-14-goal-choice]]"]
 discovered_by: null
 size: L
 ---

@@ -1,3 +1,9 @@
+---
+milestone: M2
+title: Combat
+order: 20
+---
+
 # M2 · Combat
 
 **Goal:** fights happen on the map, on the same clock as exploring. Every body part acts on its own timing, attacks wind up and can be dodged or staggered, and fights are short and lethal. The seven forms and every combat rule are content built from M1's generic actions and effects, so they can be reworked in CUE without touching code.

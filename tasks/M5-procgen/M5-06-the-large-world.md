@@ -4,7 +4,7 @@ title: The large world: procgen in the game
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-05]
+depends_on: ["[[M5-05-join-places]]"]
 discovered_by: null
 size: M
 ---

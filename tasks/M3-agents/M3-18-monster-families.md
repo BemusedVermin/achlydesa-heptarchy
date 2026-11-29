@@ -4,7 +4,7 @@ title: Monster families as content
 status: done
 milestone: M3
 kind: content
-depends_on: [M3-05, M3-10]
+depends_on: ["[[M3-05-agents-chooser-dodging]]", "[[M3-10-off-screen-tick]]"]
 discovered_by: null
 size: M
 ---

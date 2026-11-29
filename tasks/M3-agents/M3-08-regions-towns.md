@@ -4,7 +4,7 @@ title: Regions and towns as entities
 status: done
 milestone: M3
 kind: seam
-depends_on: [M3-06]
+depends_on: ["[[M3-06-gates]]"]
 discovered_by: null
 size: M
 ---

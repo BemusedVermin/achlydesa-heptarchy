@@ -4,7 +4,7 @@ title: Geography content and the procgen chunk source
 status: done
 milestone: M5
 kind: seam
-depends_on: [M4-07]
+depends_on: ["[[M4-07-one-world]]"]
 discovered_by: null
 size: M
 ---

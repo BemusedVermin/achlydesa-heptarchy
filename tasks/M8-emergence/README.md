@@ -1,3 +1,9 @@
+---
+milestone: M8
+title: Emergence
+order: 80
+---
+
 # M8 · Emergence
 
 **Status:** outline. Break it into task files once M7 is done.

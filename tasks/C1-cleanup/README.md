@@ -1,3 +1,9 @@
+---
+milestone: C1
+title: Cleanup
+order: 25
+---
+
 # C1 · Cleanup
 
 **Goal:** the first cleanup, after M2. Settle the names that drifted, remove the code and tests that were copied between packages, speed up the slow tests, and tighten the comments, so M3 starts from a smaller and more consistent codebase.

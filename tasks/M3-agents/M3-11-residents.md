@@ -4,7 +4,7 @@ title: "Residents: needs, roles and schedules in town"
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-04, M3-08]
+depends_on: ["[[M3-04-more-behavior-primitives]]", "[[M3-08-regions-towns]]"]
 discovered_by: null
 size: M
 ---

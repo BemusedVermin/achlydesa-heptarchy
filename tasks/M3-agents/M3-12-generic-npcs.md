@@ -4,7 +4,7 @@ title: Generic NPCs and replacement timers
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-11]
+depends_on: ["[[M3-11-residents]]"]
 discovered_by: null
 size: S
 ---

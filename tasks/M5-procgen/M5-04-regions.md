@@ -4,7 +4,7 @@ title: Regions as areas and the region graph
 status: obsolete
 milestone: M5
 kind: seam
-depends_on: [M5-01]
+depends_on: ["[[M5-01-procgen-source]]"]
 discovered_by: null
 size: M
 ---

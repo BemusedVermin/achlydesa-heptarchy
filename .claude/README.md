@@ -138,6 +138,31 @@ Type `/triage`. It checks each `proposed` follow-up against the code as it is no
 
 Type `/decide` in any session, including one in the Code tab on your phone. It asks you each open design question as multiple choice, with its recommendation first and "Not now" last. Your answers go into the task files and `docs/game-design.md` in one PR, and the questions with work left become `todo` for an agent.
 
+### Browse in Obsidian
+
+Open the repository folder as a vault (**Open folder as vault**). `.obsidian/` is ignored, so set these once, in Settings:
+
+- **Files and links:** turn off **Use [[Wikilinks]]**, set **New link format** to **Relative path to file**, and turn on **Automatically update internal links**. Obsidian then writes ordinary markdown links, which GitHub and agents follow. Typing `[[` still brings up note suggestions.
+- **Files and links, Excluded files:** add `cmd/`, `content/`, `cue.mod/` and `internal/`, so search and the graph show only notes.
+- **Core plugins:** turn on **Templates** and **Bases**. Under **Templates**, set the folder to `templates`.
+- **The file explorer** still lists the code folders, because Excluded files only hides them from search and the graph. To hide them too, save this as `.obsidian/snippets/hide-code-folders.css`, then turn it on under **Appearance, CSS snippets**:
+
+  ```css
+  .nav-folder-title:is([data-path="cmd"], [data-path="content"], [data-path="cue.mod"], [data-path="internal"]),
+  .nav-folder-title:is([data-path="cmd"], [data-path="content"], [data-path="cue.mod"], [data-path="internal"]) + .nav-folder-children {
+    display: none;
+  }
+  ```
+
+The **graph view** is in the ribbon, the strip of icons at the far left, and **Ctrl+G** opens it. **Open local graph** in the command palette (**Ctrl+P**) shows just one note's links.
+
+If a `[[wikilink]]` slips into a body anyway, `go tool task check-pr` names the file and line.
+
+- **`tasks/tasks.base`** shows the tasks in views: open by milestone, to triage, open questions, in progress or blocked, and done.
+- **The graph and backlinks** show the task tree: `depends_on` and `discovered_by` are links to task files. A task's backlinks list what waits on it and the follow-ups it led to.
+- **`lore/`** holds setting notes and **`ideas/`** holds your undecided ideas. Each folder has a base, and the templates in `templates/` fill in their properties. To turn an idea into a task, ask Claude.
+- **`tasks/INDEX.md`** is generated, and regenerates itself. Run `go tool task hooks` once per clone: the pre-commit hook then regenerates it in every commit that changes a task file or brief, including edits you made in Obsidian. Agents' edits regenerate it as they go, through the after-edit hook.
+
 ### In the cloud
 
 At [claude.ai/code](https://claude.ai/code), pick this repository and send `/do-task M2-06`. Or send a task to the cloud from your terminal:

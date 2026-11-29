@@ -4,7 +4,7 @@ title: "Populate the whole world at start, with minds"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-03, M6-06, M6-14]
+depends_on: ["[[M6-03-drives]]", "[[M6-06-chunk-graph]]", "[[M6-14-goal-choice]]"]
 discovered_by: null
 size: M
 ---

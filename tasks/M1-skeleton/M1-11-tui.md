@@ -4,7 +4,7 @@ title: Terminal frontend on the new API, with a CLI
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-16]
+depends_on: ["[[M1-16-lead-follow]]"]
 discovered_by: null
 size: M
 ---

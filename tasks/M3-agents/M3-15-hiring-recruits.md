@@ -4,7 +4,7 @@ title: Hiring recruits
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-12]
+depends_on: ["[[M3-12-generic-npcs]]"]
 discovered_by: null
 size: M
 ---

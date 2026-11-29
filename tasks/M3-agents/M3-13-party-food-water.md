@@ -4,7 +4,7 @@ title: The party eats and drinks
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-02]
+depends_on: ["[[M3-02-needs]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: "rng: named deterministic streams"
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-01]
+depends_on: ["[[M1-01-tooling]]"]
 discovered_by: null
 size: S
 ---

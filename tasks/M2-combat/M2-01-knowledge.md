@@ -4,7 +4,7 @@ title: "knowledge: the fact store"
 status: done
 milestone: M2
 kind: seam
-depends_on: [M1-11, M1-13]
+depends_on: ["[[M1-11-tui]]", "[[M1-13-harness]]"]
 discovered_by: null
 size: S
 ---

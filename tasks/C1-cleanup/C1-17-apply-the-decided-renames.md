@@ -4,7 +4,7 @@ title: "Apply the decided renames"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-01, C1-02, C1-03, C1-04, C1-05, C1-06, C1-07, C1-08, C1-09, C1-10, C1-11]
+depends_on: ["[[C1-01-clay]]", "[[C1-02-graft]]", "[[C1-03-down]]", "[[C1-04-actor]]", "[[C1-05-formula]]", "[[C1-06-form]]", "[[C1-07-still]]", "[[C1-08-pack]]", "[[C1-09-turn]]", "[[C1-10-faction]]", "[[C1-11-text]]"]
 discovered_by: null
 size: L
 renames: [The crawler=Moving clay, template.creature.crawler=template.creature.moving_clay, body.clay_thing=body.moving_clay, part.clay_maw=part.moving_clay_maw, part.clay_legs=part.moving_clay_legs, part.clay_core=part.moving_clay_core, text.template.creature.crawler=text.template.creature.moving_clay, party_lost=party_wiped, text.explore.fallen=text.explore.out_of_fight, "actor":"=@@KEEP@@, "actor":="source":, @@KEEP@@="actor":", source.sweep=origin.sweep, "source":"origin.sweep="origin":"origin.sweep, text.source.=text.origin., faction.deep=faction.wild, (the deep)=(the wild), text.faction.deep=text.faction.wild, text.map.test_=text.map.test., :"pack"=:"inventory", : "pack"=: "inventory", pack_short=inventory_short, lost=wiped]
@@ -246,7 +246,8 @@ Rename with `gopls rename` for Go identifiers, never by hand, and everywhere a c
 ### Deviations and things to look at
 
 - The renames are declared in the front matter (`renames:`), which is what `go tool task check-pr` (and so CI) uses. The `same-behavior` ticks rest on that one combined run, not one run per rename (later renames are in the tree too). The first criterion (a bare `same-behavior` passes) stays unticked: it cannot pass without the renames. Game hashes are skipped under renames, as the tool documents.
-- `go tool task check` cannot pass fully on this Windows machine: `internal/tools/samebehavior`'s own tests fail on a CRLF mismatch in the harness CSV (`seed,step,map`), which fails the same way on master. C1-24 owns that fix.
+- `go tool task check` cannot pass fully on this Windows machine: `internal/tools/samebehavior`'s own tests fail on a CRLF mismatch in the harness CSV (`seed,step,map
+`), which fails the same way on master. C1-24 owns that fix.
 - Small fix outside the renames: `clock.Install`'s view rendered phase names with the registry it was installed with, so after `SwapContent` it used the old one. Once a phase name had to be `text.<phase id>` the swap test exposed it. It now uses `w.Content` (the installed registry only if there is none).
 - The spec asks to update `.claude/rules/content.md`; a task branch cannot edit `.claude/`, so filed **C1-17.F1**.
 - The `Graft` finding's scope: `act_alone` still requires a real graft (a piece), so a reattached limb never acts alone.

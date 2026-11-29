@@ -4,7 +4,7 @@ title: "clock: ticks, phases and days"
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-04, M1-06]
+depends_on: ["[[M1-04-sim]]", "[[M1-06-content]]"]
 discovered_by: null
 size: S
 ---

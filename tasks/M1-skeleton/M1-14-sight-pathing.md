@@ -4,7 +4,7 @@ title: "hexmap: sight lines and pathing in 3D"
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-05]
+depends_on: ["[[M1-05-comp-hexmap]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: "Triggers: content reacting to events"
 status: done
 milestone: M2
 kind: seam
-depends_on: [M2-04]
+depends_on: ["[[M2-04-effects]]"]
 discovered_by: null
 size: S
 ---

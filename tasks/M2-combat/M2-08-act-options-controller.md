@@ -4,7 +4,7 @@ title: The bodies view and the creature controller
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-07]
+depends_on: ["[[M2-07-hostility-alert-death]]"]
 discovered_by: null
 size: M
 ---

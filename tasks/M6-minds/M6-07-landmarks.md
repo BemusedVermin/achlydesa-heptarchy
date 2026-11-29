@@ -4,7 +4,7 @@ title: "Landmarks: things that advertise what they give"
 status: done
 milestone: M6
 kind: seam
-depends_on: [M6-02, M6-04]
+depends_on: ["[[M6-02-sources]]", "[[M6-04-memory-sight]]"]
 discovered_by: null
 size: M
 ---

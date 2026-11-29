@@ -4,7 +4,7 @@ title: Materials, types, items and the party's pack
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-02]
+depends_on: ["[[M2-02-bodies-parts]]"]
 discovered_by: null
 size: S
 ---

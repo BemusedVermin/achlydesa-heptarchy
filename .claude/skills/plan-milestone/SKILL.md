@@ -26,7 +26,7 @@ Read all of this before drafting:
 - **The design docs:** `docs/game-design.md`, and `docs/go-technical-design.md` ("Designing for pivots", the layout, the core packages and the content pipeline). Also `docs/glossary.md` and `docs/content-guide.md` if they exist.
 - **What the last milestone taught:** its brief, and the Notes of its tasks and follow-ups. Notes record deviations, provisional choices and things left for later.
 - **The code the new tasks will build on.** Check what exists before planning anything new: packages, components, controllers, content kinds.
-- **Every task aimed at this milestone:** each follow-up or task with `milestone: M<n>`, whatever its status. Also any that depend on the milestone's ID (`depends_on: [M<n>]`), the placeholder `/triage` uses until the milestone is planned.
+- **Every task aimed at this milestone:** each follow-up or task with `milestone: M<n>`, whatever its status. Also any that depend on the milestone's brief (`depends_on: ["[[tasks/M<n>-<name>/README]]"]`), the placeholder `/triage` uses until the milestone is planned.
 - **`tasks/README.md`,** "Writing a task spec", and `tasks/TEMPLATE.md`.
 
 ## 3. Settle the open questions
@@ -58,7 +58,7 @@ Draft every task as one line: ID (`M<n>-01` upward), title, kind, size, `depends
 Fit in the work already aimed at the milestone. For each such task or follow-up, either:
 
 - fold it into a new task, which then lists it under "Folded in"; or
-- keep it, and give it a real `depends_on` on the new tasks it needs. That replaces a placeholder such as `[M<n>]`, or the last task of the milestone before.
+- keep it, and give it a real `depends_on` on the new tasks it needs. That replaces a placeholder link to the milestone's brief, or the last task of the milestone before.
 
 Send the owner the outline, with the lanes that can run in parallel and where each existing follow-up went. Then ask, with AskUserQuestion, whether to write the specs:
 
@@ -73,13 +73,13 @@ On a new branch from `origin/master` named `plan/M<n>`:
 2. **Follow-ups and existing tasks:**
    - **Folded ones:** set to `obsolete`, with a Notes line naming the task that took them in.
    - **Kept ones:** give their new `depends_on`.
-   - Change each one's `INDEX.md` row in the same commit.
+   - Run `go tool task index` once they're changed.
 3. **The brief:**
    - Replace "Status: outline" and "Planned tasks" with a Tasks table (ID, title, depends on) and a line on which tasks can start in parallel.
    - Add a table mapping each exit criterion to the tasks that cover it.
    - Turn "Questions to settle" into "Decisions": each answer with where it's recorded, and the questions left open.
    - If the tasks share a model that the design docs don't spell out (how M2's brief has "The combat model"), write it here once. Mark each provisional choice as provisional.
-4. **`tasks/INDEX.md`:** move the milestone out of "Later milestones (outlines)" into its own section after the last planned milestone, with the brief link and one row per task.
+4. **`tasks/INDEX.md`:** run `go tool task index`. Once the milestone has task files, it moves from "Later milestones (outlines)" into its own section, placed by the `order` in its brief's front matter.
 
 Then:
 

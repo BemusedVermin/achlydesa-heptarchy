@@ -4,7 +4,7 @@ title: Bodies and parts as entities, as channels
 status: done
 milestone: M2
 kind: feature
-depends_on: [M1-11, M1-13]
+depends_on: ["[[M1-11-tui]]", "[[M1-13-harness]]"]
 discovered_by: null
 size: M
 ---

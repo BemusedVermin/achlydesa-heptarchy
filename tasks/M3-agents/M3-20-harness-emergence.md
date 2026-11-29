@@ -4,7 +4,7 @@ title: Harness columns and the rest policy
 status: done
 milestone: M3
 kind: test
-depends_on: [M3-16, M3-19]
+depends_on: ["[[M3-16-upkeep-desertion]]", "[[M3-19-sample-world]]"]
 discovered_by: null
 size: M
 ---
