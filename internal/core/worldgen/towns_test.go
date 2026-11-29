@@ -12,6 +12,8 @@ import (
 
 // landmarkTownBundle is the test town in a world with the deep, and a lake laid in the deep a walk
 // outside it.
+//
+// TODO(C2-01.F1): a band of 2 to 5 leaves the lake cut off from the deep on seed 1.
 func landmarkTownBundle(tb testing.TB) content.Bundle {
 	tb.Helper()
 	bundle := townBundle(tb)

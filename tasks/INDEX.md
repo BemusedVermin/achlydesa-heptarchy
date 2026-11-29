@@ -232,6 +232,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
+| [C2-01.F1](followups/C2-01.F1-landmark-unreachable.md) | A landmark piece laid two depths below its town is cut off from the deep | proposed | bug | unplanned | C2-01 |
+| [C2-01.F2](followups/C2-01.F2-production-effect-params.md) | Check the production content's effect params when it loads | proposed | seam | C2 | C2-01 |
+| [C2-01.F3](followups/C2-01.F3-affected-test-content.md) | Make check-ci test the packages that play the test content when it changes | proposed | debt | C2 | C2-01 |
+| [C2-01.F4](followups/C2-01.F4-protected-wording.md) | Say test content in AGENTS.md and the rules files | proposed | debt | C2 | C2-01 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
