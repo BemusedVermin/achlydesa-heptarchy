@@ -19,6 +19,9 @@ func (r *Registry) checkAffordances() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Affordances) {
 		p.text(fmt.Sprintf("affordances[%q].name", key), r.bundle.Affordances[key].Name)
+		if tag := r.bundle.Affordances[key].Item; tag != "" && !r.anyItemTagged(tag) {
+			p.addf("affordances[%q].item: no item has the tag %q", key, tag)
+		}
 	}
 	for _, key := range sortedKeys(r.bundle.Templates) {
 		r.checkGives(p, fmt.Sprintf("templates[%q].affordances", key), r.bundle.Templates[key].Affordances)
@@ -48,4 +51,13 @@ func (r *Registry) checkGives(p *problems, path string, ids []api.ContentID) {
 			p.addf("%s[%d]: %q is listed twice", path, i, id)
 		}
 	}
+}
+
+func (r *Registry) anyItemTagged(tag string) bool {
+	for _, item := range r.bundle.Items {
+		if slices.Contains(item.Tags, tag) {
+			return true
+		}
+	}
+	return false
 }

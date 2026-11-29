@@ -74,6 +74,26 @@ actions: {
 		recovery: "12"
 		on_land: [{do: "satisfy", params: {bodies: "self", drive: "drive.rest", amount: "100"}}]
 	}
+	// Pray at a shrine. First values, for tuning.
+	"action.worship": {
+		name: "text.action.worship"
+		key:  "worship"
+		uses: [{tag: "body", count: 1}]
+		target:   "self"
+		windup:   "0"
+		recovery: "6"
+		on_land: [{do: "satisfy", params: {bodies: "self", drive: "drive.faith", amount: "100"}}]
+	}
+	// Work a stretch at a place of work. What it makes is not modelled yet.
+	"action.work": {
+		name: "text.action.work"
+		key:  "work"
+		uses: [{tag: "body", count: 1}]
+		target:   "self"
+		windup:   "0"
+		recovery: "12"
+		on_land: []
+	}
 	// Consume a corpse next to the body: it leaves the world and satisfies the want of the dead and
 	// hunger. A drive the body lacks is left alone.
 	"action.consume_corpse": {
@@ -100,5 +120,7 @@ text: {
 	"text.action.put":            "Put"
 	"text.action.consume":        "Consume"
 	"text.action.sleep":          "Sleep"
+	"text.action.worship":        "Worship"
+	"text.action.work":           "Work"
 	"text.action.consume_corpse": "Consume a corpse"
 }
