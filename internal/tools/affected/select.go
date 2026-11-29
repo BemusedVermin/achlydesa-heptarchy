@@ -14,9 +14,16 @@ type pkg struct {
 	Dir string
 	// Imports holds the import paths of everything its code and tests import.
 	Imports []string
-	// ReadsContent says whether its tests load the content data from disk.
+	// CodeImports holds what its code alone imports, and TestImports what its tests alone import.
+	CodeImports, TestImports []string
+	// ReadsContent says whether its tests load the production content from disk.
 	ReadsContent bool
+	// ReadsTestContent says whether its tests load the test content from disk themselves.
+	ReadsTestContent bool
 }
+
+// testContentHelper is the import path suffix of the package that loads the test content for tests.
+const testContentHelper = "/internal/content/contenttest"
 
 // globalFiles are files whose change can affect every package.
 var globalFiles = []string{"go.mod", "go.sum", "go.work", "go.work.sum", "Taskfile.yml", ".golangci.yml"}
@@ -33,10 +40,13 @@ func selectPackages(changed []string, pkgs []pkg) []string {
 	}
 	selected := map[string]bool{}
 	var seeds []string
+	players := testContentPlayers(pkgs)
 	for _, file := range changed {
 		if strings.HasPrefix(file, "content/") {
+			production := !strings.HasPrefix(file, "content/test/")
+			test := !strings.HasPrefix(file, "content/data/")
 			for _, candidate := range pkgs {
-				if candidate.ReadsContent {
+				if production && candidate.ReadsContent || test && players[candidate.ImportPath] {
 					selected[candidate.ImportPath] = true
 				}
 			}
@@ -54,6 +64,38 @@ func selectPackages(changed []string, pkgs []pkg) []string {
 		selected[importPath] = true
 	}
 	return slices.Sorted(maps.Keys(selected))
+}
+
+// testContentPlayers returns the packages whose tests play the test content: those that read it from
+// disk, and those whose tests import the content test helper through any chain of code imports.
+func testContentPlayers(pkgs []pkg) map[string]bool {
+	byPath := make(map[string]pkg, len(pkgs))
+	var helpers []string
+	for _, candidate := range pkgs {
+		byPath[candidate.ImportPath] = candidate
+		if strings.HasSuffix(candidate.ImportPath, testContentHelper) {
+			helpers = append(helpers, candidate.ImportPath)
+		}
+	}
+	codeImportedBy := map[string][]string{}
+	for _, candidate := range pkgs {
+		for _, imported := range candidate.CodeImports {
+			codeImportedBy[imported] = append(codeImportedBy[imported], candidate.ImportPath)
+		}
+	}
+	reaches := map[string]bool{}
+	for queue := helpers; len(queue) > 0; queue = queue[1:] {
+		if !reaches[queue[0]] {
+			reaches[queue[0]] = true
+			queue = append(queue, codeImportedBy[queue[0]]...)
+		}
+	}
+	players := map[string]bool{}
+	for _, candidate := range pkgs {
+		players[candidate.ImportPath] = candidate.ReadsTestContent ||
+			slices.ContainsFunc(candidate.TestImports, func(imported string) bool { return reaches[imported] })
+	}
+	return players
 }
 
 // isGlobal reports whether a change to file can affect every package.

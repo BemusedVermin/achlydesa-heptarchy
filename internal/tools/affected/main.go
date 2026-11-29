@@ -16,8 +16,12 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/tools/internal/gitcmd"
 )
 
-// contentMarker is the relative path a test file holds when it loads the content data from disk.
-const contentMarker = "../content/data"
+// The relative paths a test file holds when it loads the production content, or the test content, from
+// disk.
+const (
+	contentMarker     = "../content/data"
+	testContentMarker = "../content/test"
+)
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
@@ -121,22 +125,26 @@ func listPackages() ([]pkg, error) {
 		if err != nil {
 			return nil, err
 		}
-		imports := append(append(listed.Imports, listed.TestImports...), listed.XTestImports...)
+		testImports := append(slices.Clone(listed.TestImports), listed.XTestImports...)
+		testFiles := append(slices.Clone(listed.TestGoFiles), listed.XTestGoFiles...)
 		pkgs = append(pkgs, pkg{
-			ImportPath:   listed.ImportPath,
-			Dir:          filepath.ToSlash(rel),
-			Imports:      imports,
-			ReadsContent: readsContent(listed.Dir, append(listed.TestGoFiles, listed.XTestGoFiles...)),
+			ImportPath:       listed.ImportPath,
+			Dir:              filepath.ToSlash(rel),
+			Imports:          append(slices.Clone(listed.Imports), testImports...),
+			CodeImports:      listed.Imports,
+			TestImports:      testImports,
+			ReadsContent:     mentions(listed.Dir, testFiles, contentMarker),
+			ReadsTestContent: mentions(listed.Dir, testFiles, testContentMarker),
 		})
 	}
 	return pkgs, nil
 }
 
-// readsContent reports whether any of the test files mentions the content data folder.
-func readsContent(dir string, files []string) bool {
+// mentions reports whether any of the files in dir holds marker.
+func mentions(dir string, files []string, marker string) bool {
 	for _, name := range files {
 		data, err := os.ReadFile(filepath.Join(dir, name))
-		if err == nil && bytes.Contains(data, []byte(contentMarker)) {
+		if err == nil && bytes.Contains(data, []byte(marker)) {
 			return true
 		}
 	}

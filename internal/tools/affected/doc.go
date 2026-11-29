@@ -6,8 +6,10 @@
 // uncommitted or untracked files, and tests:
 //
 //   - each package that holds a changed file, and every package that imports it, directly or not;
-//   - for a change under content/, each package whose tests read ../content/data, and nothing that
-//     merely imports them, since their Go code has not changed;
+//   - for a change under content/data, each package whose tests read ../content/data; for a change
+//     under content/test, each package whose tests read ../content/test or import, directly or through
+//     other packages' code, internal/content/contenttest. Nothing that merely imports them runs, since
+//     their Go code has not changed;
 //   - everything, if the change touches go.mod, go.sum, go.work, Taskfile.yml, .golangci.yml or
 //     .github, or if no REF is given.
 //
