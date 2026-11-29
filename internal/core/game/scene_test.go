@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -131,9 +132,19 @@ func (s *scene) choose(id string) []api.Event {
 	return s.apply(o.Command)
 }
 
+// wait lets whoever decides wait until the ticks have passed, and returns the events.
 func (s *scene) wait(ticks int64) []api.Event {
 	s.tb.Helper()
-	return s.apply(api.Wait{Source: s.g.Current(), Until: api.WaitTicks, Ticks: ticks})
+	end := s.view().Tick + ticks
+	var events []api.Event
+	for range 200 {
+		now := s.view().Tick
+		if now >= end || s.g.Current() == 0 {
+			break
+		}
+		events = append(events, s.apply(api.Wait{Source: s.g.Current(), Until: api.WaitTicks, Ticks: end - now})...)
+	}
+	return events
 }
 
 // until waits a tick at a time, at most limit times, until done holds.
@@ -214,6 +225,8 @@ func (s *scene) hash() [32]byte {
 	}
 	return hash
 }
+
+func uidText(uid api.UID) string { return strconv.FormatUint(uint64(uid), 10) }
 
 func all[T api.Event](events []api.Event) []T {
 	var found []T
