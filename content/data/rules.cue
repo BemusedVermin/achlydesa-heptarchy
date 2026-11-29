@@ -4,7 +4,9 @@ rules: [string]: string
 
 // Named formulas any formula may use as rule.<name>. The compiler inlines them.
 rules: {
-	weak: "chosen.type.id in target.material.lists.weak_to"
+	// A body under a need's lower threshold takes twice as long to step.
+	slowed: "\"status.slowed\" in source.statuses"
+	weak:   "chosen.type.id in target.material.lists.weak_to"
 	// A name or a keepsake works only on the body it is bound to. Not held for this body, it is not
 	// refused: the swing lands and does nothing, as an immunity does.
 	unheld: "(chosen.type.id == \"type.name\" && inventory[\"item.name\"] == 0) || (chosen.type.id == \"type.keepsake\" && inventory[\"item.keepsake\"] == 0)"

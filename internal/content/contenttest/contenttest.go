@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
@@ -128,14 +129,37 @@ func StandingCrawler(bundle *content.Bundle) {
 	})
 }
 
-// StepOnlyParty teaches the sample party members only the step. A member who can also fight is still
-// ready while its legs recover, which tests that walk don't want.
+// StepOnlyParty teaches the sample party members only the step, and frees them of needs. A member
+// who can also fight is still ready while its legs recover, which tests that walk don't want.
 func StepOnlyParty(bundle *content.Bundle) {
+	NoPartyNeeds(bundle)
 	for _, id := range []string{"template.person.reaper", "template.person.salken"} {
 		Edit(bundle.Templates, id, func(person *content.Template) {
 			person.Actions = []api.ContentID{"action.step"}
 		})
 	}
+}
+
+// NoPartyNeeds frees the sample party members of hunger, thirst and fatigue, for tests that run for
+// days without eating.
+func NoPartyNeeds(bundle *content.Bundle) {
+	for _, id := range []string{"template.person.reaper", "template.person.salken"} {
+		Edit(bundle.Templates, id, func(person *content.Template) { person.Drives = nil })
+	}
+}
+
+// NoPartyMeals takes the rations from the sample party and makes lake water undrinkable, so that no
+// member is ever offered a consume. Tests that count options or wait on events want that.
+func NoPartyMeals(bundle *content.Bundle) {
+	Edit(bundle.Templates, "template.party.main", func(party *content.Template) {
+		party.Inventory = slices.DeleteFunc(party.Inventory, func(stack content.StackDef) bool {
+			return stack.Item == "item.ration"
+		})
+	})
+	Edit(bundle.Items, "item.lake_water", func(water *content.Item) {
+		water.Tags = slices.DeleteFunc(water.Tags, func(tag string) bool { return tag == "drinkable" })
+		water.OnConsume = nil
+	})
 }
 
 // NoStart removes the start scenario, for tests that spawn their own party.

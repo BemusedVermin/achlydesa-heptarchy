@@ -12,8 +12,9 @@ import (
 // TestControlReturnsOnlyWhenARealActionIsOffered plays the real sample party and steps repeatedly:
 // each time control returns, a step must be offered, with no waits to get through recovery.
 func TestControlReturnsOnlyWhenARealActionIsOffered(t *testing.T) {
-	reg := contenttest.Sample(t)
-	g, err := game.New(game.Config{Seed: 1, Content: reg})
+	bundle := contenttest.SampleBundle(t)
+	contenttest.NoPartyMeals(&bundle)
+	g, err := game.New(game.Config{Seed: 1, Content: contenttest.Registry(t, bundle)})
 	if err != nil {
 		t.Fatal(err)
 	}

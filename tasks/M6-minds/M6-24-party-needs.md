@@ -1,7 +1,7 @@
 ---
 id: M6-24
 title: "The party eats, drinks and rests"
-status: todo
+status: done
 milestone: M6
 kind: feature
 depends_on: ["[[M6-03-drives]]", "[[M6-07-landmarks]]", "[[M6-13-thing-actions]]"]
@@ -36,8 +36,8 @@ Party members have the same hunger, thirst and fatigue drives as anyone, met by 
 
 ## Acceptance criteria
 
-- [ ] The tests above pass.
-- [ ] `go tool task check` passes, and the save version is bumped.
+- [x] The tests above pass.
+- [x] `go tool task check` passes, and the save version is bumped.
 
 ## Out of scope
 
@@ -45,3 +45,9 @@ Party members have the same hunger, thirst and fatigue drives as anyone, met by 
 
 ## Notes
 
+- **Content.** The party members carry `drive.water`, `drive.food` and `drive.rest`. Each need gained a lower threshold that puts `status.slowed` on the body (120 ticks, renewed each phase it holds): water at 8, food at 20, rest at 12; the existing damage thresholds stay. Residents and beasts share the drives, so they are slowed too. `rule.slowed` doubles `action.step`'s recovery. Lake water is now `drinkable` and satisfies thirst like water; rations are in the party's starting inventory (6). Numbers are first values.
+- **Primitives.** `heal` is in combat: it restores attached parts only, so a severed part never regrows. `set_rest_place` (`affordance`, `range`) is in explore: it puts the nearest landmark giving the affordance within range as the party's rest place, and `Impossible` hides any action carrying it where there is none, so Rest is offered only near a bed (the beds M6-07 puts in houses). `action.rest` takes a day (240 ticks), heals each attached part by 1, clears the rest drive.
+- **Fix outside the list.** `timeline.Run` crashed when a drive threshold downed the body it had just popped while opening its decision (the clock advanced through a phase). It now skips a body that has left the timeline.
+- **Tests outside the list.** `contenttest.NoPartyNeeds` and `NoPartyMeals` (and `StepOnlyParty` now drops needs) keep long-walking and menu-counting tests unchanged by the new drinks, meals and starvation; the replay and tui tests use them; the readiness test strips meals; the save migration test lists version 17; `internal/harness/testdata/trace.golden` is regenerated (the menu has new options). The wipe wake itself is covered by the existing wake tests: it already reads `RestPlace`.
+- **Docs.** `docs/content-guide.md` and `docs/game-design.md` primitive lists. Save version 18.
+- **Follow-up filed:** M6-24.F1 (refuse rest on alert).

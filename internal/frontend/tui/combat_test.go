@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -38,7 +39,10 @@ func fightApp(t *testing.T) *tui.App {
 // tests browse menus, and a hunting creature would change what they see.
 func startApp(t *testing.T) *tui.App {
 	t.Helper()
-	g, _, _ := gametest.New(t, 1, contenttest.StandingCrawler)
+	g, _, _ := gametest.New(t, 1, func(bundle *content.Bundle) {
+		contenttest.StandingCrawler(bundle)
+		contenttest.NoPartyMeals(bundle)
+	})
 	app, err := tui.NewApp(g)
 	if err != nil {
 		t.Fatal(err)

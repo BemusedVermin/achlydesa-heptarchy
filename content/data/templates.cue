@@ -42,7 +42,7 @@ _terrorOnDeath: {
 // innate to grafts: the type choice offers it to a body that carries one.
 _actions: [
 	"action.step", "action.strike", "action.sweep", "action.sever", "action.pin", "action.stand",
-	"action.give", "action.graft", "action.take", "action.put", "action.consume",
+	"action.give", "action.graft", "action.take", "action.put", "action.consume", "action.rest",
 ]
 _innateTypes: ["type.cut", "type.name", "type.press"]
 
@@ -98,6 +98,12 @@ _residentNeeds: {
 	"drive.safety": 1
 }
 
+_partyNeeds: {
+	"drive.water": 1
+	"drive.food":  1
+	"drive.rest":  1
+}
+
 templates: {
 	"template.person.resident": _#Resident & {
 		name: "text.template.person.resident"
@@ -115,12 +121,14 @@ templates: {
 		drives: _residentNeeds & {"drive.haul_food": 0.3}
 	}
 	"template.person.reaper": _#Person & {
-		name: "text.template.person.reaper"
+		drives: _partyNeeds
+		name:   "text.template.person.reaper"
 		appearance: {glyph: "@", color: "red"}
 		actor: controller: "player"
 	}
 	"template.person.salken": _#Person & {
-		name: "text.template.person.salken"
+		drives: _partyNeeds
+		name:   "text.template.person.salken"
 		appearance: {glyph: "@", color: "cyan"}
 		actor: controller: "follow"
 	}
@@ -236,6 +244,7 @@ templates: {
 			{item: "item.coal", count: 3},
 			{item: "item.salk_dust", count: 3},
 			{item: "item.lake_water", count: 3},
+			{item: "item.ration", count: 6},
 			{item: "item.daylight_jar", count: 3},
 			{item: "item.violet_blood", count: 3},
 			{item: "item.lees", count: 3},

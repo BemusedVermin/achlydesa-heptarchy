@@ -92,6 +92,28 @@ func applyDamage(ctx *effects.Context, p effects.Params) error {
 	return nil
 }
 
+// applyHeal restores each attached part's integrity by amount, up to its maximum. A severed part is
+// no longer attached, so it never regrows.
+func applyHeal(ctx *effects.Context, p effects.Params) error {
+	channels, err := p.Channels("parts")
+	if err != nil {
+		return err
+	}
+	parts := ecs.NewMap[comp.Part](ctx.World.ECS)
+	for _, c := range channels {
+		if !ctx.World.ECS.Alive(c.Entity) || !parts.Has(c.Entity) || bodyOf(ctx.World, c.Entity).IsZero() {
+			continue
+		}
+		amount, err := nonNegative(p.For(c), "amount")
+		if err != nil {
+			return err
+		}
+		part := parts.Get(c.Entity)
+		part.Integrity = min(part.MaxIntegrity, part.Integrity+amount)
+	}
+	return nil
+}
+
 // applyRaiseMaxIntegrity raises the ceiling of each part's integrity. Integrity itself stays as it
 // is, so the part is sturdier but not healed.
 func applyRaiseMaxIntegrity(ctx *effects.Context, p effects.Params) error {

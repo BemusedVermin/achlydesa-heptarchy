@@ -6,6 +6,7 @@ text: {
 	"text.explore.confirm_drop":               "Jump down {{.cells}} cells?"
 	"text.explore.fell":                       "A fall of {{.cells}} cells."
 	"text.explore.occupied":                   "Someone is in the way."
+	"text.explore.no_rest":                    "There is no bed near enough to rest in."
 	"text.explore.too_high":                   "A ledge {{.cells}} up. Too high to climb (limit {{.limit}})."
 	"text.explore.too_far":                    "The drop is more than {{.limit}} cells. Too far to jump."
 	"text.explore.elevation":                  "Depth {{.cells}}"

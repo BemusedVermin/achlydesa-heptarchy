@@ -12,7 +12,7 @@ actions: {
 		uses: [{tag: "body", count: 1}]
 		target:   "direction"
 		windup:   "0"
-		recovery: "step_ticks"
+		recovery: "rule.slowed ? step_ticks * 2 : step_ticks"
 		on_land: [{do: "step", params: {}}]
 		tags: ["movement"]
 	}
@@ -74,6 +74,22 @@ actions: {
 		recovery: "12"
 		on_land: [{do: "satisfy", params: {bodies: "self", drive: "drive.rest", amount: "100"}}]
 	}
+	// Rest a day in a bed: it mends damaged parts a little, never a severed one, rests the body and
+	// makes the bed where the party wakes after a wipe. First values, for tuning.
+	"action.rest": {
+		name: "text.action.rest"
+		key:  "rest"
+		uses: [{tag: "body", count: 1}]
+		target:   "self"
+		windup:   "0"
+		recovery: "240"
+		on_land: [
+			{do: "set_rest_place", params: {affordance: "affordance.rest", range: "2"}},
+			{do: "heal", params: {parts: "self:all", amount: "1"}},
+			{do: "satisfy", params: {bodies: "self", drive: "drive.rest", amount: "100"}},
+		]
+		tags: ["rest"]
+	}
 	// Pray at a shrine. First values, for tuning.
 	"action.worship": {
 		name: "text.action.worship"
@@ -120,6 +136,7 @@ text: {
 	"text.action.put":            "Put"
 	"text.action.consume":        "Consume"
 	"text.action.sleep":          "Sleep"
+	"text.action.rest":           "Rest"
 	"text.action.worship":        "Worship"
 	"text.action.work":           "Work"
 	"text.action.consume_corpse": "Consume a corpse"
