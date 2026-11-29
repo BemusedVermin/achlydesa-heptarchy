@@ -1,6 +1,7 @@
 package agents_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
@@ -174,7 +175,8 @@ func TestTheLowerLevelSetsHowSureAToldFactIs(t *testing.T) {
 		t.Fatalf("hearer holds %d facts about the subject, want 1: %v", len(facts), facts)
 	}
 	cfg := fx.w.Content.Agents()
-	if want := 0.5 * cfg.ToldConfidence / float64(cfg.LanguageLevels); facts[0].Confidence != want {
+	want := 0.5 * cfg.ToldConfidence * cfg.LanguageShares[0]
+	if math.Abs(facts[0].Confidence-want) > 1e-9 {
 		t.Errorf("told confidence = %v, want %v", facts[0].Confidence, want)
 	}
 }

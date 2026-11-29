@@ -184,10 +184,13 @@ import (
 	name: api.#ContentID @go(Name)
 }
 
-// LanguageSkill is how well an agent knows a language, from 1 to agents.language_levels.
+// LanguageSkill is how well an agent knows a language.
 #LanguageSkill: {
+	// Language is a "language." ID.
 	language: api.#ContentID @go(Language)
-	level:    int            @go(Level)
+
+	// Level runs from 1 to the number of agents.language_shares.
+	level: int @go(Level)
 }
 
 // KnowledgeConfig is the numbers of every knower's memory.
@@ -259,9 +262,10 @@ import (
 	told_origin?:     api.#ContentID @go(ToldOrigin)
 	told_confidence?: float64        @go(ToldConfidence)
 
-	// LanguageLevels is the top level of a language. Above 0, telling needs a language both know, and
-	// the told confidence is scaled by the lower of the two levels over this. 0 means no languages.
-	language_levels?: int @go(LanguageLevels)
+	// LanguageShares is, for each language level from 1, the share of its confidence a told fact
+	// keeps when the lower of the two levels is that one. Each is above 0 and at most 1, and none is
+	// below the one before. Empty means no languages: anyone can tell anyone.
+	language_shares?: [...float64] @go(LanguageShares,[]float64)
 
 	// GoapNodes is how many states the goap planner expands before it gives up on a goal, GoapDepth
 	// the most steps it plans, and GoapCache how many plans it remembers. All must be at least 1 when

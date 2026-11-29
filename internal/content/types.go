@@ -152,10 +152,12 @@ type Language struct {
 	Name api.ContentID `json:"name"`
 }
 
-// LanguageSkill is how well an agent knows a language, from 1 to agents.language_levels.
+// LanguageSkill is how well an agent knows a language.
 type LanguageSkill struct {
+	// Language is a "language." ID.
 	Language api.ContentID `json:"language"`
-	Level    int           `json:"level"`
+	// Level runs from 1 to the number of agents.language_shares.
+	Level int `json:"level"`
 }
 
 // KnowledgeConfig is the numbers of every knower's memory.
@@ -213,9 +215,10 @@ type AgentsConfig struct {
 	// confidence the fact keeps when told, above 0 and at most 1.
 	ToldOrigin     api.ContentID `json:"told_origin,omitempty"`
 	ToldConfidence float64       `json:"told_confidence,omitempty"`
-	// LanguageLevels is the top level of a language. Above 0, telling needs a language both know, and
-	// the told confidence is scaled by the lower of the two levels over this. 0 means no languages.
-	LanguageLevels int `json:"language_levels,omitempty"`
+	// LanguageShares is, for each language level from 1, the share of its confidence a told fact
+	// keeps when the lower of the two levels is that one. Each is above 0 and at most 1, and none is
+	// below the one before. Empty means no languages: anyone can tell anyone.
+	LanguageShares []float64 `json:"language_shares,omitempty"`
 	// GoapNodes is how many states the goap planner expands before it gives up on a goal, GoapDepth
 	// the most steps it plans, and GoapCache how many plans it remembers. All must be at least 1 when
 	// a template or spawn uses the goap planner.

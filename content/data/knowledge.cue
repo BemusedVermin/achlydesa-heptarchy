@@ -58,8 +58,9 @@ agents: {
 	chat_action:     "action.chat"
 	told_origin:     "origin.told"
 	told_confidence: 0.6
-	// Telling needs a language both know. A told fact keeps the lower level over this top level.
-	language_levels: 3
+	// Telling needs a language both know. A told fact keeps this share of its confidence at the lower
+	// of the two levels, 1 to 3.
+	language_shares: [0.4, 0.7, 1]
 	// The goap planner's search caps and how many plans it remembers. Set trace_plans to log plans.
 	goap_nodes: 400
 	goap_depth: 8

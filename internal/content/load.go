@@ -210,11 +210,14 @@ func (r *Registry) checkKnowledge() []error {
 			p.addf("agents.told_confidence: must be above 0 and at most 1, got %v", agents.ToldConfidence)
 		}
 	}
-	if agents.LanguageLevels < 0 {
-		p.addf("agents.language_levels: must not be negative, got %d", agents.LanguageLevels)
+	for level, share := range agents.LanguageShares {
+		if share <= 0 || share > 1 || (level > 0 && share < agents.LanguageShares[level-1]) {
+			p.addf("agents.language_shares[%d]: must be above 0, at most 1 and not below the level before, got %v",
+				level, share)
+		}
 	}
-	if agents.LanguageLevels > 0 && len(r.bundle.Languages) == 0 {
-		p.addf("agents.language_levels: needs at least one language")
+	if len(agents.LanguageShares) > 0 && len(r.bundle.Languages) == 0 {
+		p.addf("agents.language_shares: needs at least one language")
 	}
 	return p.errs
 }
@@ -401,16 +404,24 @@ func (r *Registry) checkTemplates() []error {
 			p.addf("templates[%q].mind.planner: required", key)
 		}
 		if mind := r.bundle.Templates[key].Mind; mind != nil {
+			levels := len(r.bundle.Agents.LanguageShares)
+			if levels == 0 && len(mind.Languages) > 0 {
+				p.addf("templates[%q].mind.languages: languages are off, agents.language_shares is empty", key)
+			}
+			if levels > 0 && len(mind.Languages) == 0 &&
+				slices.Contains(r.bundle.Templates[key].Actions, r.bundle.Agents.ChatAction) {
+				p.addf("templates[%q].mind: knows the chat action but no language", key)
+			}
+			seen := map[api.ContentID]bool{}
 			for _, skill := range mind.Languages {
 				ref(p, r.bundle.Languages, fmt.Sprintf("templates[%q].mind.languages", key), "language", skill.Language)
-				if skill.Level < 1 || skill.Level > r.bundle.Agents.LanguageLevels {
-					p.addf(
-						"templates[%q].mind.languages: level of %s must be from 1 to agents.language_levels (%d), got %d",
-						key,
-						skill.Language,
-						r.bundle.Agents.LanguageLevels,
-						skill.Level,
-					)
+				if seen[skill.Language] {
+					p.addf("templates[%q].mind.languages: %s listed twice", key, skill.Language)
+				}
+				seen[skill.Language] = true
+				if levels > 0 && (skill.Level < 1 || skill.Level > levels) {
+					p.addf("templates[%q].mind.languages: level of %s must be from 1 to %d, got %d",
+						key, skill.Language, levels, skill.Level)
 				}
 			}
 		}
