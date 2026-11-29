@@ -127,6 +127,24 @@ func TestAfterEdit(t *testing.T) {
 	})
 }
 
+func TestAfterEditRegeneratesTheIndex(t *testing.T) {
+	top := newRepo(t)
+	writeFiles(t, top, map[string]string{
+		"tasks/M1-one/README.md":      "---\nmilestone: M1\ntitle: One\norder: 10\n---\n",
+		"tasks/M1-one/M1-01-first.md": "---\nid: M1-01\ntitle: First\nstatus: done\nkind: seam\nsize: S\n---\n",
+	})
+	if note := afterEdit(editInput(top, "tasks/M1-one/M1-01-first.md"), &fakeTools{}); note != "" {
+		t.Errorf("note = %q, want none", note)
+	}
+	index, err := os.ReadFile(filepath.Join(top, "tasks", "INDEX.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(index), "| [M1-01](M1-one/M1-01-first.md) | First | done | seam | S | none |") {
+		t.Errorf("tasks/INDEX.md = %q, want a row for M1-01", index)
+	}
+}
+
 func TestRunAfterEditOutput(t *testing.T) {
 	top := newRepo(t)
 	file := filepath.Join(top, "main.go")

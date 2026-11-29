@@ -1,0 +1,7 @@
+#!/bin/sh
+# Regenerates tasks/INDEX.md when a commit changes a task file or milestone brief, so an edit made in
+# Obsidian or by hand never leaves the index stale. Turn it on once per clone: go tool task hooks
+if git diff --cached --name-only -- tasks | grep -v '^tasks/INDEX\.md$' | grep -q '\.md$'; then
+	go tool task index || exit 1
+	git add tasks/INDEX.md
+fi

@@ -32,7 +32,7 @@ size: M                 # S (< 200 lines), M (200-600), L (> 600: split it)
 ---
 ```
 
-The task file is the source of truth. `INDEX.md` is generated from the task files and the milestone briefs, so never edit it by hand: after changing either, run `go tool task index`. A merge conflict in `INDEX.md` is resolved by taking either side and running the command again.
+The task file is the source of truth. `INDEX.md` is generated from the task files and the milestone briefs, so never edit it by hand. It regenerates itself: the after-edit hook rewrites it whenever an agent edits a task file or brief, and the pre-commit hook does it in every commit that changes one, once `go tool task hooks` has turned the git hooks on in that clone. `go tool task index` runs it by hand. A merge conflict in `INDEX.md` is resolved by taking either side and running the command again.
 
 Links in front matter are quoted `[[wikilinks]]` naming a file without `.md`, because that's the only form Obsidian resolves there. A placeholder on a whole milestone links to its brief by path: `"[[tasks/M7-seats/README]]"`. `go tool task index -- --check` fails on a link that names nothing. Obsidian may rewrite a list as one `- item` per line when you edit it there, and the tools read that form too.
 

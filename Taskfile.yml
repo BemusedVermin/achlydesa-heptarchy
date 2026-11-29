@@ -89,6 +89,11 @@ tasks:
     cmds:
       - go run ./internal/tools/agentkit index {{.CLI_ARGS}}
 
+  hooks:
+    desc: "Turn on the repository's git hooks, once per clone: the pre-commit hook regenerates tasks/INDEX.md"
+    cmds:
+      - git config core.hooksPath .githooks
+
   comments:
     desc: "List the comments that break .claude/rules/comments.md (-- ./internal/core/combat ./internal/content)"
     cmds:

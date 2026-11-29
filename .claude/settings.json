@@ -169,7 +169,7 @@
               "after-edit"
             ],
             "timeout": 120,
-            "statusMessage": "Formatting and linting the edited Go file"
+            "statusMessage": "Formatting and linting the edited Go file, or regenerating the task index"
           }
         ]
       }

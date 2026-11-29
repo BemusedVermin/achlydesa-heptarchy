@@ -25,7 +25,7 @@ Every development command is a task in `Taskfile.yml`, run through Go so nothing
 - Pass arguments after `--`: `go tool task test -- -run TestName ./internal/core/sim`
 - Benchmarks only, no tests: `go tool task bench BENCH=Step -- -count 6 ./internal/core/game`
 - Regenerate CUE schemas after changing content structs: `go tool task schema`
-- Regenerate the task index after changing a task file or milestone brief: `go tool task index`
+- Regenerate the task index after changing a task file or milestone brief: `go tool task index`. The after-edit hook does it after your edits, and the pre-commit hook in every commit once `go tool task hooks` has turned the git hooks on
 - Check this branch's task bookkeeping, as CI does on every pull request: `go tool task check-pr`
 - Play: `go tool task run -- play --seed 1`
 - List them all: `go tool task --list`

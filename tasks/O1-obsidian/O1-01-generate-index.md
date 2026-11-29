@@ -69,6 +69,9 @@ size: M
 
 - Done in the setup pull request that made the repository an Obsidian vault, in the owner's session.
 - **The generator is `agentkit index`, not a new `internal/tools/taskindex`.** It reuses agentkit's front-matter parser, so there is one parser (AGENTS.md rule 8). `--check` also fails on a `[[wikilink]]` in a markdown body under `docs/`, `ideas/`, `lore/`, `tasks/` and `templates/`, now that `.obsidian/` is ignored and nothing forces Obsidian's link setting. It runs in `check`, `check-ci` and `check-pr`.
+- **It regenerates itself,** at the owner's request:
+  - the after-edit hook rewrites the index when an agent edits a markdown file under `tasks/`, and tells the agent if it can't, for example because of a broken link;
+  - `.githooks/pre-commit` regenerates and stages it in any commit that changes a task file or brief, which covers edits made in Obsidian. `go tool task hooks` turns it on, once per clone.
 - **Milestone briefs** got front matter: `milestone`, `title`, `order`, and optionally `note` and `design`. A milestone with no task files is listed as an outline, and one under `post-mvp/` in the post-MVP table.
 - **What differs from the hand-kept index:**
   - row order within milestones, now dependency order with ties by ID;
