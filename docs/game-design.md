@@ -525,6 +525,8 @@ Recruits take one of the four fight slots; a fifth slot is something to playtest
 
 **Price:** there is no fixed wage or currency. Each NPC names their own price, in what they want, scaled by what they bring. Merchants work the same way.
 
+**What recruits need.** For now a recruit has no water, food or rest drive, and the player does not feed it by hand. Later, a recruit that needs food eats from its own inventory first, and quits to find food only if the player has provided none.
+
 **Paying them.** What a recruit wants is a list of item kinds from content (food, lees, Violet blood and so on). Hiring takes a bundle of those items from the party's inventory, scaled by what the recruit brings. Each day after that they want upkeep from the same list. Nothing deducts it by itself: the player hands it over, or the recruit takes it, as an act. Pay is one of their drives: as it goes unmet, complaining and then walking off score higher than staying, through the same planner as anyone else. Personality, a weight per drive, decides what a recruit does as pay goes unmet: grumble, then walk off or rob the party, and loyalty keeps one around longer. Quitting is an act like hiring, and the act itself changes the recruit's allegiance. A deserter lives on as an individual and is neutral to the party: whether it holds a grudge is left to the grudges and memory system (M8), one individual at a time.
 
 ### Exotic recruits

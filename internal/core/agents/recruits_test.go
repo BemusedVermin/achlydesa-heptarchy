@@ -2,6 +2,7 @@ package agents_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mlange-42/ark/ecs"
@@ -194,6 +195,23 @@ func TestAnUnpaidRecruitGrumblesThenWalksOffWithItsInventory(t *testing.T) {
 	if got := ecs.NewMap[comp.Actor](fx.w.ECS).Get(guard).Controller; got != "mind" {
 		t.Errorf("deserter controller %q, want mind", got)
 	}
+}
+
+func TestTheHireOptionNamesItsPrice(t *testing.T) {
+	fx := newRecruitFixture(t)
+	view, err := fx.g.View()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, option := range view.Options {
+		if cmd, ok := option.Command.(api.Do); ok && cmd.Action == "action.hire" {
+			if !strings.Contains(option.Label, "2 lees") {
+				t.Errorf("hire label %q does not name its price", option.Label)
+			}
+			return
+		}
+	}
+	t.Fatal("no hire option in the view")
 }
 
 func TestAPaidRecruitStays(t *testing.T) {

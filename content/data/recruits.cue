@@ -101,4 +101,5 @@ text: {
 	"text.agents.party_full":   "The party has no free place."
 	"text.agents.cannot_pay":   "The party lacks {{.price}}."
 	"text.agents.cannot_quit":  "A leader cannot leave the party."
+	"text.agents.price":        "for {{.price}}"
 }

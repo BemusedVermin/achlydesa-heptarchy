@@ -26,6 +26,7 @@ const (
 	partyFullReason  api.ContentID = "text.agents.party_full"
 	cannotPayReason  api.ContentID = "text.agents.cannot_pay"
 	cannotQuitReason api.ContentID = "text.agents.cannot_quit"
+	priceTextID      api.ContentID = "text.agents.price"
 )
 
 func installRecruits(w *sim.World) error {
@@ -33,11 +34,11 @@ func installRecruits(w *sim.World) error {
 	for _, p := range []effects.Primitive{
 		{
 			Name: "hire", Params: []string{"drive"}, Kinds: drive, VerifyContent: verifyDrive,
-			Apply: applyHire, Check: checkHire, Impossible: impossibleHire,
+			Apply: applyHire, Check: checkHire, Impossible: impossibleHire, Detail: hirePrice,
 		},
 		{
 			Name: "pay", Params: []string{"drive"}, Kinds: drive, VerifyContent: verifyDrive,
-			Apply: applyPay, Check: checkPay, Impossible: impossiblePay,
+			Apply: applyPay, Check: checkPay, Impossible: impossiblePay, Detail: payPrice,
 		},
 		{
 			Name: "quit", Params: []string{"faction"},
@@ -286,6 +287,26 @@ func applyQuit(ctx *effects.Context, p effects.Params) error {
 	drop(w, body)
 	ecs.NewMap[comp.Mind](w.ECS).Get(body).Goal = ""
 	return nil
+}
+
+func priceDetail(ctx *effects.Context, wants []content.WantDef) string {
+	return ctx.World.Content.Render(api.Text{ID: priceTextID, Args: map[string]string{"price": priceText(wants)}})
+}
+
+func hirePrice(ctx *effects.Context, _ effects.Params) string {
+	def, ok := recruitOf(ctx.World, ctx.Target)
+	if !ok {
+		return ""
+	}
+	return priceDetail(ctx, content.RecruitBundle(def))
+}
+
+func payPrice(ctx *effects.Context, _ effects.Params) string {
+	def, ok := recruitOf(ctx.World, ctx.Target)
+	if !ok {
+		return ""
+	}
+	return priceDetail(ctx, def.Wants)
 }
 
 // runRecruits lets each recruit that follows the party think. One whose goal is its own, such as

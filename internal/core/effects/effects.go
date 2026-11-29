@@ -85,6 +85,9 @@ type Primitive struct {
 	// Confirm, when set, returns the question to ask the player before the effect applies, or an
 	// empty text when it needs none. It must not change the world.
 	Confirm func(ctx *Context, p Params) api.Text
+	// Detail, when set, returns text to show in the label of an action with this effect, such as what
+	// it costs, or an empty string. It must not change the world.
+	Detail func(ctx *Context, p Params) string
 }
 
 // Params gives a primitive its parameters, evaluated against the context.
@@ -351,7 +354,7 @@ func validateFormula(reg *content.Registry, prim Primitive, src string, option e
 	if _, err := reg.Compile(src, content.EffectEnv{}, options...); err != nil {
 		return err
 	}
-	if prim.Check == nil && prim.Confirm == nil && prim.Impossible == nil {
+	if prim.Check == nil && prim.Confirm == nil && prim.Impossible == nil && prim.Detail == nil {
 		return nil
 	}
 	reads, err := reg.ReadsVariable(src, "roll")
@@ -552,4 +555,23 @@ func (p *params) Channels(name string) ([]timeline.Channel, error) {
 		return nil, fmt.Errorf("parameter %q: %w", name, err)
 	}
 	return sel.Resolve(p.ctx)
+}
+
+// Details returns the label text each effect adds, in the order the effects are listed.
+func Details(ctx *Context, refs []content.EffectRef) []string {
+	st := stateOf(ctx.World)
+	var out []string
+	for _, ref := range refs {
+		prim, ok := st.primitives[ref.Do]
+		if !ok || prim.Detail == nil {
+			continue
+		}
+		if text := prim.Detail(
+			ctx,
+			&params{ctx: ctx, st: st, prim: prim, raw: ref.Params, checking: true},
+		); text != "" {
+			out = append(out, text)
+		}
+	}
+	return out
 }
