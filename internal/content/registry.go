@@ -93,6 +93,12 @@ func (r *Registry) Origin(id api.ContentID) (Origin, bool) {
 	return source, ok
 }
 
+// Language returns the language with the given ID.
+func (r *Registry) Language(id api.ContentID) (Language, bool) {
+	language, ok := r.bundle.Languages[string(id)]
+	return language, ok
+}
+
 // Terrain returns the terrain with the given ID.
 func (r *Registry) Terrain(id api.ContentID) (Terrain, bool) {
 	terrain, ok := r.bundle.Terrains[string(id)]

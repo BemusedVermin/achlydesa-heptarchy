@@ -46,6 +46,10 @@ func toTell(w *sim.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 	if !known.Has(speaker) {
 		return api.Fact{}, false
 	}
+	share, ok := sharedLanguage(w, speaker, hearer)
+	if !ok {
+		return api.Fact{}, false
+	}
 	hearerUID := w.UIDOf(hearer)
 	var best api.Fact
 	found := false
@@ -54,7 +58,7 @@ func toTell(w *sim.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 			continue
 		}
 		told := fact
-		told.Origin, told.Confidence = cfg.ToldOrigin, fact.Confidence*cfg.ToldConfidence
+		told.Origin, told.Confidence = cfg.ToldOrigin, fact.Confidence*cfg.ToldConfidence*share
 		if held, has := knowledge.Best(w, hearer, fact.Subject, fact.Claim); has && held.Confidence >= told.Confidence {
 			continue
 		}
@@ -66,6 +70,29 @@ func toTell(w *sim.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 		}
 	}
 	return best, found
+}
+
+// sharedLanguage is the share of confidence a told fact keeps for the best language both bodies
+// know: the lower of their two levels over the top level. It is 1 when the content has no languages,
+// and false when the two share none.
+func sharedLanguage(w *sim.World, speaker, hearer ecs.Entity) (float64, bool) {
+	top := w.Content.Agents().LanguageLevels
+	if top == 0 {
+		return 1, true
+	}
+	languages := ecs.NewMap[comp.Languages](w.ECS)
+	if !languages.Has(speaker) || !languages.Has(hearer) {
+		return 0, false
+	}
+	best := 0
+	for _, spoken := range languages.Get(speaker).Known {
+		for _, heard := range languages.Get(hearer).Known {
+			if spoken.Language == heard.Language {
+				best = max(best, min(spoken.Level, heard.Level))
+			}
+		}
+	}
+	return float64(best) / float64(top), best > 0
 }
 
 // chatPartner is the lowest-UID living agent the body can chat to now: within the chat action's

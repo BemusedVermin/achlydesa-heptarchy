@@ -55,6 +55,8 @@ func collections() []collection {
 			nil, func(c Claim) (api.ContentID, bool) { return c.Name, true }),
 		described(CollectionOrigins, "origin", func(b *Bundle) map[string]Origin { return b.Origins },
 			nil, func(o Origin) (api.ContentID, bool) { return o.Name, true }),
+		described(CollectionLanguages, "language", func(b *Bundle) map[string]Language { return b.Languages },
+			nil, func(l Language) (api.ContentID, bool) { return l.Name, true }),
 		described[BodyPlan](
 			CollectionBodies,
 			"body",

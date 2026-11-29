@@ -19,6 +19,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 - **lost**: the unrecoverable end, a wipe where the party cannot wake.
 - **source**: the acting body, in event fields and in formulas.
 - **target**: the body or part acted on, in event fields and in formulas.
+- **language**: a tongue (`language.common`) an agent knows at a level. Telling needs one both know, and the lower level sets how much of its confidence a told fact keeps.
 - **origin**: where a fact came from (`origin.sweep`); knowledge's old `Source`.
 - **BodyEnv**: what a formula sees of one body (`content.BodyEnv`, formerly `Side`). A side is a faction.
 - **chosen**: in an action's formulas, the records the player picked (`chosen.<x>.id`).

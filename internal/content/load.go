@@ -170,6 +170,9 @@ func (r *Registry) checkKnowledge() []error {
 	for _, key := range sortedKeys(r.bundle.Origins) {
 		p.text(fmt.Sprintf("origins[%q].name", key), r.bundle.Origins[key].Name)
 	}
+	for _, key := range sortedKeys(r.bundle.Languages) {
+		p.text(fmt.Sprintf("languages[%q].name", key), r.bundle.Languages[key].Name)
+	}
 	if r.bundle.Knowledge.Cap < 1 {
 		p.addf("knowledge.cap: must be at least 1, got %d", r.bundle.Knowledge.Cap)
 	}
@@ -206,6 +209,12 @@ func (r *Registry) checkKnowledge() []error {
 		if agents.ToldConfidence <= 0 || agents.ToldConfidence > 1 {
 			p.addf("agents.told_confidence: must be above 0 and at most 1, got %v", agents.ToldConfidence)
 		}
+	}
+	if agents.LanguageLevels < 0 {
+		p.addf("agents.language_levels: must not be negative, got %d", agents.LanguageLevels)
+	}
+	if agents.LanguageLevels > 0 && len(r.bundle.Languages) == 0 {
+		p.addf("agents.language_levels: needs at least one language")
 	}
 	return p.errs
 }
@@ -390,6 +399,20 @@ func (r *Registry) checkTemplates() []error {
 		}
 		if mind := r.bundle.Templates[key].Mind; mind != nil && mind.Planner == "" {
 			p.addf("templates[%q].mind.planner: required", key)
+		}
+		if mind := r.bundle.Templates[key].Mind; mind != nil {
+			for _, skill := range mind.Languages {
+				ref(p, r.bundle.Languages, fmt.Sprintf("templates[%q].mind.languages", key), "language", skill.Language)
+				if skill.Level < 1 || skill.Level > r.bundle.Agents.LanguageLevels {
+					p.addf(
+						"templates[%q].mind.languages: level of %s must be from 1 to agents.language_levels (%d), got %d",
+						key,
+						skill.Language,
+						r.bundle.Agents.LanguageLevels,
+						skill.Level,
+					)
+				}
+			}
 		}
 		def := r.bundle.Templates[key].Party
 		if def == nil {

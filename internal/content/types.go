@@ -28,8 +28,10 @@ type Bundle struct {
 	Start       Start                   `json:"start"`
 	Claims      map[string]Claim        `json:"claims"`
 	Origins     map[string]Origin       `json:"origins"`
-	Knowledge   KnowledgeConfig         `json:"knowledge"`
-	Agents      AgentsConfig            `json:"agents"`
+	// Languages are the tongues agents tell each other in ("language." IDs).
+	Languages map[string]Language `json:"languages,omitempty"`
+	Knowledge KnowledgeConfig     `json:"knowledge"`
+	Agents    AgentsConfig        `json:"agents"`
 	// Parts are the body part templates ("part." IDs); Bodies are the body plans ("body." IDs).
 	Parts  map[string]PartTemplate `json:"parts"`
 	Bodies map[string]BodyPlan     `json:"bodies"`
@@ -144,6 +146,18 @@ type Origin struct {
 	Name api.ContentID `json:"name"`
 }
 
+// Language is a tongue an agent can know. Telling needs one both know.
+type Language struct {
+	// Name is a text ID.
+	Name api.ContentID `json:"name"`
+}
+
+// LanguageSkill is how well an agent knows a language, from 1 to agents.language_levels.
+type LanguageSkill struct {
+	Language api.ContentID `json:"language"`
+	Level    int           `json:"level"`
+}
+
 // KnowledgeConfig is the numbers of every knower's memory.
 type KnowledgeConfig struct {
 	// Cap is how many facts a knower outside the controlled party keeps; past it the least
@@ -199,6 +213,9 @@ type AgentsConfig struct {
 	// confidence the fact keeps when told, above 0 and at most 1.
 	ToldOrigin     api.ContentID `json:"told_origin,omitempty"`
 	ToldConfidence float64       `json:"told_confidence,omitempty"`
+	// LanguageLevels is the top level of a language. Above 0, telling needs a language both know, and
+	// the told confidence is scaled by the lower of the two levels over this. 0 means no languages.
+	LanguageLevels int `json:"language_levels,omitempty"`
 	// GoapNodes is how many states the goap planner expands before it gives up on a goal, GoapDepth
 	// the most steps it plans, and GoapCache how many plans it remembers. All must be at least 1 when
 	// a template or spawn uses the goap planner.
@@ -711,6 +728,8 @@ type ActorDef struct {
 type MindDef struct {
 	// Planner names a registered planner, such as GOAP's or HTN's.
 	Planner string `json:"planner"`
+	// Languages are the languages a body of this template knows, and how well.
+	Languages []LanguageSkill `json:"languages,omitempty"`
 }
 
 // EffectRef is one primitive invocation. Params are Expr sources evaluated with EffectEnv, or, for
@@ -735,6 +754,7 @@ const (
 	CollectionParts       Collection = "parts"
 	CollectionClaims      Collection = "claims"
 	CollectionOrigins     Collection = "origins"
+	CollectionLanguages   Collection = "languages"
 	CollectionBodies      Collection = "bodies"
 	CollectionTypes       Collection = "types"
 	CollectionItems       Collection = "items"

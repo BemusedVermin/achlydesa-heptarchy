@@ -36,6 +36,9 @@ import (
 	start: #Start @go(Start)
 	claims: {[string]: #Claim} @go(Claims,map[string]Claim)
 	origins: {[string]: #Origin} @go(Origins,map[string]Origin)
+
+	// Languages are the tongues agents tell each other in ("language." IDs).
+	languages?: {[string]: #Language} @go(Languages,map[string]Language)
 	knowledge: #KnowledgeConfig @go(Knowledge)
 	agents:    #AgentsConfig    @go(Agents)
 
@@ -175,6 +178,18 @@ import (
 	name: api.#ContentID @go(Name)
 }
 
+// Language is a tongue an agent can know. Telling needs one both know.
+#Language: {
+	// Name is a text ID.
+	name: api.#ContentID @go(Name)
+}
+
+// LanguageSkill is how well an agent knows a language, from 1 to agents.language_levels.
+#LanguageSkill: {
+	language: api.#ContentID @go(Language)
+	level:    int            @go(Level)
+}
+
 // KnowledgeConfig is the numbers of every knower's memory.
 #KnowledgeConfig: {
 	// Cap is how many facts a knower outside the controlled party keeps; past it the least
@@ -243,6 +258,10 @@ import (
 	// confidence the fact keeps when told, above 0 and at most 1.
 	told_origin?:     api.#ContentID @go(ToldOrigin)
 	told_confidence?: float64        @go(ToldConfidence)
+
+	// LanguageLevels is the top level of a language. Above 0, telling needs a language both know, and
+	// the told confidence is scaled by the lower of the two levels over this. 0 means no languages.
+	language_levels?: int @go(LanguageLevels)
 
 	// GoapNodes is how many states the goap planner expands before it gives up on a goal, GoapDepth
 	// the most steps it plans, and GoapCache how many plans it remembers. All must be at least 1 when
@@ -839,6 +858,9 @@ import (
 #MindDef: {
 	// Planner names a registered planner, such as GOAP's or HTN's.
 	planner: string @go(Planner)
+
+	// Languages are the languages a body of this template knows, and how well.
+	languages?: [...#LanguageSkill] @go(Languages,[]LanguageSkill)
 }
 
 // EffectRef is one primitive invocation. Params are Expr sources evaluated with EffectEnv, or, for
@@ -862,6 +884,7 @@ import (
 	#CollectionParts |
 	#CollectionClaims |
 	#CollectionOrigins |
+	#CollectionLanguages |
 	#CollectionBodies |
 	#CollectionTypes |
 	#CollectionItems |
@@ -880,6 +903,7 @@ import (
 #CollectionParts:       #Collection & "parts"
 #CollectionClaims:      #Collection & "claims"
 #CollectionOrigins:     #Collection & "origins"
+#CollectionLanguages:   #Collection & "languages"
 #CollectionBodies:      #Collection & "bodies"
 #CollectionTypes:       #Collection & "types"
 #CollectionItems:       #Collection & "items"
