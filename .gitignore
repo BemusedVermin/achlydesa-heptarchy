@@ -3,3 +3,8 @@ debug.log
 # Claude Code: personal settings and agent worktrees stay local; the shared setup in .claude/ is committed.
 .claude/settings.local.json
 .claude/worktrees/
+# Obsidian: the shared vault settings are committed; layout, plugins and the trash stay local.
+.obsidian/*
+!.obsidian/app.json
+!.obsidian/templates.json
+.trash/

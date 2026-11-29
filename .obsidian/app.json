@@ -1,0 +1,11 @@
+{
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": [
+    "cmd/",
+    "content/",
+    "cue.mod/",
+    "internal/"
+  ]
+}

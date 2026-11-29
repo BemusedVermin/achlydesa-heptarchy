@@ -138,6 +138,20 @@ Type `/triage`. It checks each `proposed` follow-up against the code as it is no
 
 Type `/decide` in any session, including one in the Code tab on your phone. It asks you each open design question as multiple choice, with its recommendation first and "Not now" last. Your answers go into the task files and `docs/game-design.md` in one PR, and the questions with work left become `todo` for an agent.
 
+### Browse in Obsidian
+
+Open the repository folder as a vault (**Open folder as vault**). The committed settings in `.obsidian/app.json` make Obsidian:
+- write ordinary relative markdown links, so they work on GitHub and for agents. Typing `[[` still brings up note suggestions;
+- update links when you rename a file;
+- leave the code folders out of search and the graph.
+
+Your layout and plugins stay local.
+
+- **`tasks/tasks.base`** shows the tasks in views: open by milestone, to triage, open questions, in progress or blocked, and done.
+- **`lore/`** holds setting notes and **`ideas/`** holds your undecided ideas. Each folder has a base, and the templates in `templates/` work with the Templates core plugin. To turn an idea into a task, ask Claude.
+
+O1-01 and O1-02 finish the setup in your session: the index is generated from front matter, and dependencies become links, so the graph and backlinks show the task tree.
+
 ### In the cloud
 
 At [claude.ai/code](https://claude.ai/code), pick this repository and send `/do-task M2-06`. Or send a task to the cloud from your terminal:

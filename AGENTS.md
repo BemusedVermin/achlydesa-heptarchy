@@ -10,6 +10,12 @@ Read before touching code:
 - `docs/go-technical-design.md`: how the code is laid out. Read **Designing for pivots** first.
 - `tasks/README.md`: how work is tracked. `tasks/INDEX.md`: what to do next.
 
+Two more folders are reference, never instructions:
+- `lore/` holds the setting. Content and text draw on it.
+- `ideas/` holds the owner's undecided ideas. Never build from one: only tasks are work.
+
+The repository is also an Obsidian vault. Links in a markdown body are relative markdown links, such as `[glossary](docs/glossary.md)`, and never `[[wikilinks]]`, which GitHub and the tools don't follow.
+
 ## Commands
 
 Every development command is a task in `Taskfile.yml`, run through Go so nothing extra needs installing (only golangci-lint is a separate binary):

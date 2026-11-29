@@ -1,0 +1,68 @@
+---
+id: O1-01
+title: Generate the task index from front matter
+status: todo
+milestone: O1
+kind: debt
+depends_on: []
+discovered_by: null
+size: M
+---
+
+# O1-01 · Generate the task index from front matter
+
+## Goal
+
+`tasks/INDEX.md` is written by a command from the task files' front matter and the milestone briefs. Nobody keeps it by hand any more. It can't drift, agents stop editing the same table in every pull request, and a conflict in it is resolved by running the command again.
+
+**Run this in the owner's session.** It changes `Taskfile.yml`, `AGENTS.md` and `.claude/`, which agents can't touch on a `task/` branch.
+
+## Context
+
+- `tasks/INDEX.md`, its layout today:
+  - a header;
+  - one section per milestone, each with a Brief link, an optional line of notes, and a table (ID, Title, Status, Kind, Size, Depends on) with rows in dependency order;
+  - "Later milestones (outlines)";
+  - "Post-MVP milestones";
+  - the Follow-ups table.
+- `tasks/README.md` and `.claude/rules/tasks.md`: today they say to mirror every change into the index.
+- The skills that edit the index by hand: `do-task`, `file-followup`, `audit`, `decide`, `plan-milestone`, `triage`, `run-tasks`, `next-tasks` and `optimize`, under `.claude/skills/`.
+- `internal/tools/agentkit`: `ready.go` and `checkpr.go` read the index's status column and compare it with the task files. A generated index always agrees, so they can stay as they are.
+- AGENTS.md: "Working on a task", steps 1 and 6, and "Follow-up tasks", step 3.
+- The task-file parsing in `internal/tools/internal/` (agentkit keeps its own copy).
+
+## Deliverables
+
+- A generator. Suggestion: `internal/tools/taskindex`, run as `go tool task index`.
+- Front matter on every milestone brief (`tasks/*/README.md`), giving what the index needs.
+- `Taskfile.yml`: an `index` task. `--check` added to `check` and `check-ci`.
+- The skills, `.claude/rules/tasks.md`, `tasks/README.md` and AGENTS.md: run the command instead of editing the index.
+- `tasks/INDEX.md`, regenerated.
+
+## Spec
+
+1. **The command** (firm). `go tool task index` writes `tasks/INDEX.md`. `go tool task index -- --check` writes nothing, and fails with a short message if the file isn't what the command would write. The output is deterministic: the same files always give the same bytes.
+2. **The source** (firm). The tasks come from each task file's front matter. The milestones come from front matter added to each milestone brief: at least its ID, title, place in the order, and an optional line of notes. The task decides how outlines and post-MVP milestones are marked.
+3. **The layout** (firm). Keep today's sections and columns.
+   - The header says the file is generated, and from what.
+   - Rows within a milestone are in dependency order, with ties broken by ID.
+   - Follow-ups list the open ones (`proposed`, `todo`, `in-progress`, `blocked`) first, then the rest, each by ID.
+   - Links stay relative markdown links.
+4. **No hand edits** (firm). Every skill, rule and doc that says to edit or mirror the index now says to run `go tool task index`. That includes AGENTS.md's steps. `tasks/README.md` says that a merge conflict in `INDEX.md` is resolved by taking either side and running the command.
+5. **Tests** (firm). None for the generator itself: it's tooling (AGENTS.md, Style, "Tests"). `--check` in CI on the real files is the test.
+
+## Acceptance criteria
+
+- [ ] On the commit before this change, `go tool task index` reproduces every row of today's index: the same IDs, titles, statuses, kinds, sizes and dependencies. Notes list what differs (row order, wording lines).
+- [ ] Change a status in a task file without regenerating, and `go tool task index -- --check` fails. Regenerate, and it passes.
+- [ ] `check` and `check-ci` run the check.
+- [ ] `grep -rn "INDEX.md" .claude AGENTS.md tasks/README.md` finds no instruction to edit it by hand.
+- [ ] `go run ./internal/tools/agentkit ready` still runs, and reports no disagreement.
+- [ ] `go tool task check` passes.
+
+## Out of scope
+
+- Dependencies as links: O1-02.
+- Drawing dependency graphs into the index.
+
+## Notes

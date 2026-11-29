@@ -199,6 +199,15 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-03](C2-cleanup/C2-03-pin-behavior-and-benchmark.md) | Pin every behavior with a game-level test, and benchmark the slow paths | todo | debt | L | C2-02 |
 | [C2-04](C2-cleanup/C2-04-map-and-propose.md) | Map the core as it is, and propose the simulation core | todo | debt | L | C2-02 |
 
+## O1 · Obsidian
+
+Brief: [O1-obsidian/README.md](O1-obsidian/README.md). Both tasks run in the owner's session. O1 doesn't wait for M6.
+
+| ID | Title | Status | Kind | Size | Depends on |
+| --- | --- | --- | --- | --- | --- |
+| [O1-01](O1-obsidian/O1-01-generate-index.md) | Generate the task index from front matter | todo | debt | M | none |
+| [O1-02](O1-obsidian/O1-02-dependency-links.md) | Dependencies as links in front matter | todo | debt | M | O1-01 |
+
 ## Later milestones (outlines)
 
 Each becomes task files when the milestone before it is done: run `/plan-milestone`.

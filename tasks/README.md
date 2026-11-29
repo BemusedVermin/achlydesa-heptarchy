@@ -1,6 +1,6 @@
 # Tasks
 
-Every piece of work is a markdown file with YAML front matter. `INDEX.md` is the at-a-glance tracker; each task file is the spec an agent implements from.
+Every piece of work is a markdown file with YAML front matter. `INDEX.md` is the at-a-glance tracker; each task file is the spec an agent implements from. Ideas that aren't work yet live in `../ideas/`; one becomes a task only when the owner says so.
 
 ## Layout
 
@@ -8,9 +8,11 @@ Every piece of work is a markdown file with YAML front matter. `INDEX.md` is the
 tasks/
 ├── INDEX.md              # every task, its status and dependencies
 ├── TEMPLATE.md           # copy this for new tasks and follow-ups
+├── tasks.base            # Obsidian views over the front matter
 ├── M1-skeleton/          # README.md (milestone brief) + one file per task
 ├── M2-combat/
 ├── M3-agents/ ... M9-tuning/   # briefs only until the milestone is broken down
+├── C1-cleanup/, C2-cleanup/, O1-obsidian/   # cleanups and other milestones the owner asks for
 ├── post-mvp/             # post-MVP milestones, one folder each
 └── followups/            # tasks agents filed while working; triaged by the owner
 ```
@@ -22,7 +24,7 @@ tasks/
 id: M1-03
 title: "sim: world, event bus and system scheduler"   # quote titles that contain a colon
 status: todo            # proposed | todo | in-progress | blocked | done | obsolete
-milestone: M1           # M1..M9, a cleanup milestone (C1, C2, ...), a speed milestone (P1, P2, ...), a post-MVP milestone (PM-STORY), or unplanned
+milestone: M1           # M1..M9, a cleanup milestone (C1, C2, ...), a speed milestone (P1, P2, ...), O1, a post-MVP milestone (PM-STORY), or unplanned
 kind: feature           # feature | seam | bug | debt | test | content | perf | question
 depends_on: [M1-01]
 discovered_by: null     # the task ID that filed it, for follow-ups
