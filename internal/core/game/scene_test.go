@@ -238,6 +238,11 @@ func (s *scene) hash() [32]byte {
 	return hash
 }
 
+// started reports whether the action began, aimed at the target or, when it is 0, at anything.
+func started(events []api.Event, action api.ContentID, target api.UID) bool {
+	return has(events, func(e api.ActionStarted) bool { return e.Action == action && (target == 0 || e.Target == target) })
+}
+
 func uidText(uid api.UID) string { return strconv.FormatUint(uint64(uid), 10) }
 
 func all[T api.Event](events []api.Event) []T {
