@@ -26,11 +26,18 @@ func walkers(place api.ContentID) func(*content.Bundle) {
 	}
 }
 
-// stepLeader lets the followers wait, then steps the leader.
+// stepLeader waits until the leader decides with its legs free, then steps it.
 func (s *scene) stepLeader(dir string) []api.Event {
 	s.tb.Helper()
-	s.toMember(s.leader())
-	return s.choose(api.StepOption(dir))
+	for range 40 {
+		s.toMember(s.leader())
+		if o, ok := s.option(api.StepOption(dir)); ok {
+			return s.choose(o.ID)
+		}
+		s.wait(1)
+	}
+	s.tb.Fatalf("the leader is never offered step/%s", dir)
+	return nil
 }
 
 // leaderMoved is the leader's one move among the events.
