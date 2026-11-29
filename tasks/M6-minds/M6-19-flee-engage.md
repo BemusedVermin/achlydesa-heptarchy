@@ -4,7 +4,7 @@ title: "Flee, terror and engaging: handing a fight over and back"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-01, M6-12, M6-14]
+depends_on: ["[[M6-01-hostility-handoff]]", "[[M6-12-movement-actions]]", "[[M6-14-goal-choice]]"]
 discovered_by: null
 size: M
 ---

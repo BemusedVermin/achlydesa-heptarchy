@@ -4,7 +4,7 @@ title: "The settlement stage: procgen lays out a town"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-08]
+depends_on: ["[[M6-08-pieces]]"]
 discovered_by: null
 size: M
 ---

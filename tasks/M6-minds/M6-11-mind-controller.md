@@ -4,7 +4,7 @@ title: "The mind controller: run a plan, claim what it needs"
 status: done
 milestone: M6
 kind: seam
-depends_on: [M6-01, M6-10]
+depends_on: ["[[M6-01-hostility-handoff]]", "[[M6-10-operators-beliefs]]"]
 discovered_by: null
 size: M
 ---

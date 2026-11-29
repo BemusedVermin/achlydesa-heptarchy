@@ -4,7 +4,7 @@ title: "content: CUE loader, IDs, text, formulas"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-03]
+depends_on: ["[[M1-03-api]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: Regenerate the deep on an export
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-06, M5-07, M5-08, M5-09]
+depends_on: ["[[M5-06-the-large-world]]", "[[M5-07-verify-guarantees]]", "[[M5-08-unload-chunks]]", "[[M5-09-export-schedule]]"]
 discovered_by: null
 size: M
 ---

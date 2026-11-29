@@ -4,7 +4,7 @@ title: Sinks stage
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-01]
+depends_on: ["[[M5-01-procgen-source]]"]
 discovered_by: null
 size: M
 ---

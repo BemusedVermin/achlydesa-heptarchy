@@ -1,0 +1,72 @@
+filters:
+  and:
+    - file.inFolder("tasks")
+    - 'file.ext == "md"'
+views:
+  - type: table
+    name: Open, by milestone
+    filters:
+      or:
+        - 'status == "todo"'
+        - 'status == "in-progress"'
+        - 'status == "blocked"'
+    groupBy:
+      property: milestone
+      direction: ASC
+    order:
+      - file.name
+      - title
+      - status
+      - kind
+      - size
+      - depends_on
+  - type: table
+    name: To triage
+    filters:
+      and:
+        - 'status == "proposed"'
+    groupBy:
+      property: kind
+      direction: ASC
+    order:
+      - file.name
+      - title
+      - milestone
+      - discovered_by
+      - size
+  - type: table
+    name: Open questions
+    filters:
+      and:
+        - 'kind == "question"'
+        - 'status != "done"'
+        - 'status != "obsolete"'
+    order:
+      - file.name
+      - title
+      - status
+      - milestone
+  - type: table
+    name: In progress or blocked
+    filters:
+      or:
+        - 'status == "in-progress"'
+        - 'status == "blocked"'
+    order:
+      - file.name
+      - title
+      - status
+      - milestone
+  - type: table
+    name: Done, by milestone
+    filters:
+      and:
+        - 'status == "done"'
+    groupBy:
+      property: milestone
+      direction: ASC
+    order:
+      - file.name
+      - title
+      - kind
+      - size

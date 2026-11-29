@@ -4,7 +4,7 @@ title: "Shared helpers in the lowest layer, and one test fixture"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-17, C1-13]
+depends_on: ["[[C1-17-apply-the-decided-renames]]", "[[C1-13-cache]]"]
 discovered_by: null
 size: L
 ---

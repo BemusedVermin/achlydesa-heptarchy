@@ -49,7 +49,7 @@ On a new branch from `origin/master` named `triage/<today's date>`, apply each d
 - status, milestone and `depends_on`;
 - for a fold, the target task's Spec, Deliverables and acceptance criteria;
 - the one-line `Triaged <date>: ...` note in the follow-up's Notes;
-- its `INDEX.md` row, in the same commit.
+- then `go tool task index`, in the same commit.
 
 Change nothing else: no code, no content, no docs. Commit once per follow-up, with a message such as `Triage M2-08.F2: todo in M2`.
 

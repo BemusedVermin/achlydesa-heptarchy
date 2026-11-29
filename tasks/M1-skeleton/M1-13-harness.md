@@ -4,7 +4,7 @@ title: "harness: seeded runs and replays"
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-12]
+depends_on: ["[[M1-12-save]]"]
 discovered_by: null
 size: S
 ---

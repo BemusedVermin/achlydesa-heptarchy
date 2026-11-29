@@ -1,0 +1,24 @@
+filters:
+  and:
+    - file.inFolder("lore")
+    - file.hasTag("lore")
+views:
+  - type: table
+    name: By type
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - file.name
+      - type
+      - status
+      - content
+  - type: table
+    name: Drafts
+    filters:
+      and:
+        - 'status == "draft"'
+    order:
+      - file.name
+      - type
+      - content

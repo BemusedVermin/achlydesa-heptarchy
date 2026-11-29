@@ -4,7 +4,7 @@ title: "actions: content-defined actions"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-07, M1-14, M1-19]
+depends_on: ["[[M1-07-templates-spawn]]", "[[M1-14-sight-pathing]]", "[[M1-19-effects-core]]"]
 discovered_by: null
 size: L
 ---

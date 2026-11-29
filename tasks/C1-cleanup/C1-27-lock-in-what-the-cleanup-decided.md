@@ -4,7 +4,7 @@ title: "Lock in what the cleanup decided"
 status: done
 milestone: C1
 kind: debt
-depends_on: [C1-17, C1-18, C1-19, C1-20, C1-21, C1-22, C1-23, C1-24, C1-26, C1-28, C1-29, C1-30]
+depends_on: ["[[C1-17-apply-the-decided-renames]]", "[[C1-18-shared-helpers-in-the-lowest-layer-and-one-test]]", "[[C1-19-content-area-duplication-tests-comments]]", "[[C1-20-actions-area-duplication-tests-comments]]", "[[C1-21-features-area-duplication-tests-comments]]", "[[C1-22-foundation-area-duplication-tests-comments-speed]]", "[[C1-23-game-and-frontend-duplication-text-out-of-the-tu]]", "[[C1-24-tools-fix-the-windows-test-shared-git-code-tests]]", "[[C1-26-design-doc-fixes-and-the-content-guide]]", "[[C1-28-foundation-comments-to-the-tightened-rule]]", "[[C1-29-content-comments-to-the-tightened-rule]]", "[[C1-30-actions-comments-to-the-tightened-rule]]"]
 discovered_by: null
 size: S
 ---

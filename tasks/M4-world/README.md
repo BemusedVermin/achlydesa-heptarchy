@@ -1,3 +1,9 @@
+---
+milestone: M4
+title: One world
+order: 40
+---
+
 # M4 · One world
 
 **Goal:** the game runs in one world. Every place is set into it at a fixed position, nothing names a map, and M3's stand-ins are gone. Procgen (M5) then generates the deep between the places, so nobody hand-draws the world.

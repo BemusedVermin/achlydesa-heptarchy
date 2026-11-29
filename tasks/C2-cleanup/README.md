@@ -1,3 +1,10 @@
+---
+milestone: C2
+title: Cleanup
+order: 65
+note: "Runs after M6. C2-04 files the implementation tasks once the owner approves its proposal."
+---
+
 # C2 · Cleanup
 
 **Goal:** after M6, turn the core into a reusable simulation core for a discrete simulation of many agents. Every agent, the player included, has a controller that decides. Every agent moves through a generated world and takes actions, and a separate rules system decides which actions are legal. The core is a few components a person can hold in their head, each owning its own state and talking to the others only through an API it defines. The game itself lives in content: its state, its rules and its tuning. Tests get content of their own, so tuning the game never breaks a test, and the game ships as one binary with its content inside.

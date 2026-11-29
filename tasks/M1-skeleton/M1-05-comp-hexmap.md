@@ -4,7 +4,7 @@ title: "comp basics and hexmap: 3D cells, chunks, topology"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-03]
+depends_on: ["[[M1-03-api]]"]
 discovered_by: null
 size: M
 ---

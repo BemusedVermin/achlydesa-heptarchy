@@ -4,7 +4,7 @@ title: Lead and follow, and switching control
 status: done
 milestone: M1
 kind: feature
-depends_on: [M1-10]
+depends_on: ["[[M1-10-explore]]"]
 discovered_by: null
 size: M
 ---

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -22,6 +20,8 @@ func TestParseFrontMatter(t *testing.T) {
 		{"comments", "---\nstatus: todo   # proposed | todo\ntitle: 'a # b'\n---\n",
 			map[string]string{"status": "todo", "title": "a # b"}, true},
 		{"windows line ends", "---\r\nid: M1-01\r\n---\r\n", map[string]string{"id": "M1-01"}, true},
+		{"block list from obsidian", "---\nid: M2-07\ndepends_on:\n  - \"[[M2-06-forms]]\"\n  - M2-05\narea:\n---\n",
+			map[string]string{"id": "M2-07", "depends_on": `["[[M2-06-forms]]", M2-05]`, "area": ""}, true},
 		{"no front matter", "# Tasks\n\nid: M1-03\n", nil, false},
 		{"unterminated", "---\nid: M1-01\n", nil, false},
 	}
@@ -45,6 +45,8 @@ func TestParseList(t *testing.T) {
 		{"[M1-11, M1-13]", []string{"M1-11", "M1-13"}},
 		{`["M1-11", 'M1-13']`, []string{"M1-11", "M1-13"}},
 		{`["a, b: c", d]`, []string{"a, b: c", "d"}},
+		{`["[[M6-17-far-agents]]", "[[M6-21-monster-families]]"]`,
+			[]string{"[[M6-17-far-agents]]", "[[M6-21-monster-families]]"}},
 		{`["actor":"=@@KEEP@@, "actor":="source":]`, []string{`"actor":"=@@KEEP@@`, `"actor":="source":`}},
 		{"null", nil},
 		{"none", nil},
@@ -143,22 +145,16 @@ func TestReadyReportNothingReady(t *testing.T) {
 
 func TestLoadTasks(t *testing.T) {
 	root := t.TempDir()
-	files := map[string]string{
+	writeFiles(t, root, map[string]string{
 		"tasks/TEMPLATE.md":           "---\nid: M0-00\nstatus: todo\n---\n",
 		"tasks/README.md":             "# Tasks\n\n```yaml\n---\nid: M1-03\n---\n```\n",
+		"tasks/M1/README.md":          "---\nmilestone: M1\ntitle: One\norder: 10\n---\n# M1 · One\n",
 		"tasks/M1/M1-10.md":           "---\nid: M1-10\ntitle: Ten\nstatus: done\ndepends_on: []\n---\n",
 		"tasks/M1/M1-02.md":           "---\nid: M1-02\ntitle: Two\nstatus: todo\ndepends_on: [M1-10]\n---\n",
 		"tasks/followups/M1-02.F1.md": "---\nid: M1-02.F1\nstatus: proposed\n---\n",
-	}
-	for name, text := range files {
-		path := filepath.Join(root, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+		"tasks/M1/M1-03.md": "---\nid: M1-03\ntitle: Three\nstatus: todo\n" +
+			"depends_on: [\"[[M1-10]]\", \"[[tasks/M1/README]]\", \"[[nowhere]]\"]\ndiscovered_by: \"[[M1-02]]\"\n---\n",
+	})
 	tasks, err := loadTasks(root)
 	if err != nil {
 		t.Fatal(err)
@@ -166,6 +162,10 @@ func TestLoadTasks(t *testing.T) {
 	want := []taskFile{
 		{id: "M1-02", title: "Two", status: "todo", dependsOn: []string{"M1-10"}, path: "tasks/M1/M1-02.md"},
 		{id: "M1-02.F1", status: "proposed", path: "tasks/followups/M1-02.F1.md"},
+		{
+			id: "M1-03", title: "Three", status: "todo", discoveredBy: "M1-02",
+			dependsOn: []string{"M1-10", "M1", "[[nowhere]]"}, path: "tasks/M1/M1-03.md",
+		},
 		{id: "M1-10", title: "Ten", status: "done", path: "tasks/M1/M1-10.md"},
 	}
 	if !reflect.DeepEqual(tasks, want) {

@@ -4,7 +4,7 @@ title: "The three towns as settlements"
 status: done
 milestone: M6
 kind: content
-depends_on: [M6-09, M6-13, M6-20]
+depends_on: ["[[M6-09-settlement-stage]]", "[[M6-13-thing-actions]]", "[[M6-20-populate-world]]"]
 discovered_by: null
 size: M
 ---

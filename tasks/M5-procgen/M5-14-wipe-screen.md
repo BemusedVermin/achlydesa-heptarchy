@@ -4,7 +4,7 @@ title: A wipe screen that waits for the player before the party wakes
 status: done
 milestone: M5
 kind: feature
-depends_on: [M5-13]
+depends_on: ["[[M5-13-play-by-play]]"]
 discovered_by: null
 size: M
 ---

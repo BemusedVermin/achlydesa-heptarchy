@@ -4,7 +4,7 @@ title: Pin every behavior with a game-level test, and benchmark the slow paths
 status: todo
 milestone: C2
 kind: debt
-depends_on: [C2-02]
+depends_on: ["[[C2-02-embed-content]]"]
 discovered_by: null
 size: L
 ---

@@ -4,7 +4,7 @@ title: "turns: one shared timeline for every body"
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-04, M1-07, M1-08]
+depends_on: ["[[M1-04-sim]]", "[[M1-07-templates-spawn]]", "[[M1-08-clock]]"]
 discovered_by: null
 size: M
 ---

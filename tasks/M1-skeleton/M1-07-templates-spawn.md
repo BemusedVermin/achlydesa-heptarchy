@@ -4,7 +4,7 @@ title: Templates as component bags, and spawning
 status: done
 milestone: M1
 kind: seam
-depends_on: [M1-04, M1-05, M1-06]
+depends_on: ["[[M1-04-sim]]", "[[M1-05-comp-hexmap]]", "[[M1-06-content]]"]
 discovered_by: null
 size: M
 ---

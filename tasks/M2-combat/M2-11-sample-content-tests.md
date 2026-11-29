@@ -4,7 +4,7 @@ title: Sample content, lethality targets and golden encounters
 status: done
 milestone: M2
 kind: test
-depends_on: [M2-09]
+depends_on: ["[[M2-09-grafts-crawlers]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: Upkeep, grumbling, desertion and flight
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-04, M3-15]
+depends_on: ["[[M3-04-more-behavior-primitives]]", "[[M3-15-hiring-recruits]]"]
 discovered_by: null
 size: M
 ---

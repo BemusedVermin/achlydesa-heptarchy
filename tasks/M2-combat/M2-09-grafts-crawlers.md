@@ -4,7 +4,7 @@ title: Graft autonomy and crawling parts
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-05, M2-08]
+depends_on: ["[[M2-05-triggers]]", "[[M2-08-act-options-controller]]"]
 discovered_by: null
 size: S
 ---

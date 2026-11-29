@@ -4,7 +4,7 @@ title: Unload far chunks and keep Seen as bitsets
 status: done
 milestone: M5
 kind: seam
-depends_on: [M5-01]
+depends_on: ["[[M5-01-procgen-source]]"]
 discovered_by: null
 size: M
 ---

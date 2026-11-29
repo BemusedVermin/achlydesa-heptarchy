@@ -4,7 +4,7 @@ title: "Level of detail: promotion and demotion"
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-03, M3-08]
+depends_on: ["[[M3-03-behaviors-agents-controller]]", "[[M3-08-regions-towns]]"]
 discovered_by: null
 size: M
 ---

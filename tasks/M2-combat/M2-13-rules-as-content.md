@@ -4,7 +4,7 @@ title: "Rules as content: records, rules and choices in CUE"
 status: done
 milestone: M2
 kind: seam
-depends_on: [M2-05, M2-12]
+depends_on: ["[[M2-05-triggers]]", "[[M2-12-hot-reload]]"]
 discovered_by: null
 size: L
 ---

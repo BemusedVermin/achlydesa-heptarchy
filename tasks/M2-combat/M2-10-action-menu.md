@@ -4,7 +4,7 @@ title: Action menu and look mode on the map screen
 status: done
 milestone: M2
 kind: feature
-depends_on: [M2-08]
+depends_on: ["[[M2-08-act-options-controller]]"]
 discovered_by: null
 size: M
 ---

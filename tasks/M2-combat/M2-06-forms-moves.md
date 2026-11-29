@@ -4,7 +4,7 @@ title: The seven forms as actions, with types and timing
 status: done
 milestone: M2
 kind: content
-depends_on: [M2-13]
+depends_on: ["[[M2-13-rules-as-content]]"]
 discovered_by: null
 size: M
 ---

@@ -97,10 +97,12 @@ func runAfterEdit(stdin io.Reader, stdout, stderr io.Writer, tools goTools) int 
 }
 
 // afterEdit formats the Go file an edit touched, lints its package and reviews its new comments.
-// It returns what the agent should hear: the findings in that file, or nothing.
+// After an edit to a task file or milestone brief, it regenerates tasks/INDEX.md instead. It returns
+// what the agent should hear: the findings in that file, or nothing.
 func afterEdit(input hookInput, tools goTools) string {
 	file := input.ToolInput.FilePath
-	if !strings.HasSuffix(file, ".go") {
+	isMarkdown := strings.HasSuffix(file, ".md")
+	if !isMarkdown && !strings.HasSuffix(file, ".go") {
 		return ""
 	}
 	if !filepath.IsAbs(file) {
@@ -118,6 +120,9 @@ func afterEdit(input hookInput, tools goTools) string {
 	if !ok || rel == "." {
 		return ""
 	}
+	if isMarkdown {
+		return indexNote(root, rel)
+	}
 	var notes []string
 	if tools.available() {
 		if note := lintNote(root, rel, tools); note != "" {
@@ -128,6 +133,23 @@ func afterEdit(input hookInput, tools goTools) string {
 		notes = append(notes, note)
 	}
 	return strings.Join(notes, "\n\n")
+}
+
+// indexNote regenerates tasks/INDEX.md after an edit to a markdown file under tasks/ other than the
+// index itself, so agents never keep it by hand. It returns why it couldn't, such as a link in front
+// matter that names nothing, and otherwise nothing.
+func indexNote(root, file string) string {
+	if !strings.HasPrefix(file, "tasks/") || file == "tasks/INDEX.md" {
+		return ""
+	}
+	index, err := buildIndex(root)
+	if err == nil {
+		err = os.WriteFile(filepath.Join(root, "tasks", "INDEX.md"), []byte(index), 0o644)
+	}
+	if err != nil {
+		return "tasks/INDEX.md wasn't regenerated after this edit:\n" + err.Error()
+	}
+	return ""
 }
 
 // lintNote formats file and lints its package, and returns the findings in file.

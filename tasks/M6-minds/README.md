@@ -1,3 +1,9 @@
+---
+milestone: M6
+title: Minds
+order: 60
+---
+
 # M6 · Minds
 
 **Goal:** the living world. Creatures and people decide what to do for reasons of their own, in towns the generator builds and across a deep that is populated from the first tick, so what happens emerges from them (AGENTS.md rule 10).

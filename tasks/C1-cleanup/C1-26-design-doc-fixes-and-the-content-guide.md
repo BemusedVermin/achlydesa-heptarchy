@@ -4,7 +4,7 @@ title: "Design-doc fixes and the content guide"
 status: done
 milestone: C1
 kind: content
-depends_on: [C1-17, C1-19]
+depends_on: ["[[C1-17-apply-the-decided-renames]]", "[[C1-19-content-area-duplication-tests-comments]]"]
 discovered_by: null
 size: L
 ---

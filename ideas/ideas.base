@@ -1,0 +1,30 @@
+filters:
+  and:
+    - file.inFolder("ideas")
+    - file.hasTag("idea")
+views:
+  - type: table
+    name: Open
+    filters:
+      or:
+        - 'status == "raw"'
+        - 'status == "exploring"'
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - status
+      - area
+      - created
+  - type: table
+    name: All, by status
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - status
+      - area
+      - task
+      - created

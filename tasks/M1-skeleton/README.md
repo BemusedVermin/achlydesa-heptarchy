@@ -1,3 +1,9 @@
+---
+milestone: M1
+title: Skeleton
+order: 10
+---
+
 # M1 · Skeleton
 
 **Goal:** the engine spine with every seam M1 touches from "Designing for pivots", and the prototype hex walk rebuilt on top of it: a map loaded from CUE, a party entity, a clock, deterministic replays and saves.

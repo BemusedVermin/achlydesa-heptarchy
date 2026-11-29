@@ -73,7 +73,7 @@ On a new branch from `origin/master` named `perf/P<n>`:
   - the order;
   - the exit criteria: every task done or obsolete.
 - **One task file per task:** `P<n>-NN-<slug>.md`, from `tasks/TEMPLATE.md`, with `status: proposed`, `milestone: P<n>`, a kind, a size and `depends_on`.
-- **`tasks/INDEX.md`:** a `P<n> · Speed` section after the current milestone, one row per task.
+- **The brief's front matter:** `milestone: P<n>`, `title: Speed`, and an `order` right after the current milestone's. Then run `go tool task index`, which adds the section.
 
 Commit, push, and open a pull request as in step 7 of the do-task skill. Its body has:
 

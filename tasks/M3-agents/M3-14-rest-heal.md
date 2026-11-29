@@ -4,7 +4,7 @@ title: "Rest in town: heal integrity and set the rest place"
 status: done
 milestone: M3
 kind: feature
-depends_on: [M3-06]
+depends_on: ["[[M3-06-gates]]"]
 discovered_by: null
 size: M
 ---

@@ -4,7 +4,7 @@ title: "Thing actions: take, put and consume"
 status: done
 milestone: M6
 kind: feature
-depends_on: [M6-02, M6-11]
+depends_on: ["[[M6-02-sources]]", "[[M6-11-mind-controller]]"]
 discovered_by: null
 size: M
 ---
