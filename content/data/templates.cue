@@ -23,6 +23,7 @@ _corpseGivesDead: {
 // Being hit raises safety, which is terror. A template whose bodies carry drive.safety lists it.
 _terrorOnHit: {
 	on:   "combat.part_damaged"
+	if:   ""
 	role: "target"
 	do: [{do: "satisfy", params: {bodies: "target", drive: "drive.safety", amount: "-2"}}]
 }
@@ -31,6 +32,7 @@ _terrorOnHit: {
 // it. Placeholder amount.
 _terrorOnDeath: {
 	on:   "combat.body_died"
+	if:   ""
 	role: "target"
 	do: [{do: "satisfy", params: {bodies: "witnesses", drive: "drive.safety", amount: "-3"}}]
 }
@@ -51,7 +53,7 @@ _#Person: {
 	faction:   "faction.party"
 	tags: ["graftable"]
 	lists: types: _innateTypes
-	triggers: [_fallInjury, _corpseGivesDead]
+	triggers: [_fallInjury, _corpseGivesDead, _terrorOnDeath]
 	...
 }
 
@@ -84,15 +86,16 @@ _#Resident: {
 		"action.step", "action.take", "action.put", "action.consume", "action.sleep", "action.worship",
 		"action.work", "action.chat",
 	]
-	triggers: [_corpseGivesDead]
+	triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	...
 }
 
 _residentNeeds: {
-	"drive.water": 1
-	"drive.food":  1
-	"drive.rest":  1
-	"drive.faith": 1
+	"drive.water":  1
+	"drive.food":   1
+	"drive.rest":   1
+	"drive.faith":  1
+	"drive.safety": 1
 }
 
 templates: {
@@ -125,16 +128,16 @@ templates: {
 	"template.creature.moving_clay": _#Minded & {
 		actions: ["action.step", "action.strike", "action.consume_corpse"]
 		faction: "faction.clay"
-		drives: "drive.the_dead": 1
+		drives: {"drive.the_dead": 1, "drive.safety": 0.5}
 		name: "text.template.creature.moving_clay"
 		appearance: {glyph: "c", color: "yellow"}
 		body: "body.moving_clay"
-		triggers: [_corpseGivesDead]
+		triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	}
 	// A thing of the deep that has never died. A part cut off it sometimes crawls away and fights.
 	// The 0.3 is a placeholder, for tuning.
 	"template.creature.remnant": _#Minded & {
-		drives: "drive.old_ground": 1
+		drives: {"drive.old_ground": 1, "drive.safety": 0.5}
 		name: "text.template.creature.remnant"
 		appearance: {glyph: "r", color: "magenta"}
 		body: "body.remnant"
@@ -143,16 +146,16 @@ templates: {
 			role: "target"
 			if:   "roll < 0.3"
 			do: [{do: "spawn_from_part", params: {faction: "faction.crawling", controller: "hunt"}}]
-		}, _corpseGivesDead]
+		}, _corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	}
 	// A flesh creature with a skull and an eye: Press cracks the bone, Light blinds the eye.
 	"template.creature.beast": _#Minded & {
 		actions: ["action.step", "action.strike", "action.consume_corpse"]
-		drives: "drive.food": 1
+		drives: {"drive.food": 1, "drive.safety": 1}
 		name: "text.template.creature.beast"
 		appearance: {glyph: "b", color: "red"}
 		body: "body.beast"
-		triggers: [_corpseGivesDead]
+		triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	}
 	// What a remnant's arm fights as once it crawls off (its part's crawls_as): the arm is its whole
 	// body, so it has none of its own, and spawn_from_part gives its faction and controller. It knows

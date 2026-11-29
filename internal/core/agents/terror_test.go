@@ -5,24 +5,13 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 )
 
 func TestSeeingADeathRaisesTerror(t *testing.T) {
-	_, w, _ := gametest.New(t, 1, func(bundle *content.Bundle) {
-		template := bundle.Templates[string(beast)]
-		template.Drives = map[string]float64{safety: 1}
-		template.Triggers = append([]content.Trigger{{
-			On: api.BodyDiedKind, Role: content.RoleTarget,
-			Do: []content.EffectRef{{
-				Do: "satisfy", Params: map[string]string{"bodies": "witnesses", "drive": safety, "amount": "-3"},
-			}},
-		}}, template.Triggers...)
-		bundle.Templates[string(beast)] = template
-	})
+	_, w, _ := gametest.New(t, 1, nil)
 	here, there := openPair(t, w)
 	victim, err := w.Spawn(beast, &comp.Pos{At: here})
 	if err != nil {
