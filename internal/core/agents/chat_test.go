@@ -1,6 +1,7 @@
 package agents_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
@@ -30,18 +31,28 @@ func (noPlan) Plan(agents.Snapshot, api.ContentID) (agents.Plan, bool, error) {
 	return agents.Plan{}, false, nil
 }
 
-func chatContent(b *content.Bundle) {
-	for id, controller := range map[string]string{chatterTpl: agents.MindController, listenerTpl: "idle"} {
-		b.Templates[id] = content.Template{
-			Name:    new(api.ContentID("text." + id)),
-			Actor:   &content.ActorDef{Controller: controller},
-			Mind:    &content.MindDef{Planner: chatPlanner},
-			Actions: []api.ContentID{"action.chat"},
-			Faction: new(api.ContentID("faction.party")),
+const (
+	common      = api.ContentID("language.common")
+	otherTongue = api.ContentID("language.test.other")
+)
+
+func chatContent(speaking, listening []content.LanguageSkill) func(*content.Bundle) {
+	return func(b *content.Bundle) {
+		skills := map[string][]content.LanguageSkill{chatterTpl: speaking, listenerTpl: listening}
+		for id, controller := range map[string]string{chatterTpl: agents.MindController, listenerTpl: "idle"} {
+			b.Templates[id] = content.Template{
+				Name:    new(api.ContentID("text." + id)),
+				Actor:   &content.ActorDef{Controller: controller},
+				Mind:    &content.MindDef{Planner: chatPlanner, Languages: skills[id]},
+				Actions: []api.ContentID{"action.chat"},
+				Faction: new(api.ContentID("faction.party")),
+			}
 		}
+		b.Languages[string(otherTongue)] = content.Language{Name: "text.language.test.other"}
+		b.Text["text.language.test.other"] = "Other"
+		b.Text["text.template.test.chatter"] = "Chatter"
+		b.Text["text.template.test.listener"] = "Listener"
 	}
-	b.Text["text.template.test.chatter"] = "Chatter"
-	b.Text["text.template.test.listener"] = "Listener"
 }
 
 type chatFixture struct {
@@ -54,8 +65,20 @@ type chatFixture struct {
 // away who already knows each of hearerKnows.
 func newChatFixture(t *testing.T, distance int, hearerKnows ...api.Fact) *chatFixture {
 	t.Helper()
+	both := []content.LanguageSkill{{Language: common, Level: 3}}
+	return newLanguageFixture(t, distance, both, both, hearerKnows...)
+}
+
+// newLanguageFixture is newChatFixture with the languages each side knows.
+func newLanguageFixture(
+	t *testing.T,
+	distance int,
+	speaking, listening []content.LanguageSkill,
+	hearerKnows ...api.Fact,
+) *chatFixture {
+	t.Helper()
 	fx := &chatFixture{}
-	fx.g, fx.w, _ = gametest.New(t, 1, chatContent, func(cfg *game.Config) {
+	fx.g, fx.w, _ = gametest.New(t, 1, chatContent(speaking, listening), func(cfg *game.Config) {
 		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
 			return agents.RegisterPlanner(w, chatPlanner, noPlan{})
 		}
@@ -132,5 +155,28 @@ func TestAHearerKeepsWhatItHoldsMoreSurely(t *testing.T) {
 func TestTellingNeedsReach(t *testing.T) {
 	if facts := newChatFixture(t, 6).hearerFacts(t); len(facts) != 0 {
 		t.Errorf("a hearer out of reach was told %v", facts)
+	}
+}
+
+func TestTellingNeedsASharedLanguage(t *testing.T) {
+	speaking := []content.LanguageSkill{{Language: common, Level: 3}}
+	listening := []content.LanguageSkill{{Language: otherTongue, Level: 3}}
+	if facts := newLanguageFixture(t, 1, speaking, listening).hearerFacts(t); len(facts) != 0 {
+		t.Errorf("a hearer with no shared language was told %v", facts)
+	}
+}
+
+func TestTheLowerLevelSetsHowSureAToldFactIs(t *testing.T) {
+	speaking := []content.LanguageSkill{{Language: common, Level: 3}}
+	listening := []content.LanguageSkill{{Language: common, Level: 1}}
+	fx := newLanguageFixture(t, 1, speaking, listening)
+	facts := fx.hearerFacts(t)
+	if len(facts) != 1 {
+		t.Fatalf("hearer holds %d facts about the subject, want 1: %v", len(facts), facts)
+	}
+	cfg := fx.w.Content.Agents()
+	want := 0.5 * cfg.ToldConfidence * cfg.LanguageShares[0]
+	if math.Abs(facts[0].Confidence-want) > 1e-9 {
+		t.Errorf("told confidence = %v, want %v", facts[0].Confidence, want)
 	}
 }

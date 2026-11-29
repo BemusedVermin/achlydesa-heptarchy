@@ -74,7 +74,10 @@ _#Minded: _#Hunter & {
 // tuning; a role's work weighs less than the needs once they press.
 _#Resident: {
 	actor: controller: "mind"
-	mind: planner:     "htn"
+	mind: {
+		planner: "htn"
+		languages: [{language: "language.common", level: 3}]
+	}
 	body:    "body.human"
 	faction: "faction.town"
 	actions: [

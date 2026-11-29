@@ -2,8 +2,9 @@ package data
 
 import "github.com/bemusedvermin/achlydesa-heptarchy/internal/content"
 
-claims: [string]:  content.#Claim
-origins: [string]: content.#Origin
+claims: [string]:    content.#Claim
+origins: [string]:   content.#Origin
+languages: [string]: content.#Language
 knowledge: content.#KnowledgeConfig
 agents:    content.#AgentsConfig
 
@@ -24,6 +25,10 @@ origins: {
 	"origin.rumor": name: "text.origin.rumor"
 	"origin.seen": name:  "text.origin.seen"
 	"origin.told": name:  "text.origin.told"
+}
+
+languages: {
+	"language.common": name: "text.language.common"
 }
 
 // First values, for tuning.
@@ -53,6 +58,9 @@ agents: {
 	chat_action:     "action.chat"
 	told_origin:     "origin.told"
 	told_confidence: 0.6
+	// Telling needs a language both know. A told fact keeps this share of its confidence at the lower
+	// of the two levels, 1 to 3.
+	language_shares: [0.4, 0.7, 1]
 	// The goap planner's search caps and how many plans it remembers. Set trace_plans to log plans.
 	goap_nodes: 400
 	goap_depth: 8
@@ -60,14 +68,15 @@ agents: {
 }
 
 text: {
-	"text.claim.material": "material"
-	"text.claim.name":     "name"
-	"text.claim.at":       "whereabouts"
-	"text.claim.dead":     "death"
-	"text.claim.gives":    "what it gives"
-	"text.claim.ground":   "how decayed the ground is"
-	"text.origin.sweep":   "a sweep"
-	"text.origin.rumor":   "a rumor"
-	"text.origin.seen":    "sight"
-	"text.origin.told":    "being told"
+	"text.claim.material":  "material"
+	"text.claim.name":      "name"
+	"text.claim.at":        "whereabouts"
+	"text.claim.dead":      "death"
+	"text.claim.gives":     "what it gives"
+	"text.claim.ground":    "how decayed the ground is"
+	"text.origin.sweep":    "a sweep"
+	"text.origin.rumor":    "a rumor"
+	"text.origin.seen":     "sight"
+	"text.origin.told":     "being told"
+	"text.language.common": "the common tongue"
 }

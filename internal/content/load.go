@@ -170,6 +170,9 @@ func (r *Registry) checkKnowledge() []error {
 	for _, key := range sortedKeys(r.bundle.Origins) {
 		p.text(fmt.Sprintf("origins[%q].name", key), r.bundle.Origins[key].Name)
 	}
+	for _, key := range sortedKeys(r.bundle.Languages) {
+		p.text(fmt.Sprintf("languages[%q].name", key), r.bundle.Languages[key].Name)
+	}
 	if r.bundle.Knowledge.Cap < 1 {
 		p.addf("knowledge.cap: must be at least 1, got %d", r.bundle.Knowledge.Cap)
 	}
@@ -206,6 +209,15 @@ func (r *Registry) checkKnowledge() []error {
 		if agents.ToldConfidence <= 0 || agents.ToldConfidence > 1 {
 			p.addf("agents.told_confidence: must be above 0 and at most 1, got %v", agents.ToldConfidence)
 		}
+	}
+	for level, share := range agents.LanguageShares {
+		if share <= 0 || share > 1 || (level > 0 && share < agents.LanguageShares[level-1]) {
+			p.addf("agents.language_shares[%d]: must be above 0, at most 1 and not below the level before, got %v",
+				level, share)
+		}
+	}
+	if len(agents.LanguageShares) > 0 && len(r.bundle.Languages) == 0 {
+		p.addf("agents.language_shares: needs at least one language")
 	}
 	return p.errs
 }
@@ -390,6 +402,28 @@ func (r *Registry) checkTemplates() []error {
 		}
 		if mind := r.bundle.Templates[key].Mind; mind != nil && mind.Planner == "" {
 			p.addf("templates[%q].mind.planner: required", key)
+		}
+		if mind := r.bundle.Templates[key].Mind; mind != nil {
+			levels := len(r.bundle.Agents.LanguageShares)
+			if levels == 0 && len(mind.Languages) > 0 {
+				p.addf("templates[%q].mind.languages: languages are off, agents.language_shares is empty", key)
+			}
+			if levels > 0 && len(mind.Languages) == 0 &&
+				slices.Contains(r.bundle.Templates[key].Actions, r.bundle.Agents.ChatAction) {
+				p.addf("templates[%q].mind: knows the chat action but no language", key)
+			}
+			seen := map[api.ContentID]bool{}
+			for _, skill := range mind.Languages {
+				ref(p, r.bundle.Languages, fmt.Sprintf("templates[%q].mind.languages", key), "language", skill.Language)
+				if seen[skill.Language] {
+					p.addf("templates[%q].mind.languages: %s listed twice", key, skill.Language)
+				}
+				seen[skill.Language] = true
+				if levels > 0 && (skill.Level < 1 || skill.Level > levels) {
+					p.addf("templates[%q].mind.languages: level of %s must be from 1 to %d, got %d",
+						key, skill.Language, levels, skill.Level)
+				}
+			}
 		}
 		def := r.bundle.Templates[key].Party
 		if def == nil {

@@ -173,6 +173,13 @@ func installMind(w *sim.World) error {
 		sim.Spawner{Name: mindSpawner, Apply: func(w *sim.World, e ecs.Entity, t content.Template) error {
 			if t.Mind != nil {
 				ecs.NewMap[comp.Mind](w.ECS).Add(e, &comp.Mind{Planner: t.Mind.Planner})
+				if len(t.Mind.Languages) > 0 {
+					known := make([]comp.LanguageLevel, len(t.Mind.Languages))
+					for i, skill := range t.Mind.Languages {
+						known[i] = comp.LanguageLevel{Language: skill.Language, Level: skill.Level}
+					}
+					ecs.NewMap[comp.Languages](w.ECS).Add(e, &comp.Languages{Known: known})
+				}
 			}
 			return nil
 		}},
