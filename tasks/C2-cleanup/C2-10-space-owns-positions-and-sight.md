@@ -19,7 +19,7 @@ Positions move from `comp.Pos` into `space`, with an occupancy index, so moving 
 ## Context
 
 - The [proposal](proposal.md), parts 3 to 5, and the rows of parts 9 and 10 that name this task.
-- The proposal's part 2.1: the writers of `comp.Pos` (`explore/install.go:192`, `install.go:149`, `export.go:329`, `wake.go:70`, `agents/lod.go:99`, `:314`, `combat/effects.go:330`, `:553`, `sim/spawn.go:59`); sight at `explore.go:137`, `combat/alert.go:68`, `combat/view.go:37`, `agents/sense.go:67`, `effects/selectors.go:227`; the graph resource at `explore.go:214` and `agents/lod.go:379`.
+- The proposal's part 2.1: the writers of `comp.Pos` (`explore/install.go:192`, `install.go:149`, `export.go:346`, `wake.go:70`, `agents/lod.go:99`, `:314`, `combat/effects.go:330`, `:553`, `sim/spawn.go:59`); sight at `explore.go:137`, `combat/alert.go:68`, `combat/view.go:37`, `agents/sense.go:67`, `effects/selectors.go:227`; the graph resource at `explore.go:214` and `agents/lod.go:379`.
 - The proposal's part 8.6: the caches and what invalidates them.
 
 ## Deliverables

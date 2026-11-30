@@ -1,6 +1,6 @@
 # Glossary
 
-One line per term: **term**: definition. Terms the cleanup milestone C1 contests are added when `/decide` settles them; the C1 questions list them.
+One line per term: **term**: definition. Terms the cleanup milestone C1 contests are added when `/decide` settles them; the C1 questions list them. Engine terms take precedence: where the engine and the game name the same concept, they share one word and one entry (an action is both), and a separate word is used only for things that really differ.
 
 ## Game
 

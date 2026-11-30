@@ -38,6 +38,13 @@ The options, in short; part 7 has the detail and the side-by-side rules:
 3. **A language of our own.**
    - Reads best and checks the most.
    - Every line of its parser, checker, compiler and tooling is ours to write and keep.
+4. **A language of our own, with its compiler written in OCaml,** emitting Go source, bytecode for a Go VM, or WebAssembly run by `wazero`.
+   - Static types, and native speed if it emits Go.
+   - It costs everything option 3 costs.
+   - It adds OCaml, opam and dune to every machine (MSYS2 or Cygwin on Windows) and to CI, where today `go` and `go tool task` are all anyone installs.
+   - If it emits Go, a rule change needs a rebuild, so there is no hot reload.
+   - The profile in the proposal's part 8.1 shows the speed isn't needed; part 8.7's fallback translates rules to Go with a Go program if it ever is.
+   - Not recommended.
 
 Lua and a Go interpreter (yaegi) were considered and don't fit: neither guarantees determinism or stopping.
 

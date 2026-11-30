@@ -19,7 +19,7 @@ Map state gets one owner. `hexmap` becomes `internal/engine/space`, and every wr
 ## Context
 
 - The [proposal](proposal.md), parts 3 to 5, and the rows of parts 9 and 10 that name this task.
-- The proposal's parts 2.1 and 2.4: the writers of `sim.World.Map` at `internal/core/explore/explore.go:205`, `export.go:75`, `export.go:176`, `unload.go:50` and `internal/core/game/save.go:195`, and the step rules at `internal/core/actions/actions.go:21`.
+- The proposal's parts 2.1 and 2.4: the writers of `sim.World.Map` at `internal/core/explore/explore.go:205`, `export.go:92`, `export.go:193`, `unload.go:50` and `internal/core/game/save.go:195`, and the step rules at `internal/core/actions/actions.go:21`.
 
 ## Deliverables
 

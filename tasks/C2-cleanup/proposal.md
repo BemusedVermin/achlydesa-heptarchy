@@ -1,6 +1,6 @@
 # The simulation core: a map of the core as it is, and a proposal
 
-C2-04 · written against `origin/master` at the merge of C2-02.
+C2-04 · written against `origin/master` at the merge of C2-02, and brought up to date with C2-03: its benchmark baseline is in part 8, and its four bug fixes changed no claim made here.
 
 This paper does two things. Parts 1 and 2 draw the core as the code has it today, and name what is wrong with it, with a `file:line` for each claim. Parts 3 to 8 propose what replaces it: a model of the simulation, the line between engine and content, an architecture built on the model, the rule language, and the cost model. Parts 9 to 11 say how to get there: where every package goes, which rules move to content, and the implementation tasks, C2-05 to C2-25.
 
@@ -328,7 +328,7 @@ flowchart TB
 
 **Map state.** The cells live in `sim.World.Map` (`internal/core/sim/world.go:25`), a public field anyone can change.
 
-- `explore` builds it (`internal/core/explore/explore.go:205`), sets its bounds (`:206`), replaces its source on an export (`internal/core/explore/export.go:75`), carves cells (`export.go:176`) and unloads chunks (`internal/core/explore/unload.go:50`).
+- `explore` builds it (`internal/core/explore/explore.go:205`), sets its bounds (`:206`), replaces its source on an export (`internal/core/explore/export.go:92`), carves cells (`export.go:193`) and unloads chunks (`internal/core/explore/unload.go:50`).
 - `game` writes edits back on load (`internal/core/game/save.go:195`) and reads them for saves (`save.go:60`).
 - Reading it writes too: `Map.At` loads a chunk on first use, and `Map.Visible` fills a cache (`internal/core/hexmap/sight.go:18-29`). So no reader can run on another goroutine, even though reading looks pure.
 - The chunk graph is an Ark resource that `explore` writes (`internal/core/explore/explore.go:214`) and `agents` reads (`internal/core/agents/lod.go:379`). Neither package owns it in its API.
@@ -343,7 +343,7 @@ flowchart TB
 
 **Positions.** `comp.Pos` has four writers:
 
-- `explore`: steps (`internal/core/explore/install.go:192`), swaps (`install.go:149`), the export moving bodies (`export.go:329`), waking (`wake.go:70`);
+- `explore`: steps (`internal/core/explore/install.go:192`), swaps (`install.go:149`), the export moving bodies (`export.go:346`), waking (`wake.go:70`);
 - `agents`: far travel and promotion (`internal/core/agents/lod.go:99`, `:314`);
 - `combat`: severing and grafting add and remove it (`internal/core/combat/effects.go:330`, `:553`);
 - `sim`: spawning (`internal/core/sim/spawn.go:59`).
@@ -401,7 +401,7 @@ The rule is half kept: most numbers are already in content. Part 10 lists every 
   - forgetting the least sure, then the oldest (`knowledge.go:68-75`);
   - waking at full integrity (`explore/wake.go:76`);
   - fleeing to the farthest cell (`internal/core/agents/fight.go:105-147`).
-- **Search budgets and distances:** `huntPathNodes = 200` (`combat/controller.go:27`), `walkNodes = 200` and `heldCellCost = 4` (`agents/movement.go:20`, `:23`), `followPathNodes = 200` (`explore/follow.go:18`), `farRouteNodes = 2000` and `placeReach` (`agents/lod.go:27`, `:29`), `searchRadius = 8` (`explore/explore.go:295`), and the export's `reach` (`explore/export.go:337`).
+- **Search budgets and distances:** `huntPathNodes = 200` (`combat/controller.go:27`), `walkNodes = 200` and `heldCellCost = 4` (`agents/movement.go:20`, `:23`), `followPathNodes = 200` (`explore/follow.go:18`), `farRouteNodes = 2000` and `placeReach` (`agents/lod.go:27`, `:29`), `searchRadius = 8` (`explore/explore.go:295`), and the export's `reach` (`explore/export.go:354`).
 - **Generation constants:** `layAttempts = 20` (`internal/core/worldgen/settlement.go:36`), `landmarkTries = 256` (`worldgen/landmark.go:15`), `maxRepairRounds = 256` (`worldgen/verify.go:24`), and the weight floor `0.1` (`worldgen/join.go:194`).
 - **Whole mechanics as Go:**
   - the alert (`combat/alert.go:87`);
@@ -622,7 +622,7 @@ Reuse alone isn't enough, and reuse inside content is what the rule language's m
 | what an agent records when it sees | `agents/sense.go:103-118` | content library | an observation rule |
 | far travel and promotion | `agents/lod.go:141` | engine | level of detail |
 | search budgets | `combat/controller.go:27`, `agents/movement.go:20`, `explore/follow.go:18`, `agents/lod.go:27` | engine guard, value in content | declared per movement profile |
-| `heldCellCost`, `searchRadius`, `placeReach`, export `reach` | `agents/movement.go:23`, `explore/explore.go:295`, `agents/lod.go:29`, `explore/export.go:337` | content declaration | tuning |
+| `heldCellCost`, `searchRadius`, `placeReach`, export `reach` | `agents/movement.go:23`, `explore/explore.go:295`, `agents/lod.go:29`, `explore/export.go:354` | content declaration | tuning |
 | generation tries and repair rounds | `worldgen/settlement.go:36`, `worldgen/landmark.go:15`, `worldgen/verify.go:24` | engine guard, value in content | declared per stage |
 | join weight floor | `worldgen/join.go:194` | content declaration | a stage parameter |
 | `maxHandOffs`, `MaxOptions`, `MaxChannelSets`, `maxSights` | `timeline/timeline.go:23`, `actions/options.go:20`, `actions/choices.go:20`, `hexmap/sight.go:49` | engine | guarantees that stop runaway loops, not tuning |
@@ -1255,6 +1255,34 @@ Every query above is available in it. A formula reads fields as `get(target, "in
 
 **C. A language of the game's own**, with a parser, a type checker and a bytecode compiler written for it.
 
+**D. A language of our own, compiled by a compiler written in OCaml.** The rules read as in option C, so 7.3's option C samples stand for it too. The difference is how the compiler is built and what it emits.
+
+- **What it takes in and puts out.** It reads `.rules` files and the CUE-declared schema, which `cue export` turns into JSON for it. It type-checks them and emits one of three outputs:
+  1. **Go source**, built into the binary.
+  2. **Bytecode** for a VM written in Go.
+  3. **WebAssembly**, run by `wazero`, a pure-Go runtime.
+- **How the engine loads and runs it.**
+  - Go source is compiled into the binary. There is no load step and no hot reload: a rule change means a rebuild. Go plugins don't work on Windows.
+  - Bytecode is loaded by the registry like any content, but the VM, the vocabulary bindings and the checks are Go code that has to be written anyway. OCaml would then hold only the front end.
+  - WebAssembly is loaded through `wazero`. Every verb call crosses the host boundary, and state is passed in as copies, so each call costs more.
+- **Determinism and the cost model.**
+  - Generated Go, or our own bytecode, is as deterministic as the engine.
+  - WebAssembly is deterministic too, once NaN bits are canonicalized and the host gives the only randomness.
+  - Generated Go is the fastest output. But the profile in 8.1 shows rule interpretation isn't where a step's time goes today, so speed doesn't argue for it.
+  - 8.7's last fallback, translating rules to Go for release builds, gets the same speed from a translator written in Go.
+- **The toolchain.**
+  - Today everything builds and runs through `go` and `go tool task`, with nothing else installed, on Windows and Linux.
+  - OCaml adds the OCaml compiler, opam, and dune. On Windows that means opam's MSYS2 or Cygwin environment.
+  - CI needs a second toolchain and cache, and every agent session needs it installed.
+  - Hot reload of rules would need the compiler on the player's or owner's machine, or shipped as a second binary per platform.
+- **The cost of writing and keeping it.**
+  - It costs everything option C costs: a language design, a checker, a code generator, error messages, editor support and docs.
+  - On top of that, a second language in the repository, which neither the hooks, the linters nor `check-ci` know about.
+  - OCaml is a fine language for compilers, with algebraic types and pattern matching. But the hard part of option C is designing the language and keeping it, not the parser.
+- **Against Starlark, or another interpreter embedded in Go.** Starlark costs one Go module, needs no build step, reloads in place, and runs today. An OCaml compiler buys static types and native speed. A load-time check (7.4) covers most of the first, and the second isn't needed by the profile.
+
+**Recommendation on D:** no. If the game ever wants its own language (option C), write its compiler in Go, so it runs through `go tool` like everything else. If rules ever dominate a profile, translate them to Go with a Go program (8.7). Neither needs OCaml.
+
 Two others, briefly:
 
 - **Lua** (`gopher-lua`). Familiar and fast enough, but:
@@ -1270,19 +1298,19 @@ Two others, briefly:
 
 **How they meet the needs, in order:**
 
-| Need | A: CUE and Expr | B: Starlark | C: own |
-| --- | --- | --- | --- |
-| Deterministic | yes | yes, with the engine's streams as the only randomness | yes, by design |
-| Sandboxed, sure to stop | yes: no loops but `for_each` over finite lists | yes: step cap, no `while` or recursion | yes, by design |
-| Errors at load with file and line | yes, once type-checked | names yes, types only at run, mitigated by a load-time check of each verb call's arity and literal kinds | yes, fully |
-| Compiled once, fast on hot paths | Expr is a fast bytecode VM; steps are interpreted data | bytecode, roughly 2 to 5 times slower than Expr on one-line formulas (a guess, to measure in C2-14) | as fast as we make it |
-| Organized: modules, imports, reuse | weak: CUE packages and hidden fields, no functions | `load("//lib/body.star", "damage")`, functions, one file per topic | whatever we build |
-| Both content sets, hot reload | yes | yes: modules recompile with the registry | yes |
-| Easy for the owner and for agents | data is easy; logic in data reads badly (7.3) | reads as Python, which agents write well | new syntax nobody knows, and no editor support |
-| Testable with the test content | yes | yes | yes |
-| State in the world, not the language | yes | yes: frozen globals | by design |
-| Keeps rule 10 | yes | yes: rules run only on events and cadences, and can't schedule an outcome | yes |
-| Cost to build | small | medium: the vocabulary as Starlark builtins, a loader, the load-time checks | large: a parser, a checker, a compiler, tooling and docs |
+| Need | A: CUE and Expr | B: Starlark | C: own | D: own, OCaml compiler |
+| --- | --- | --- | --- | --- |
+| Deterministic | yes | yes, with the engine's streams as the only randomness | yes, by design | yes, by design |
+| Sandboxed, sure to stop | yes: no loops but `for_each` over finite lists | yes: step cap, no `while` or recursion | yes, by design | yes, by design |
+| Errors at load with file and line | yes, once type-checked | names yes, types only at run, mitigated by a load-time check of each verb call's arity and literal kinds | yes, fully | yes, fully, at build time |
+| Compiled once, fast on hot paths | Expr is a fast bytecode VM; steps are interpreted data | bytecode, roughly 2 to 5 times slower than Expr on one-line formulas (a guess, to measure in C2-14) | as fast as we make it | native, if it emits Go |
+| Organized: modules, imports, reuse | weak: CUE packages and hidden fields, no functions | `load("//lib/body.star", "damage")`, functions, one file per topic | whatever we build | whatever we build |
+| Both content sets, hot reload | yes | yes: modules recompile with the registry | yes | no, if it emits Go: a rule change is a rebuild |
+| Easy for the owner and for agents | data is easy; logic in data reads badly (7.3) | reads as Python, which agents write well | new syntax nobody knows, and no editor support | the same, and its compiler in a second language |
+| Testable with the test content | yes | yes | yes | yes |
+| State in the world, not the language | yes | yes: frozen globals | by design | by design |
+| Keeps rule 10 | yes | yes: rules run only on events and cadences, and can't schedule an outcome | yes | yes |
+| Cost to build | small | medium: the vocabulary as Starlark builtins, a loader, the load-time checks | large: a parser, a checker, a compiler, tooling and docs | larger: C's cost, plus OCaml, opam and dune on every machine and in CI |
 
 ### 7.3 The same rules in each option
 
@@ -1501,6 +1529,7 @@ It reads best of the three, with typed fields (`part.integrity`) checked at load
   - one module per topic, imported with `load`.
   - Each content set's `rules/` sits beside its CUE, and the registry compiles both on load and on hot reload.
 - **Testable:** a `content/test` rule module is played by the same tests as today, and the library's rules get table tests in `internal/engine/rules` on a minimal content set.
+- **Not OCaml.** A compiler written in OCaml (option D) is not recommended. It would add a second toolchain to every machine and to CI for a speed the profile doesn't need, and it would cost all that a language of our own costs. 7.2 has the detail.
 - **Rule 8's sentence for the new dependency:** Starlark gives deterministic, sandboxed, always-terminating scripts with modules and load-time name resolution, which CUE plus Expr cannot express and which would take months to build ourselves.
 
 ---
@@ -1511,12 +1540,26 @@ It reads best of the three, with typed fields (`part.integrity`) checked at load
 
 A step is: take the timeline's next entry; either land a pending action (resolve its effects) or decide for the ready agents (percept, legal set, controller), then run the triggers on the events it caused, then the cadence rules if a boundary passed.
 
+**What today's step spends its time on.** This is a CPU profile of `BenchmarkStep`, 20 steps of each case on the production content. It counts only the measured steps, not the setup or warm-up, and four-fifths of that time is the combat case. The shares overlap, because a profile counts a call in every caller above it:
+
+- **Deciding when bodies are next ready: 41%.** `timeline.decisionTick` calls `actions.usableChannels`, which enumerates candidate actions (`actions.candidates`, `findBodyTargets`) just to learn which channels could act. It does this every time a tick is worked out.
+- **Per-step systems: 56%.** Most of it is far agents (`agents.runFar`, 36%) and goal choice (`agents.think`).
+- **Generating chunks on first read: 23%.** `Map.At` loads chunks lazily inside the step, so a far agent travelling into a new chunk pays for its noise and carving there.
+- **Sorting entities by UID: 18%.** `sim.SortByUID` is called on every query whose order matters.
+- **Sensing: 19%.** `agents.sense` and `senseGround`.
+
+Allocation is heavy too: the baseline records about 0.7 million allocations per explore step and 1.8 million per combat step.
+
+In the new design:
+
 - **The timeline:** a heap pop, O(log of entries).
 - **A landing:** one compiled rule call, a few verbs (each a column write) and a few events.
 - **A decision:** a percept, a legal set and a controller.
-  - The legal set is where today's step spends most of its time. `actions.candidates` (`internal/core/actions/options.go:36`) builds every action record × every target × every channel set, and evaluates `requires`, `windup` and `recovery` in an Expr environment built fresh with `map[string]` fields for each candidate (`content/env.go:29-51`).
-  - In the new design, each candidate's environment is a struct of indices into columns, and formulas compile to read columns by index.
-- **Triggers:** today `runTriggers` (`effects/triggers.go:94`) looks up the triggers of every entity an event names. In the new design, triggers are indexed by event kind at load, so an event with no triggers costs nothing.
+  - The legal set is computed once per agent and cached until an event touches it (8.6). Today it is enumerated again for every decision tick, which is the 41% above.
+  - Each candidate's environment is a struct of indices into columns, and formulas compile to read columns by index. Today the environment is rebuilt with `map[string]` fields for every candidate (`content/env.go:29-51`).
+- **Order:** the store keeps rows in UID order, so queries come out sorted and the sorting share goes away.
+- **Chunks:** `Space.Prepare` loads them, on workers, before the step reads them.
+- **Triggers:** today `runTriggers` (`effects/triggers.go:94`) looks up the triggers of every entity an event names. In the new design they are indexed by event kind at load, so an event with no triggers costs nothing.
 
 ### 8.2 What is compiled at load
 
@@ -1584,16 +1627,16 @@ If a rule still dominates a profile:
 
 ### 8.8 Estimates for the C2-03 benchmarks
 
-C2-03 runs side by side with this task, so its baseline isn't in its Notes yet. Each estimate is a ratio to that baseline, measured on the same machine. All of them are reasoned guesses, not measurements.
+The baseline is C2-03's: medians of six runs, recorded in its Notes. The machine was an Intel Xeon at 2.30GHz with 4 threads, on the embedded production content. Each estimate is for the end of C2, on the same machine. The reasoning uses the profile in 8.1 and a profile of the benchmarks' setup, in which generation took about 63% of the CPU and noise alone about 35%. The estimates are still judgments, not measurements.
 
-| Benchmark | Estimate | Reasoning |
-| --- | --- | --- |
-| `BenchmarkStep/explore` | 0.7 to 1.0 | A step today computes sight several times with three profiles (`explore.go:137`, `agents/sense.go:67`, `combat/alert.go:68`) and clears the whole sight cache on any edit. One cached `Visible` per profile, invalidated per chunk, and column reads instead of Ark map lookups should outweigh interpreting `step` in Starlark (a few microseconds). |
-| `BenchmarkStep/combat` | 0.6 to 1.1 | The legal set dominates. Cached legal sets and index-based environments win most; the risk is `damage` and the alert moving to Starlark, which run on every landing. If it lands above 1.1, the plan in 8.7 applies, in C2-19. |
-| `BenchmarkNewGame` | 0.9 to 1.1 | Dominated by generation (noise, verify, the chunk graph) and populating about 1,000 individuals. Generation is unchanged. Spawning into columns should cost no more than Ark's archetype moves. Compiling Starlark modules adds milliseconds at load. |
-| `BenchmarkExplore` | 0.9 to 1.0 | New chunks dominate, and generation is unchanged; per-chunk cache invalidation helps a little. |
-| `BenchmarkHarnessGame` | 0.7 to 1.05 | A mix of explore and combat steps, so between the two. |
-| `BenchmarkHarnessRun` | 0.7 to 1.05 per game | The same per game. Games side by side share the frozen registry, so memory per game falls a little and scaling across cores should not get worse. |
+| Benchmark | Baseline (median) | Estimate after C2 | Reasoning |
+| --- | --- | --- | --- |
+| `BenchmarkStep/explore` | 74 ms a step | 50 to 75 ms | Far agents and chunks generated inside the step dominate. Generation is unchanged, but `Prepare` moves it to workers ahead of the reads. Sorting goes away, and cached legal sets remove most of the decision-tick work. Interpreting `step` in Starlark costs microseconds. |
+| `BenchmarkStep/combat` | 181 ms a step | 100 to 190 ms | The decision-tick enumeration (41% of the profile) is what cached legal sets remove. The risk is `damage` and the alert moving to Starlark, which run on every landing. If the task that moves them, C2-19, lands above 10% slower, the plan in 8.7 applies there. |
+| `BenchmarkNewGame` | 9.2 s | 9.0 to 9.7 s | Generation (noise, carving, the chunk graph, the guarantees) and populating are most of it, and they don't change. Compiling Starlark modules adds tens of milliseconds. Spawning into columns allocates less than Ark's archetype moves, but generation allocates most of the 5.5 GB. |
+| `BenchmarkExplore` | 14.4 s for 24 steps | 13.5 to 14.5 s | New chunks dominate, and generation is unchanged. Per-chunk invalidation of the sight cache helps a little. |
+| `BenchmarkHarnessGame` | 22.9 s for 20 steps, with `game.New` | 20 to 23 s | `game.New` is about 9 of those seconds; the steps are a mix of the two step cases. |
+| `BenchmarkHarnessRun` | 47.7 s for four games | 38 to 48 s | Four games on four threads take 2.1 times one game, not 1 times, because they allocate about 31 GB between them and contend for memory. The column store and dense indices allocate less, so scaling should improve; generation's allocations stay. |
 
 A task that lands more than 10% slower and isn't covered above names the task in this table's plan that wins it back.
 
@@ -1703,7 +1746,7 @@ Owner decision, 2026-11-27: they move in the same pass as their package. The pro
 | `explore/follow.go:18` | `followPathNodes = 200` | declaration | C2-18 |
 | `explore/follow.go:27` | the follow controller | library | C2-18 |
 | `explore/explore.go:295` | `searchRadius = 8` | declaration | C2-18 |
-| `explore/export.go:337` | export `reach` | declaration | C2-11 |
+| `explore/export.go:354` | export `reach` | declaration | C2-11 |
 | `explore/pocket.go` | the party's pocket on export | setting (`keep_tag` for `regenerate`) | C2-11 |
 | `clock/clock.go` | the export schedule | setting, on the day cadence | C2-12 |
 | `actions/things.go:31-32` | `take`, `put` | library | C2-20 |

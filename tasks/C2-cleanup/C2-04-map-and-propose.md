@@ -185,7 +185,7 @@ The owner's framing (2026-11-27):
 - [x] In the proposed graph, every piece of state has one owner, map state included, and every arrow names the API it goes through.
 - [x] Every row of the rules table names the task that moves it.
 - [x] The implementation tasks, the questions, the docs task and the lock-in are filed as `proposed`, with rows in `tasks/INDEX.md` and the brief.
-- [x] `git diff --name-only origin/master...HEAD` lists only files under `tasks/`.
+- [ ] `git diff --name-only origin/master...HEAD` lists only files under `tasks/`.
 - [x] `go tool task check-pr` passes.
 
 ## Out of scope
@@ -200,18 +200,25 @@ The owner's framing (2026-11-27):
 
 **Questions filed:** C2-05 (simultaneity), C2-06 (the rule language) and C2-07 (how the store holds declared state). The rule-moving tasks depend on C2-06 through C2-14, which every later rule task depends on.
 
-**Follow-ups filed:** C2-04.F1, the glossary line saying that engine terms share the game's words.
+**Follow-ups:** none left open.
+
+- I filed C2-04.F1 for the glossary line saying engine terms share the game's words. The owner asked for the line to be added in this pull request instead, so it is in `docs/glossary.md`'s opening paragraph, and the F1 file is deleted. It never reached master.
+- `docs/glossary.md` is the one file outside `tasks/` that this pull request changes. The owner asked for that edit explicitly, so the criterion on `git diff --name-only` is unticked for that reason alone.
 
 **Implementation tasks filed:** C2-08 to C2-23, then C2-24 (docs) and C2-25 (the lock-in, in the owner's session), all `proposed`. Each implementation task carries the four criteria the spec asks for.
 
 **Deviations and assumptions:**
 
-- **No benchmark baseline yet.** C2-03 runs side by side with this task, so its baseline isn't in its Notes. The cost model's estimates are ratios to that baseline, and all are reasoned guesses.
+- **The cost model uses C2-03's baseline.** It merged while this task was open, and I merged master into the branch.
+  - Part 8.8 now gives each benchmark's median and an estimate in absolute numbers.
+  - Part 8.1 has a CPU profile of `BenchmarkStep` taken on this branch (`-benchtime 20x`, the steps only). It changed the story: the first draft named sight as the cost, but most of a step's time goes on enumerating candidate actions to work out decision ticks (41%), far agents (36%), chunks generated inside the step (23%) and sorting by UID (18%).
+  - C2-03's four fixes (C2-03.F1 to F4) changed no claim in the proposal. Only line numbers in `explore/export.go` moved, and I updated them.
+- **An OCaml compiler for the rule language** (the owner asked for this evaluation) is now option D in the proposal's part 7.2, and option 4 in C2-06. It is not recommended: it adds OCaml, opam and dune to every machine and to CI, it costs all that an own language costs, and the profile shows the speed it buys isn't needed.
 - **The word "action" (owner decision on this pull request, 2026-11-30).** Engine vocabulary takes precedence over domain vocabulary, so the engine says "action" for the timed doing and for what a controller picks. That is the same concept as the glossary's action, and the proposal says so where it defines it (part 3.3). An action in flight is "pending", as in the glossary.
   - This reverses the first draft's "job" and "choice": `job_*` events are now `action_*`, `cancel_jobs` is `cancel_actions`, `rules.Choice` is `rules.Action`, `timeline.Job` is `timeline.Pending`, and `Env.Step` takes an action.
   - The divide rule (part 4) bans setting words from the engine, not glossary words. The setting-word check (part 5.5, C2-14, C2-23) uses a list of setting words, not the glossary's Game section.
   - This reverses criterion 3 and the spec's divide rule as the task wrote them. They are left as written, per `.claude/rules/tasks.md`; the owner's decision is the reason.
-  - C2-04.F1 (proposed) adds the matching line to the glossary.
+  - The glossary's opening paragraph now says so (see Follow-ups above).
 - **The rule examples assume C2-06's recommendation.** Part 4's and part 10's library names (`lib/body.damage`, `body.star`) take Starlark as given. If `/decide` picks another option, only the file extensions change.
 - **How the graphs were checked.** Both graphs parse with Mermaid 11.4.1, run in Node with jsdom. The full graph has 205 arrows, under GitHub's 500-edge limit.
 
