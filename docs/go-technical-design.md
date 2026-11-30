@@ -67,7 +67,7 @@ Every subsystem below reuses a library; the last column is all that's left to wr
 | --- | --- | --- | --- |
 | Terminal UI | [Bubble Tea v2](https://github.com/charmbracelet/bubbletea), Bubbles, Lip Gloss ([v2 out of beta Feb 2026](https://charm.land/blog/v2/)) | Elm-style update loop suits turn-based play; ready-made lists, tables, viewports and layout | The game's screens |
 | Later graphics | [Ebitengine](https://ebitengine.org/) | Pure-Go 2D in a real window; can draw sprites or an ASCII bitmap font | A second frontend, later |
-| Entities and events | [Ark](https://mlange-42.github.io/ark) ECS | Archetype ECS with zero dependencies, entity relations, an event system, and world serialization via ark-serde | Component structs and queries |
+| Entities and events | An own column store, ECS in shape | The shape of what content declares is fixed at run time, which Ark's compile-time components cannot hold. One dense column per declared field, rows recycled through a free list, a UID-to-row map at the boundary, and queries over the rows that have a field or tag. Saves are plain slices. Replaces Ark and ark-serde | The store, its queries and events (about 600 lines) |
 | Content and validation | [CUE](https://cuelang.org/docs/integration/go/) | Schemas, defaults, cross-references and validation in one language; loads straight into Go structs | One load-and-decode function |
 | Formulas in content | [Expr](https://github.com/expr-lang/expr) | Type-checked, sandboxed expressions that always terminate, compiled to bytecode | The variables each formula can see |
 | Behavior in content | [Starlark](https://github.com/google/starlark-go) (`go.starlark.net`) | Deterministic, sandboxed scripts that always terminate, with modules (`load`) and name errors at load with the file and line; CUE declares, Starlark says what happens | The engine vocabulary the scripts call, and a load-time check of their names |
@@ -225,7 +225,7 @@ Systems register with the scheduler in `sim`, each declaring a cadence and what 
 
 ### Saves and replays
 
-- **A save** is one JSON document: an ark-serde snapshot of the entities (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. ark-serde's output is canonicalized (entities sorted by ECS ID, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
+- **A save** is one JSON document: the entity store's columns as plain slices (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. The store's output is canonical (rows in UID order, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
 - **A replay** is the world seed plus the player's command log. The harness uses replays to reproduce any bug or odd emergent run.
 - **Versioned.** Every save header carries a save version and a content hash, and migration functions upgrade older saves one version at a time. Until v1.0.0, saves are disposable: a change bumps the save version without a migration, and older saves stop loading.
 

@@ -1130,11 +1130,11 @@ The new text:
 
 Each big choice: the options, what each costs, and a recommendation. The ones the owner should decide are filed as questions, and the tasks that need their answer depend on them.
 
-1. **How the store holds content-declared state** (filed as [C2-07](C2-07-entity-store.md)).
+1. **How the store holds content-declared state** (decided as (b), an own column store, in [C2-07](C2-07-entity-store.md); the owner adds that an ECS is clearly suited to this problem space, so the store keeps its shape: rows as entities, fields as components, systems as queries over columns).
    - (a) Keep Ark, and register one generic component per value kind (a `Numbers` slice, a `Tags` bit set, an `IDs` slice) whose layout the registry fixes per template. Small change, and saves through ark-serde stay. But each read indexes a slice inside a component, and archetypes stop meaning anything.
    - (b) An own column store: one dense column per declared field, indexed by a dense entity row, with a free list and UID map. Fastest reads (one array index), simplest saves (columns are plain slices), no reflection. Costs writing and testing the store (about 600 lines) and dropping ark-serde.
    - (c) Ark with one generated Go component per declared field (code generated from content at build time). Fast, but content changes need a rebuild, which breaks hot reload and the "content is data" promise.
-   - **Recommendation:** (b). The hot paths read a few numbers per entity, and a column store makes that an array index with no map lookups or reflection. Saves get simpler, not harder.
+   - **Recommendation, chosen by the owner:** (b). The hot paths read a few numbers per entity, and a column store makes that an array index with no map lookups or reflection. Saves get simpler, not harder.
 2. **Who decides when agents are ready on one tick:** decided as **together** ([C2-05](C2-05-simultaneity.md), 3.8).
 3. **The rule language:** filed as [C2-06](C2-06-rule-language.md) (part 7).
 4. **Where the engine lives.**

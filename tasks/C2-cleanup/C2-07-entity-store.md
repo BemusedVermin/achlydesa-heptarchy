@@ -1,7 +1,7 @@
 ---
 id: C2-07
 title: "How does the store hold content-declared state?"
-status: proposed
+status: todo
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -41,9 +41,11 @@ The options:
 
 **Recommendation:** option 2.
 
+**Decided by the owner:** "Column store of our own, but ECS is clearly suited for this problem space." The store is an own column store (option 2): one dense column per declared field, rows recycled through a free list, a UID-to-row map at the boundary, and plain-slice saves. Ark and ark-serde go. It stays an ECS in shape: entities are rows, state is components, and systems query columns, so the design should keep the ECS's strengths (queries over the entities that have a field or tag, dense iteration) rather than become a bag of maps. C2-13 builds it with that in mind.
+
 ## Acceptance criteria
 
-- [ ] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
+- [x] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
 
 ## Out of scope
 
