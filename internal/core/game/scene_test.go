@@ -2,7 +2,6 @@ package game_test
 
 import (
 	"bytes"
-	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -132,19 +131,17 @@ func (s *scene) choose(id string) []api.Event {
 	return s.apply(o.Command)
 }
 
-// wait lets whoever decides wait until the ticks have passed, and returns the events.
-func (s *scene) wait(ticks int64) []api.Event {
+// wait lets whoever decides wait until the ticks have passed.
+func (s *scene) wait(ticks int64) {
 	s.tb.Helper()
 	end := s.view().Tick + ticks
-	var events []api.Event
 	for range 200 {
 		now := s.view().Tick
 		if now >= end || s.g.Current() == 0 {
-			break
+			return
 		}
-		events = append(events, s.apply(api.Wait{Source: s.g.Current(), Until: api.WaitTicks, Ticks: end - now})...)
+		s.apply(api.Wait{Source: s.g.Current(), Until: api.WaitTicks, Ticks: end - now})
 	}
-	return events
 }
 
 // until waits a tick at a time, at most limit times, until done holds.
@@ -283,14 +280,4 @@ func golden(tb testing.TB, name string, got []byte) {
 	if !bytes.Equal(bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n")), got) {
 		tb.Errorf("output differs from %s; run go test ./internal/core/game -update\n%s", path, got)
 	}
-}
-
-// goldenJSON is golden for a value encoded as indented JSON.
-func goldenJSON(tb testing.TB, name string, value any) {
-	tb.Helper()
-	got, err := json.MarshalIndent(value, "", "  ")
-	if err != nil {
-		tb.Fatal(err)
-	}
-	golden(tb, name, append(got, '\n'))
 }

@@ -1,6 +1,7 @@
 package game_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -23,9 +24,7 @@ func thirsty(rise string, templates map[string]map[string]float64) func(*content
 		for id, extra := range templates {
 			contenttest.Edit(bundle.Templates, id, func(t *content.Template) {
 				t.Drives = map[string]float64{"drive.water": 1}
-				for drive, weight := range extra {
-					t.Drives[drive] = weight
-				}
+				maps.Copy(t.Drives, extra)
 			})
 		}
 	}
@@ -61,13 +60,6 @@ func planned(events []api.Event, agent api.UID, goal api.ContentID) bool {
 		}
 	}
 	return false
-}
-
-// landed reports whether an action of the source, or of anyone when it is 0, landed on the target.
-func landed(events []api.Event, source, target api.UID) bool {
-	return has(events, func(e api.ActionLanded) bool {
-		return (source == 0 || e.Source == source) && e.Target == target
-	})
 }
 
 // town is a room with a lake ("~"), an empty cistern ("u"), a resident ("p") and, when asked, two
