@@ -76,21 +76,21 @@ func newTownFixture(tb testing.TB, thirstRise string) *townFixture {
 			return nil
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
-			cistern, err := w.Spawn("template.container.cistern", &comp.Pos{At: townCistern})
+			placeParty(tb, w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
+			cistern, err := w.Spawn("template.container.cistern", &townCistern)
 			if err != nil {
 				return err
 			}
 			inventory.Add(w, cistern, comp.ItemStack{Item: waterItem, Count: 4})
 			fx.cistern = w.UIDOf(cistern)
-			lake, err := w.Spawn("template.source.lake", &comp.Pos{At: townLake})
+			lake, err := w.Spawn("template.source.lake", &townLake)
 			if err != nil {
 				return err
 			}
 			fx.lake = w.UIDOf(lake)
 			spawn := func(template api.ContentID, q int, into *[]api.UID) error {
 				at := api.Cell{Hex: api.Hex{Q: q, R: 41}}
-				body, err := w.Spawn(template, &comp.Pos{At: at})
+				body, err := w.Spawn(template, &at)
 				if err != nil {
 					return err
 				}
@@ -143,7 +143,7 @@ func (fx *townFixture) thirst(uid api.UID) float64 {
 }
 
 func (fx *townFixture) distanceToLake(uid api.UID) int {
-	at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.entity(uid)).At
+	at := cellOf(fx.w, fx.entity(uid))
 	return space.CellDistance(at, townLake)
 }
 

@@ -45,15 +45,15 @@ func known(tb testing.TB, w *gameworld.World, body ecs.Entity, tag api.ContentID
 func TestAnAgentKnowsAWellOnlyOnceItHasSeenIt(t *testing.T) {
 	w := landmarkWorld(t)
 	wellAt := at(4, 2, 0)
-	spring, err := w.Spawn(well, &comp.Pos{At: wellAt})
+	spring, err := w.Spawn(well, &wellAt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := ecs.NewMap[comp.Affordance](w.ECS).Get(spring).Tags; !slices.Equal(got, []api.ContentID{waterGiven}) {
 		t.Fatalf("a well gives %v, want water", got)
 	}
-	unseeing := spawnBody(w, at(-12, 0, 0))
-	looker := spawnBody(w, at(0, 2, 0))
+	unseeing := spawnBody(t, w, at(-12, 0, 0))
+	looker := spawnBody(t, w, at(0, 2, 0))
 	for _, body := range []ecs.Entity{unseeing, looker} {
 		if err := sense(w, body); err != nil {
 			t.Fatal(err)
@@ -73,19 +73,19 @@ func TestAnAgentKnowsAWellOnlyOnceItHasSeenIt(t *testing.T) {
 
 func TestKnownListsTheNearestLandmarkFirstByWhereItWasSeen(t *testing.T) {
 	w := landmarkWorld(t)
-	far, err := w.Spawn(well, &comp.Pos{At: at(0, 6, 0)})
+	far, err := w.Spawn(well, new(at(0, 6, 0)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	near, err := w.Spawn(well, &comp.Pos{At: at(0, -2, 0)})
+	near, err := w.Spawn(well, new(at(0, -2, 0)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	looker := spawnBody(w, at(0, 0, 0))
+	looker := spawnBody(t, w, at(0, 0, 0))
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
-	ecs.NewMap[comp.Pos](w.ECS).Get(near).At = at(-3, 5, 0)
+	placeAt(t, w, near, at(-3, 5, 0))
 	got := known(t, w, looker, waterGiven)
 	if len(got) != 2 || got[0].Subject != w.UIDOf(near) || got[1].Subject != w.UIDOf(far) {
 		t.Errorf("known wells = %v, want the one seen nearer first", got)
@@ -95,9 +95,9 @@ func TestKnownListsTheNearestLandmarkFirstByWhereItWasSeen(t *testing.T) {
 func TestAMarkWithNoBodyIsSeenAsALandmark(t *testing.T) {
 	w := landmarkWorld(t)
 	grave := w.NewIdentified("place.test.den")
-	ecs.NewMap[comp.Pos](w.ECS).Add(grave, &comp.Pos{At: at(1, 1, 0)})
+	placeAt(t, w, grave, at(1, 1, 0))
 	ecs.NewMap[comp.Affordance](w.ECS).Add(grave, &comp.Affordance{Tags: []api.ContentID{theDead}})
-	looker := spawnBody(w, at(0, 0, 0))
+	looker := spawnBody(t, w, at(0, 0, 0))
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestSenseRecordsTheGroundUnderfootAndTheNearestOfEachOtherDecay(t *testing.
 	w := sightWorld(t)
 	w.Content = contenttest.Registry(t, bundle)
 	w.ExportCount = 2
-	looker := spawnBody(w, at(0, 0, 0))
+	looker := spawnBody(t, w, at(0, 0, 0))
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}

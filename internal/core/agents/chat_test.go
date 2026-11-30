@@ -7,7 +7,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -88,13 +87,13 @@ func newLanguageFixture(
 				}
 				return space.Terrain{ID: "terrain.air"}
 			}), space.Prisms{})
-			speaker, err := w.Spawn(chatterTpl, &comp.Pos{At: walkStart})
+			speaker, err := w.Spawn(chatterTpl, &walkStart)
 			if err != nil {
 				return err
 			}
 			far := walkStart
 			far.Hex.Q += distance
-			hearer, err := w.Spawn(listenerTpl, &comp.Pos{At: far})
+			hearer, err := w.Spawn(listenerTpl, &far)
 			if err != nil {
 				return err
 			}

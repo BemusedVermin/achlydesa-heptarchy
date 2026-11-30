@@ -24,7 +24,7 @@ func deepAround(t *testing.T, w *gameworld.World) string {
 	for depth := 8; depth <= 14; depth++ {
 		for row := 80; row < 120; row++ {
 			for col := 50; col < 160; col++ {
-				terrain, err := w.Space().At(api.Cell{Hex: api.Hex{Q: col - row/2, R: row}, Depth: depth})
+				terrain, err := w.Space().TerrainAt(api.Cell{Hex: api.Hex{Q: col - row/2, R: row}, Depth: depth})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -62,7 +62,7 @@ func TestLargeWorldDeepFollowsTheSeed(t *testing.T) {
 
 func TestLargeWorldSurvivesSaveAndLoad(t *testing.T) {
 	g, w, cfg := startLarge(t, 1)
-	air, err := w.Space().At(api.Cell{Hex: api.Hex{Q: 0, R: 0}, Depth: 0})
+	air, err := w.Space().TerrainAt(api.Cell{Hex: api.Hex{Q: 0, R: 0}, Depth: 0})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,11 +9,6 @@ import (
 	"github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// Pos is where an entity is.
-#Pos: {
-	at: kernel.#Cell @go(At,api.Cell)
-}
-
 // Identity is what makes an entity an individual.
 #Identity: {
 	uid:      kernel.#UID       @go(UID,api.UID)

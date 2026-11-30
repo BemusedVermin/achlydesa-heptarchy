@@ -126,7 +126,7 @@ func TestPartyMembersGetTheirPlansParts(t *testing.T) {
 					plan[i].Integrity)
 			}
 		}
-		if ecs.NewMap[comp.Pos](r.w.ECS).Has(got[0]) {
+		if _, placed := r.w.Position(got[0]); placed {
 			t.Error("an attached part has a position")
 		}
 		template, ok := r.w.Content.Template(identities.Get(member).Template)

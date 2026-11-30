@@ -3,6 +3,7 @@ package space
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
@@ -48,6 +49,22 @@ var catalog = Fixed{
 		walk:  {MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8},
 		climb: {MaxStepUp: 2, MaxStepDown: 1, MaxDrop: 8},
 	},
+	Sights: sights(),
+}
+
+// sights declares a profile for every radius and depth up to 8, named by [sight].
+func sights() map[registry.SightID]SightProfile {
+	out := map[registry.SightID]SightProfile{}
+	for radius := range 9 {
+		for depth := range 9 {
+			out[sight(radius, depth)] = SightProfile{Radius: radius, Depth: depth}
+		}
+	}
+	return out
+}
+
+func sight(radius, depth int) registry.SightID {
+	return registry.SightID(fmt.Sprintf("sight.%d.%d", radius, depth))
 }
 
 func shaft(depth int) []kernel.Cell {

@@ -108,19 +108,19 @@ func remnantField(t *testing.T) (f *field, remnant ecs.Entity) {
 		template.Triggers[0].If = rollAlways + " &&target.integrity > 0"
 		b.Templates["template.creature.remnant"] = template
 	})
-	pos := *ecs.NewMap[comp.Pos](f.w.ECS).Get(f.creature())
+	pos := cellOf(f.w, f.creature())
 	var err error
 	if remnant, err = f.w.Spawn("template.creature.remnant", &pos); err != nil {
 		t.Fatal(err)
 	}
-	f.moveParty(east(pos.At, -3))
+	f.moveParty(east(pos, -3))
 	return f, remnant
 }
 
 func TestASeveredPartOfAPreEntropyThingCrawlsOff(t *testing.T) {
 	f, remnant := remnantField(t)
 	arm := f.partOf(remnant, "arm")
-	at := *ecs.NewMap[comp.Pos](f.w.ECS).Get(remnant)
+	at := cellOf(f.w, remnant)
 	f.apply(f.members()[0], remnant, arm, contenttest.Do("sever", "parts", "target_part"))
 
 	partOf := ecs.NewMap[comp.PartOf](f.w.ECS)
@@ -131,7 +131,7 @@ func TestASeveredPartOfAPreEntropyThingCrawlsOff(t *testing.T) {
 	if body == remnant {
 		t.Fatal("the arm is still on the remnant")
 	}
-	if got := *ecs.NewMap[comp.Pos](f.w.ECS).Get(body); got != at {
+	if got := cellOf(f.w, body); got != at {
 		t.Errorf("the crawling arm is at %+v, want %+v", got, at)
 	}
 	if got := ecs.NewMap[comp.Allegiance](f.w.ECS).Get(body).Faction; got != "faction.crawling" {
@@ -191,7 +191,7 @@ func TestACrawlingPartTakesItsCrawlsAsIdentity(t *testing.T) {
 				part.CrawlsAs = tt.crawlsAs
 				b.Parts["part.remnant_arm"] = part
 			})
-			pos := *ecs.NewMap[comp.Pos](f.w.ECS).Get(f.creature())
+			pos := cellOf(f.w, f.creature())
 			remnant, err := f.w.Spawn("template.creature.remnant", &pos)
 			if err != nil {
 				t.Fatal(err)

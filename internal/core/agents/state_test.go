@@ -23,12 +23,12 @@ func stateOf(tb testing.TB, w *gameworld.World, body ecs.Entity) State {
 
 func TestAStateIgnoresAWellTheAgentHasNotSeen(t *testing.T) {
 	w := landmarkWorld(t)
-	if _, err := w.Spawn(well, &comp.Pos{At: at(0, 1, 0)}); err != nil {
+	if _, err := w.Spawn(well, new(at(0, 1, 0))); err != nil {
 		t.Fatal(err)
 	}
-	unseeing := spawnBody(w, at(0, 0, 0))
-	looker := spawnBody(w, at(0, 2, 0))
-	far := spawnBody(w, at(0, 6, 0))
+	unseeing := spawnBody(t, w, at(0, 0, 0))
+	looker := spawnBody(t, w, at(0, 2, 0))
+	far := spawnBody(t, w, at(0, 6, 0))
 	ecs.NewMap[comp.Inventory](w.ECS).Add(unseeing, &comp.Inventory{Stacks: []comp.ItemStack{
 		{Item: "item.water", Count: 2}, {Item: "item.water", Count: 1, BoundTo: 7},
 	}})

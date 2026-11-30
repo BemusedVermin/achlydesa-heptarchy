@@ -39,7 +39,7 @@ func thirstyBeasts(bundle *content.Bundle) {
 
 func spawnAt(tb testing.TB, w *gameworld.World, q int) ecs.Entity {
 	tb.Helper()
-	e, err := w.Spawn(beast, &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q, R: 40}, Depth: 3}})
+	e, err := w.Spawn(beast, new(api.Cell{Hex: api.Hex{Q: q, R: 40}, Depth: 3}))
 	if err != nil {
 		tb.Fatal(err)
 	}

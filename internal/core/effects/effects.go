@@ -15,7 +15,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -476,11 +475,11 @@ func baseEnv(ctx *Context) content.EffectEnv {
 	env.Source = BodyEnvOf(w, ctx.Source, timeline.FirstPart(ctx.Used))
 	env.Target = BodyEnvOf(w, ctx.Target, ctx.TargetPart)
 	env.Inventory = inventory.Usable(w, ctx.Source, ctx.Target)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Alive(ctx.Source) && w.Alive(ctx.Target) && positions.Has(ctx.Source) && positions.Has(ctx.Target) {
-		a, b := positions.Get(ctx.Source), positions.Get(ctx.Target)
-		env.Distance = space.Distance(a.At.Hex, b.At.Hex)
-		env.Height = b.At.Depth - a.At.Depth
+	a, sourcePlaced := w.Position(ctx.Source)
+	b, targetPlaced := w.Position(ctx.Target)
+	if w.Alive(ctx.Source) && w.Alive(ctx.Target) && sourcePlaced && targetPlaced {
+		env.Distance = space.Distance(a.Hex, b.Hex)
+		env.Height = b.Depth - a.Depth
 	}
 	return env
 }

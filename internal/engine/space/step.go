@@ -51,7 +51,7 @@ func (m *Space) Step(from kernel.Cell, dir kernel.Dir, move registry.MoveID) (St
 func (m *Space) explainedStep(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, Refusal, error) {
 	link := m.topo.Neighbor(from, dir)
 	n := link.Cell
-	t, err := m.At(n)
+	t, err := m.TerrainAt(n)
 	if err != nil {
 		return Step{}, Refusal{}, err
 	}
@@ -76,7 +76,7 @@ func (m *Space) explainedStep(from kernel.Cell, dir kernel.Dir, rules MoveProfil
 
 func (m *Space) step(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, bool, error) {
 	link := m.topo.Neighbor(from, dir)
-	t, err := m.At(link.Cell)
+	t, err := m.TerrainAt(link.Cell)
 	if err != nil {
 		return Step{}, false, err
 	}

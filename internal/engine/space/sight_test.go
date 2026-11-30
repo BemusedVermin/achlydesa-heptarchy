@@ -18,12 +18,12 @@ func TestSeesAgreesWithVisible(t *testing.T) {
 			rapid.IntRange(-3, 3).Draw(rt, "depth"),
 		)
 		radius, depthRange := rapid.IntRange(0, 5).Draw(rt, "radius"), rapid.IntRange(0, 2).Draw(rt, "depthRange")
-		visible, err := m.Visible(from, radius, depthRange)
+		visible, err := m.Visible(from, sight(radius, depthRange))
 		if err != nil {
 			rt.Fatal(err)
 		}
 		for _, to := range m.CellsIn(from.Hex, radius+1, from.Depth-depthRange-1, from.Depth+depthRange+1) {
-			sees, err := m.Sees(from, to, radius, depthRange)
+			sees, err := m.Sees(from, to, sight(radius, depthRange))
 			if err != nil {
 				rt.Fatal(err)
 			}
@@ -36,7 +36,7 @@ func TestSeesAgreesWithVisible(t *testing.T) {
 
 func visibleSet(t *testing.T, m *Space, from kernel.Cell, radius, depthRange int) map[kernel.Cell]bool {
 	t.Helper()
-	cells, err := m.Visible(from, radius, depthRange)
+	cells, err := m.Visible(from, sight(radius, depthRange))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,14 +111,14 @@ func TestVisibleRampDown(t *testing.T) {
 func TestVisibleSortedAndStable(t *testing.T) {
 	m := floorWorld()
 	raise(t, m, cell(1, 0, 0), cell(-2, 1, 0))
-	first, err := m.Visible(cell(0, 0, 0), 5, 2)
+	first, err := m.Visible(cell(0, 0, 0), sight(5, 2))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.IsSortedFunc(first, CompareCells) {
 		t.Error("result is not sorted by Depth, R, Q")
 	}
-	again, err := m.Visible(cell(0, 0, 0), 5, 2)
+	again, err := m.Visible(cell(0, 0, 0), sight(5, 2))
 	if err != nil || !slices.Equal(first, again) {
 		t.Fatalf("repeat call differs: %v", err)
 	}
@@ -131,9 +131,32 @@ func BenchmarkVisible(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := m.Visible(cell(0, 0, 0), 6, 6); err != nil {
+		if _, err := m.Visible(cell(0, 0, 0), sight(6, 6)); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+func TestAnEditDropsOnlyTheSightsWhoseReachTouchesItsChunk(t *testing.T) {
+	m := floorWorld()
+	near, far := cell(2, 2, 0), cell(5*ChunkSize, 2, 0)
+	for _, from := range []kernel.Cell{near, far} {
+		if _, err := m.Visible(from, sight(4, 2)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	remembered := func(from kernel.Cell) bool {
+		entry, ok := m.sights[sightKey{from: from, radius: 4, depthRange: 2}]
+		return ok && m.current(entry.stamps)
+	}
+	if err := m.Edit(cell(ChunkSize-1, 0, 0), rock.ID); err != nil {
+		t.Fatal(err)
+	}
+	if remembered(near) {
+		t.Error("the sight from the edited chunk is still remembered")
+	}
+	if !remembered(far) {
+		t.Error("an edit four chunks away dropped a sight that cannot reach it")
 	}
 }
 
@@ -145,13 +168,13 @@ func TestVisibleRemembersUntilAnEdit(t *testing.T) {
 		return air
 	}), Prisms{}, catalog)
 	from := cell(0, 0, 0)
-	first, err := m.Visible(from, 4, 0)
+	first, err := m.Visible(from, sight(4, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := slices.Clone(first)
 	first[0] = cell(9, 9, 9)
-	again, err := m.Visible(from, 4, 0)
+	again, err := m.Visible(from, sight(4, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +189,7 @@ func TestVisibleRemembersUntilAnEdit(t *testing.T) {
 	if err := m.Edit(wall, rock.ID); err != nil {
 		t.Fatal(err)
 	}
-	after, err := m.Visible(from, 4, 0)
+	after, err := m.Visible(from, sight(4, 0))
 	if err != nil {
 		t.Fatal(err)
 	}

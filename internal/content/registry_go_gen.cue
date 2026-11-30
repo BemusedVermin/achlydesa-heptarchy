@@ -217,6 +217,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #SettlementPiece: registry.#SettlementPiece
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#SightProfile: registry.#SightProfile
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #SourceDef: registry.#SourceDef
 
 // The content records and the registry, kept at this path for the game; see the registry package.

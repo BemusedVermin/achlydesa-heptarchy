@@ -66,14 +66,14 @@ func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game,
 			return agents.RegisterPlanner(w, carryPlanner, crowdPlanner{wells: wells})
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			placeParty(w, crowdParty)
+			placeParty(tb, w, crowdParty)
 			var marks []agents.Target
 			for i := range crowdWells {
 				at := crowdCell(crowdParty, i*61, 360, true)
 				if i < crowdNearWells {
 					at = crowdCell(crowdParty, 3+i*97, 2*space.ChunkSize, false)
 				}
-				well, err := w.Spawn("template.source.well", &comp.Pos{At: at})
+				well, err := w.Spawn("template.source.well", &at)
 				if err != nil {
 					return err
 				}
@@ -86,7 +86,7 @@ func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game,
 				if near {
 					at, mark = crowdCell(crowdParty, i, 2*space.ChunkSize, false), marks[i%crowdNearWells]
 				}
-				body, err := w.Spawn(farAgent, &comp.Pos{At: at})
+				body, err := w.Spawn(farAgent, &at)
 				if err != nil {
 					return err
 				}

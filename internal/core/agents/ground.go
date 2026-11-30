@@ -7,7 +7,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
@@ -21,12 +20,12 @@ type seekGroundPicker struct{}
 // decayUnderfoot is the decay level of the ground the body stands in, 0 with no geography or position.
 func decayUnderfoot(w *gameworld.World, body ecs.Entity) (int64, error) {
 	geography := w.Content.World().Geography
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if geography == "" || !positions.Has(body) {
+	at, placed := w.Position(body)
+	if geography == "" || !placed {
 		return 0, nil
 	}
 	level, err := w.Content.DecayLevel(geography, content.DecayEnv{
-		Depth: positions.Get(body).At.Depth, Exports: max(w.ExportCount, 0),
+		Depth: at.Depth, Exports: max(w.ExportCount, 0),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("agents: ground: %w", err)

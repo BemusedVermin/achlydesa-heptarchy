@@ -89,7 +89,6 @@ type evaluator struct {
 	w          *gameworld.World
 	st         *state
 	identities *ecs.Map[comp.Identity]
-	positions  *ecs.Map[comp.Pos]
 	actors     *ecs.Map[comp.Actor]
 	dead       *ecs.Map[comp.Dead]
 	sight      map[ecs.Entity]map[ecs.Entity]bool
@@ -105,7 +104,6 @@ func newEvaluator(w *gameworld.World) *evaluator {
 	return &evaluator{
 		w: w, st: stateOf(w),
 		identities: ecs.NewMap[comp.Identity](w.ECS),
-		positions:  ecs.NewMap[comp.Pos](w.ECS),
 		actors:     ecs.NewMap[comp.Actor](w.ECS),
 		dead:       ecs.NewMap[comp.Dead](w.ECS),
 		sight:      map[ecs.Entity]map[ecs.Entity]bool{},
@@ -147,17 +145,20 @@ func (ev *evaluator) sees(source, target ecs.Entity) (bool, error) {
 
 // distance is the hex distance between two bodies, or 0 when either has no position.
 func (ev *evaluator) distance(a, b ecs.Entity) int {
-	if !ev.w.Alive(a) || !ev.w.Alive(b) || !ev.positions.Has(a) || !ev.positions.Has(b) {
+	pa, placedA := ev.w.Position(a)
+	pb, placedB := ev.w.Position(b)
+	if !ev.w.Alive(a) || !ev.w.Alive(b) || !placedA || !placedB {
 		return 0
 	}
-	pa, pb := ev.positions.Get(a), ev.positions.Get(b)
-	return space.Distance(pa.At.Hex, pb.At.Hex)
+	return space.Distance(pa.Hex, pb.Hex)
 }
 
 // reach says whether the actor can reach the target body with the action: within range, and in sight when the action needs it. The empty Text means yes.
 func (ev *evaluator) reach(actor, target ecs.Entity, def content.ActionDef) (api.Text, error) {
 	w := ev.w
-	if !w.Alive(actor) || !w.Alive(target) || !ev.positions.Has(actor) || !ev.positions.Has(target) {
+	_, actorPlaced := w.Position(actor)
+	_, targetPlaced := w.Position(target)
+	if !w.Alive(actor) || !w.Alive(target) || !actorPlaced || !targetPlaced {
 		return why("bad_target"), nil
 	}
 	if ev.distance(actor, target) > def.Range {
@@ -248,7 +249,8 @@ func (ev *evaluator) eligible(e ecs.Entity, filter content.TargetFilter) bool {
 
 // isThing reports whether e is a source or container with a cell.
 func (ev *evaluator) isThing(e ecs.Entity) bool {
-	return ev.positions.Has(e) &&
+	_, placed := ev.w.Position(e)
+	return placed &&
 		(ecs.NewMap[comp.Source](ev.w.ECS).Has(e) || ecs.NewMap[comp.Inventory](ev.w.ECS).Has(e))
 }
 

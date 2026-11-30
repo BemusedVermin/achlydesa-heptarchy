@@ -41,22 +41,21 @@ func installMovement(w *gameworld.World) error {
 type goToPicker struct{}
 
 func (goToPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if step.Target == nil || w.Space() == nil || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if step.Target == nil || !w.Space().HasCells() || !placed {
 		return actions.Intent{}, false, nil
 	}
-	from := positions.Get(body)
 	move := w.Content.Party().Move
 	held := cellsHeldByOthers(w, body)
 	goal := step.Target.At
-	route, found, err := w.Space().Path(from.At, goal, move, avoidHeldCells(held, goal), walkNodes)
+	route, found, err := w.Space().Path(from, goal, move, avoidHeldCells(held, goal), walkNodes)
 	if err == nil && !found {
-		route, found, err = w.Space().Path(from.At, goal, move, nil, walkNodes)
+		route, found, err = w.Space().Path(from, goal, move, nil, walkNodes)
 	}
 	if err != nil || !found || len(route) < 2 {
 		return actions.Intent{}, false, err
 	}
-	dir, can, err := w.Space().DirTo(from.At, route[1], move)
+	dir, can, err := w.Space().DirTo(from, route[1], move)
 	if err != nil || !can {
 		return actions.Intent{}, false, err
 	}
@@ -64,11 +63,10 @@ func (goToPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.
 }
 
 func (goToPicker) Finished(w *gameworld.World, body ecs.Entity, step Step) bool {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if step.Target == nil || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if step.Target == nil || !placed {
 		return false
 	}
-	from := positions.Get(body).At
 	if from == step.Target.At {
 		return true
 	}
@@ -80,21 +78,20 @@ func (goToPicker) Finished(w *gameworld.World, body ecs.Entity, step Step) bool 
 type wanderPicker struct{}
 
 func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Space() == nil || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if !w.Space().HasCells() || !placed {
 		return actions.Intent{}, false, nil
 	}
-	from := positions.Get(body)
 	trails := ecs.NewMap[comp.Trail](w.ECS)
 	if !trails.Has(body) {
-		trails.Add(body, &comp.Trail{Last: from.At})
+		trails.Add(body, &comp.Trail{Last: from})
 	}
 	left := trails.Get(body).Last
 	held := cellsHeldByOthers(w, body)
 	move := w.Content.Party().Move
 	var open, forward []api.Dir
 	for dir := range api.Dir(api.DirCount) {
-		step, refusal, err := w.Space().Step(from.At, dir, move)
+		step, refusal, err := w.Space().Step(from, dir, move)
 		if err != nil {
 			return actions.Intent{}, false, err
 		}
@@ -119,10 +116,12 @@ func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 // cellsHeldByOthers lists the cells where a body other than self stands.
 func cellsHeldByOthers(w *gameworld.World, self ecs.Entity) map[api.Cell]bool {
 	held := map[api.Cell]bool{}
-	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
-	for query.Next() {
-		if pos, _ := query.Get(); query.Entity() != self {
-			held[pos.At] = true
+	actors := ecs.NewMap[comp.Actor](w.ECS)
+	m := w.Space()
+	for _, uid := range m.Placed() {
+		if e, ok := w.ByUID(uid); ok && e != self && actors.Has(e) {
+			at, _ := m.Position(uid)
+			held[at] = true
 		}
 	}
 	return held

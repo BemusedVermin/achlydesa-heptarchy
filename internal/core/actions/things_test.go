@@ -4,11 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
@@ -19,7 +16,7 @@ func TestAWellOffersATakeOfWaterAndNoneOfRation(t *testing.T) {
 	if !ok {
 		t.Fatal("no body is deciding")
 	}
-	well, err := w.Spawn("template.source.well", &comp.Pos{At: ecs.NewMap[comp.Pos](w.ECS).Get(body).At})
+	well, err := w.Spawn("template.source.well", new(cellOf(w, body)))
 	if err != nil {
 		t.Fatal(err)
 	}

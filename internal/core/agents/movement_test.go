@@ -76,19 +76,19 @@ func newWalkFixture(t *testing.T, seed uint64, plan agents.Planner, well *api.UI
 			}), space.Prisms{})
 			for _, cell := range blockers {
 				blocker := w.NewIdentified("template.test.blocker")
-				ecs.NewMap[comp.Pos](w.ECS).Add(blocker, &comp.Pos{At: cell})
+				placeAt(t, w, blocker, cell)
 				ecs.NewMap[comp.Actor](w.ECS).Add(blocker, &comp.Actor{Controller: "idle"})
 			}
 			spring := walkStart
 			spring.Hex.Q += 5
 			if well != nil {
-				e, err := w.Spawn("template.source.well", &comp.Pos{At: spring})
+				e, err := w.Spawn("template.source.well", &spring)
 				if err != nil {
 					return err
 				}
 				*well = w.UIDOf(e)
 			}
-			body, err := w.Spawn("template.test.walker", &comp.Pos{At: walkStart})
+			body, err := w.Spawn("template.test.walker", &walkStart)
 			if err != nil {
 				return err
 			}
@@ -117,7 +117,7 @@ func (fx *walkFixture) at() api.Cell {
 	if !ok {
 		fx.t.Fatal("the walker is gone")
 	}
-	return ecs.NewMap[comp.Pos](fx.w.ECS).Get(e).At
+	return cellOf(fx.w, e)
 }
 
 // walk waits until the walker stands where stop says or limit waits pass, and returns each cell it

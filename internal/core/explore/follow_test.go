@@ -90,7 +90,7 @@ func TestTheFollowerStepsIntoTheCellTheLeaderLeftInTheSameApply(t *testing.T) {
 // standingApart fails the test when two members share a cell.
 func (fx *fixture) standingApart() {
 	fx.t.Helper()
-	var out []comp.Pos
+	var out []api.Position
 	for _, uid := range fx.members() {
 		pos := fx.pos(uid)
 		if slices.Contains(out, pos) {
@@ -156,7 +156,7 @@ func TestSteppingIntoAnotherBodyIsRefused(t *testing.T) {
 	leader := fx.members()[0]
 	at := fx.pos(leader).At
 	at.Hex.Q++
-	if _, err := fx.w.Spawn("template.person.reaper", &comp.Pos{At: at}); err != nil {
+	if _, err := fx.w.Spawn("template.person.reaper", &at); err != nil {
 		t.Fatal(err)
 	}
 	o := fx.option("step/e")

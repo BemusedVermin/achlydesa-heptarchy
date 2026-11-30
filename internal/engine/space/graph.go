@@ -1,4 +1,4 @@
-package worldgen
+package space
 
 import (
 	"cmp"
@@ -11,17 +11,17 @@ import (
 
 	"github.com/fzipp/astar"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// GraphConfig is the ground a [Graph] reads: the world's source as it builds chunks, with the bounds and edge a
+// ChunkGraphConfig is the ground a [ChunkGraph] reads: the world's source as it builds chunks, with the bounds and edge a
 // world map sets on it, walked by Rules.
-type GraphConfig struct {
-	Source      space.Source
-	Bounds      space.Bounds
-	Edge        space.Terrain
-	Rules       space.MoveProfile
+type ChunkGraphConfig struct {
+	Source      Source
+	Bounds      Bounds
+	Edge        Terrain
+	Rules       MoveProfile
 	ExportCount uint64
 	// Workers is how many goroutines summarize chunks, or zero for one per CPU. The graph is the same whatever
 	// the number.
@@ -30,11 +30,11 @@ type GraphConfig struct {
 
 // ChunkOpening is one step a body can take out of a chunk: From lies in the chunk, To in a neighbor.
 type ChunkOpening struct {
-	From, To api.Cell
+	From, To kernel.Cell
 	// Cost is the cells the step moves, across and up or down.
 	Cost int
 	// FromArea is the local area of From in its chunk, and ToArea that of To in the neighbor. [Summarize]
-	// leaves ToArea at -1; [Graph.Summary] fills it in from the neighbor's summary.
+	// leaves ToArea at -1; [ChunkGraph.Summary] fills it in from the neighbor's summary.
 	FromArea, ToArea int
 }
 
@@ -46,75 +46,75 @@ type AreaJoin struct {
 
 // BorderCell is a standable cell near a face of its chunk, which a step into or out of the chunk may use.
 type BorderCell struct {
-	Cell api.Cell
+	Cell kernel.Cell
 	Area int
 }
 
-// OpeningSummary is every opening out of one chunk, ordered by the chunk To lies in ([space.CompareKeys]),
-// then by From and To ([space.CompareCells]). A local area is the cells of the chunk a body can walk between
+// OpeningSummary is every opening out of one chunk, ordered by the chunk To lies in ([CompareKeys]),
+// then by From and To ([CompareCells]). A local area is the cells of the chunk a body can walk between
 // both ways without leaving it.
 type OpeningSummary struct {
-	Key      space.ChunkKey
+	Key      ChunkKey
 	Openings []ChunkOpening
 	// Areas is how many local areas the chunk has, numbered from 0 in the order of their first slot.
 	Areas int
 	// Joins are ordered by From, then To, and hold the cheapest step of each pair.
 	Joins []AreaJoin
-	// Border is in [space.CompareCells] order. Only these cells keep their area, not every slot.
+	// Border is in [CompareCells] order. Only these cells keep their area, not every slot.
 	Border []BorderCell
 }
 
 // ChunkLink is an edge of the graph: at least one opening leads from a chunk into To.
 type ChunkLink struct {
-	To space.ChunkKey
+	To ChunkKey
 	// Cost is the shortest walk from the chunk's center through one of the openings to To's center, counted
-	// in cells as [space.CellDistance] counts them.
+	// in cells as [CellDistance] counts them.
 	Cost int
 }
 
 // Route is a way between two chunks: every chunk on it from first to last, and the sum of its links' costs.
 type Route struct {
-	Chunks []space.ChunkKey
+	Chunks []ChunkKey
 	Cost   int
 	// Entries holds the cell each chunk after the first is entered at: Entries[i] lies in Chunks[i+1].
-	Entries []api.Cell
+	Entries []kernel.Cell
 }
 
 // Summarize lists the openings out of a chunk and splits its walkable cells into local areas. It is a pure
 // function of cfg and key, reading the ground only through its own map, so it may run on any goroutine. A
 // chunk with no cell inside the bounds has none.
-func Summarize(cfg GraphConfig, key space.ChunkKey) (OpeningSummary, error) {
-	ground := groundSpace(cfg.Source, cfg.Rules, nil)
+func Summarize(cfg ChunkGraphConfig, key ChunkKey) (OpeningSummary, error) {
+	ground := New(cfg.Source, Prisms{}, Fixed{Moves: map[registry.MoveID]MoveProfile{walking: cfg.Rules}})
 	ground.SetBounds(cfg.Bounds, cfg.Edge)
 	scan := chunkScan{cfg: cfg, ground: ground, key: key, summary: OpeningSummary{Key: key}}
 	if err := scan.flood(); err != nil {
-		return OpeningSummary{}, fmt.Errorf("worldgen: graph: chunk %v: %w", key, err)
+		return OpeningSummary{}, fmt.Errorf("space: chunk graph: chunk %v: %w", key, err)
 	}
 	return scan.finish(), nil
 }
 
 type oneWay struct {
 	from int
-	to   api.Cell
+	to   kernel.Cell
 	cost int
 }
 
 // chunkScan floods one chunk into local areas, collecting its openings and one-way steps on the way.
 type chunkScan struct {
-	cfg     GraphConfig
-	ground  *space.Space
-	key     space.ChunkKey
+	cfg     ChunkGraphConfig
+	ground  *Space
+	key     ChunkKey
 	table   []int16
 	oneWays []oneWay
 	summary OpeningSummary
 }
 
 func (s *chunkScan) flood() error {
-	s.table = make([]int16, space.ChunkCells)
+	s.table = make([]int16, ChunkCells)
 	for slot := range s.table {
 		s.table[slot] = -1
 	}
-	for slot := range space.ChunkCells {
+	for slot := range ChunkCells {
 		start := s.key.Cell(slot)
 		if s.table[slot] >= 0 || !s.cfg.Bounds.Contains(start) {
 			continue
@@ -129,7 +129,7 @@ func (s *chunkScan) flood() error {
 		area := s.summary.Areas
 		s.summary.Areas++
 		s.table[slot] = int16(area)
-		members := []api.Cell{start}
+		members := []kernel.Cell{start}
 		for head := 0; head < len(members); head++ {
 			reached, err := s.visit(members[head], area)
 			if err != nil {
@@ -143,9 +143,9 @@ func (s *chunkScan) flood() error {
 
 // visit tries the six steps from a cell of the area. A step out of the chunk is an opening; one that can be
 // walked back joins its cell to the area; any other is a one-way step, resolved once every area is known.
-func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
-	var reached []api.Cell
-	for dir := range api.Dir(api.DirCount) {
+func (s *chunkScan) visit(from kernel.Cell, area int) ([]kernel.Cell, error) {
+	var reached []kernel.Cell
+	for dir := range kernel.Dir(kernel.DirCount) {
 		step, refusal, err := s.ground.Step(from, dir, walking)
 		if err != nil {
 			return nil, err
@@ -154,8 +154,8 @@ func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
 			continue
 		}
 		to := step.To.Cell
-		cost := space.CellDistance(from, to)
-		if space.KeyOf(to) != s.key {
+		cost := CellDistance(from, to)
+		if KeyOf(to) != s.key {
 			if s.cfg.Bounds.Contains(to) {
 				s.summary.Openings = append(s.summary.Openings, ChunkOpening{
 					From: from, To: to, Cost: cost, FromArea: area, ToArea: -1,
@@ -163,15 +163,15 @@ func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
 			}
 			continue
 		}
-		if s.table[space.SlotOf(to)] >= 0 {
-			if int(s.table[space.SlotOf(to)]) != area {
+		if s.table[SlotOf(to)] >= 0 {
+			if int(s.table[SlotOf(to)]) != area {
 				s.oneWays = append(s.oneWays, oneWay{from: area, to: to, cost: cost})
 			}
 			continue
 		}
 		back := false
-		if step.Kind != space.StepDrop {
-			reverse, refusal, err := s.ground.Step(to, (dir+api.DirCount/2)%api.DirCount, walking)
+		if step.Kind != StepDrop {
+			reverse, refusal, err := s.ground.Step(to, (dir+kernel.DirCount/2)%kernel.DirCount, walking)
 			if err != nil {
 				return nil, err
 			}
@@ -181,7 +181,7 @@ func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
 			s.oneWays = append(s.oneWays, oneWay{from: area, to: to, cost: cost})
 			continue
 		}
-		s.table[space.SlotOf(to)] = int16(area)
+		s.table[SlotOf(to)] = int16(area)
 		reached = append(reached, to)
 	}
 	return reached, nil
@@ -191,13 +191,13 @@ func (s *chunkScan) finish() OpeningSummary {
 	summary := s.summary
 	slices.SortStableFunc(summary.Openings, func(a, b ChunkOpening) int {
 		return cmp.Or(
-			space.CompareKeys(space.KeyOf(a.To), space.KeyOf(b.To)),
-			space.CompareCells(a.From, b.From),
-			space.CompareCells(a.To, b.To),
+			CompareKeys(KeyOf(a.To), KeyOf(b.To)),
+			CompareCells(a.From, b.From),
+			CompareCells(a.To, b.To),
 		)
 	})
 	for _, way := range s.oneWays {
-		if to := int(s.table[space.SlotOf(way.to)]); to >= 0 && to != way.from {
+		if to := int(s.table[SlotOf(way.to)]); to >= 0 && to != way.from {
 			summary.Joins = append(summary.Joins, AreaJoin{From: way.from, To: to, Cost: way.cost})
 		}
 	}
@@ -213,14 +213,14 @@ func (s *chunkScan) finish() OpeningSummary {
 			summary.Border = append(summary.Border, BorderCell{Cell: cell, Area: int(area)})
 		}
 	}
-	slices.SortFunc(summary.Border, func(a, b BorderCell) int { return space.CompareCells(a.Cell, b.Cell) })
+	slices.SortFunc(summary.Border, func(a, b BorderCell) int { return CompareCells(a.Cell, b.Cell) })
 	return summary
 }
 
 // areaOf is the local area of a border cell, or -1 when the cell is not one.
-func (summary OpeningSummary) areaOf(cell api.Cell) int {
-	at, found := slices.BinarySearchFunc(summary.Border, cell, func(b BorderCell, c api.Cell) int {
-		return space.CompareCells(b.Cell, c)
+func (summary OpeningSummary) areaOf(cell kernel.Cell) int {
+	at, found := slices.BinarySearchFunc(summary.Border, cell, func(b BorderCell, c kernel.Cell) int {
+		return CompareCells(b.Cell, c)
 	})
 	if !found {
 		return -1
@@ -230,16 +230,16 @@ func (summary OpeningSummary) areaOf(cell api.Cell) int {
 
 // nearFace reports whether a step from cell could leave its chunk: one hex across from a side, or reach
 // cells up or down from the top or bottom.
-func nearFace(key space.ChunkKey, cell api.Cell, reach int) bool {
+func nearFace(key ChunkKey, cell kernel.Cell, reach int) bool {
 	origin := key.Origin()
 	q, r, depth := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth
-	last := space.ChunkSize - 1
+	last := ChunkSize - 1
 	return q == 0 || q == last || r == 0 || r == last || depth < reach || depth > last-reach
 }
 
 type graphKey struct {
 	exportCount uint64
-	key         space.ChunkKey
+	key         ChunkKey
 }
 
 // graphEntry is a chunk's summary, and whether the areas its openings lead into have been looked up.
@@ -248,37 +248,31 @@ type graphEntry struct {
 	resolved bool
 }
 
-// Graph is the world seen as chunks joined by the openings between them, for travel that never loads the
+// ChunkGraph is the world seen as chunks joined by the openings between them, for travel that never loads the
 // ground. Each chunk's summary is worked out on first use and kept, keyed by export count and chunk key. Only
 // the world's goroutine may call its methods; they spread the summarizing over other goroutines themselves.
-type Graph struct {
-	cfg       GraphConfig
+type ChunkGraph struct {
+	cfg       ChunkGraphConfig
 	summaries map[graphKey]*graphEntry
 }
 
-// NewGraph returns a graph over cfg with nothing summarized yet.
-func NewGraph(cfg GraphConfig) *Graph {
-	return &Graph{cfg: cfg, summaries: map[graphKey]*graphEntry{}}
-}
-
-// Reset points the graph at a new source and export count, dropping every summary it kept.
-func (g *Graph) Reset(source space.Source, exportCount uint64) {
-	g.cfg.Source, g.cfg.ExportCount = source, exportCount
-	clear(g.summaries)
+// NewChunkGraph returns a graph over cfg with nothing summarized yet.
+func NewChunkGraph(cfg ChunkGraphConfig) *ChunkGraph {
+	return &ChunkGraph{cfg: cfg, summaries: map[graphKey]*graphEntry{}}
 }
 
 // Prepare summarizes every listed chunk not yet summarized. The summaries are computed on several goroutines
-// and kept in [space.CompareKeys] order.
-func (g *Graph) Prepare(keys []space.ChunkKey) error {
-	var missing []space.ChunkKey
-	listed := map[space.ChunkKey]bool{}
+// and kept in [CompareKeys] order.
+func (g *ChunkGraph) Prepare(keys []ChunkKey) error {
+	var missing []ChunkKey
+	listed := map[ChunkKey]bool{}
 	for _, key := range keys {
 		if _, ok := g.summaries[g.keyOf(key)]; !ok && !listed[key] {
 			listed[key] = true
 			missing = append(missing, key)
 		}
 	}
-	slices.SortFunc(missing, space.CompareKeys)
+	slices.SortFunc(missing, CompareKeys)
 	if len(missing) == 0 {
 		return nil
 	}
@@ -313,33 +307,33 @@ func (g *Graph) Prepare(keys []space.ChunkKey) error {
 	return nil
 }
 
-func (g *Graph) keyOf(key space.ChunkKey) graphKey {
+func (g *ChunkGraph) keyOf(key ChunkKey) graphKey {
 	return graphKey{exportCount: g.cfg.ExportCount, key: key}
 }
 
 // Summary returns a chunk's openings, each with the area it leads into. On a miss it summarizes the chunk's
 // neighbors too, which it needs for those areas and a route through it is likely to ask for next. The
 // summary's slices are the graph's own: a caller must not change them.
-func (g *Graph) Summary(key space.ChunkKey) (OpeningSummary, error) {
+func (g *ChunkGraph) Summary(key ChunkKey) (OpeningSummary, error) {
 	entry, ok := g.summaries[g.keyOf(key)]
 	if ok && entry.resolved {
 		return entry.summary, nil
 	}
-	if err := g.Prepare(append(chunkNeighbors(key), key)); err != nil {
+	if err := g.Prepare(append(ChunkNeighbors(key), key)); err != nil {
 		return OpeningSummary{}, err
 	}
 	entry = g.summaries[g.keyOf(key)]
 	// A step that crosses a side and drops may land in a chunk that shares no face with key.
-	into := make([]space.ChunkKey, len(entry.summary.Openings))
+	into := make([]ChunkKey, len(entry.summary.Openings))
 	for i, opening := range entry.summary.Openings {
-		into[i] = space.KeyOf(opening.To)
+		into[i] = KeyOf(opening.To)
 	}
 	if err := g.Prepare(into); err != nil {
 		return OpeningSummary{}, err
 	}
 	for i := range entry.summary.Openings {
 		opening := &entry.summary.Openings[i]
-		if into, ok := g.summaries[g.keyOf(space.KeyOf(opening.To))]; ok {
+		if into, ok := g.summaries[g.keyOf(KeyOf(opening.To))]; ok {
 			opening.ToArea = into.summary.areaOf(opening.To)
 		}
 	}
@@ -347,9 +341,9 @@ func (g *Graph) Summary(key space.ChunkKey) (OpeningSummary, error) {
 	return entry.summary, nil
 }
 
-// Neighbors lists the chunks an opening leads into from key, in [space.CompareKeys] order, whatever local
+// Neighbors lists the chunks an opening leads into from key, in [CompareKeys] order, whatever local
 // area of key each opening leaves from.
-func (g *Graph) Neighbors(key space.ChunkKey) ([]ChunkLink, error) {
+func (g *ChunkGraph) Neighbors(key ChunkKey) ([]ChunkLink, error) {
 	summary, err := g.Summary(key)
 	if err != nil {
 		return nil, err
@@ -357,8 +351,8 @@ func (g *Graph) Neighbors(key space.ChunkKey) ([]ChunkLink, error) {
 	var links []ChunkLink
 	from := center(key)
 	for _, opening := range summary.Openings {
-		into := space.KeyOf(opening.To)
-		cost := space.CellDistance(from, opening.From) + opening.Cost + space.CellDistance(opening.To, center(into))
+		into := KeyOf(opening.To)
+		cost := CellDistance(from, opening.From) + opening.Cost + CellDistance(opening.To, center(into))
 		if last := len(links) - 1; last >= 0 && links[last].To == into {
 			links[last].Cost = min(links[last].Cost, cost)
 			continue
@@ -369,49 +363,60 @@ func (g *Graph) Neighbors(key space.ChunkKey) ([]ChunkLink, error) {
 }
 
 // center is the cell in the middle of a chunk.
-func center(key space.ChunkKey) api.Cell {
+func center(key ChunkKey) kernel.Cell {
 	origin := key.Origin()
-	half := space.ChunkSize / 2
-	return api.Cell{Hex: api.Hex{Q: origin.Hex.Q + half, R: origin.Hex.R + half}, Depth: origin.Depth + half}
+	half := ChunkSize / 2
+	return kernel.Cell{Hex: kernel.Hex{Q: origin.Hex.Q + half, R: origin.Hex.R + half}, Depth: origin.Depth + half}
 }
 
-// Center is the cell in the middle of a chunk, which a route's costs are counted from. It may be solid.
-func Center(key space.ChunkKey) api.Cell { return center(key) }
+// ChunkCenter is the cell in the middle of a chunk, which a route's costs are counted from. It may be
+// solid.
+func ChunkCenter(key ChunkKey) kernel.Cell { return center(key) }
 
 // areaNode is a local area of a chunk. Area -1 stands for the whole chunk, the start or end of a route.
 type areaNode struct {
-	key  space.ChunkKey
+	key  ChunkKey
 	area int
 }
 
-// Route finds the cheapest way from one chunk to another by A* over the chunks' local areas, so a route
-// enters and leaves a chunk only where its areas join. It may start from any area of from. ok is false when
-// no way joins them, or when maxNodes areas have been searched without finding one; maxNodes of 0 or less
-// searches without limit. The cost is an estimate of the walk, counted from chunk center to chunk center,
-// never less than the straight distance between the two centers.
-func (g *Graph) Route(from, to space.ChunkKey, maxNodes int) (Route, bool, error) {
-	return g.route(from, -1, to, maxNodes)
+// ChunkArea is a local area of a chunk, or the whole chunk when Area is [AnyArea].
+type ChunkArea struct {
+	Key  ChunkKey
+	Area int
 }
 
-// RouteFrom is [Graph.Route] starting from a cell. When the cell is a border cell of its chunk the route
-// leaves from that cell's local area only; any other cell may start from any area of its chunk.
-func (g *Graph) RouteFrom(from api.Cell, to space.ChunkKey, maxNodes int) (Route, bool, error) {
-	key := space.KeyOf(from)
+// AnyArea stands for every local area of a chunk.
+const AnyArea = -1
+
+// AreaOf is the chunk area a route from the cell starts in: the cell's local area when it is a
+// border cell of its chunk, which is the only area a step out of the chunk from it may leave by, and
+// otherwise any area of its chunk.
+func (g *ChunkGraph) AreaOf(c kernel.Cell) (ChunkArea, error) {
+	key := KeyOf(c)
 	summary, err := g.Summary(key)
 	if err != nil {
-		return Route{}, false, err
+		return ChunkArea{}, err
 	}
-	return g.route(key, summary.areaOf(from), to, maxNodes)
+	return ChunkArea{Key: key, Area: summary.areaOf(c)}, nil
 }
 
-func (g *Graph) route(from space.ChunkKey, startArea int, to space.ChunkKey, maxNodes int) (Route, bool, error) {
-	start, dest := areaNode{key: from, area: -1}, areaNode{key: to, area: -1}
+// Route finds the cheapest way from one chunk area to another by A* over the chunks' local areas, so
+// a route enters and leaves a chunk only where its areas join. ok is false when no way joins them,
+// or when budget areas have been searched without finding one; a budget of 0 or less searches
+// without limit. The cost is an estimate of the walk, counted from chunk center to chunk center,
+// never less than the straight distance between the two centers.
+func (g *ChunkGraph) Route(from, to ChunkArea, budget int) (Route, bool, error) {
+	return g.route(from.Key, from.Area, to, budget)
+}
+
+func (g *ChunkGraph) route(from ChunkKey, startArea int, to ChunkArea, maxNodes int) (Route, bool, error) {
+	start, dest := areaNode{key: from, area: AnyArea}, areaNode{key: to.Key, area: to.Area}
 	search := &areaSearch{
 		graph: g, start: start, dest: dest, startArea: startArea, maxNodes: maxNodes,
-		costs: map[[2]areaNode]int{}, entries: map[[2]areaNode]api.Cell{},
+		costs: map[[2]areaNode]int{}, entries: map[[2]areaNode]kernel.Cell{},
 	}
 	price := func(a, b areaNode) float64 { return float64(search.costs[[2]areaNode{a, b}]) }
-	heuristic := func(a, b areaNode) float64 { return float64(space.CellDistance(center(a.key), center(b.key))) }
+	heuristic := func(a, b areaNode) float64 { return float64(CellDistance(center(a.key), center(b.key))) }
 	path := astar.FindPath[areaNode](search, start, dest, price, heuristic)
 	if search.err != nil {
 		return Route{}, false, search.err
@@ -419,7 +424,7 @@ func (g *Graph) route(from space.ChunkKey, startArea int, to space.ChunkKey, max
 	if path == nil {
 		return Route{}, false, nil
 	}
-	route := Route{Chunks: []space.ChunkKey{from}}
+	route := Route{Chunks: []ChunkKey{from}}
 	for i := 1; i < len(path); i++ {
 		route.Cost += search.costs[[2]areaNode{path[i-1], path[i]}]
 		if key := path[i].key; key != route.Chunks[len(route.Chunks)-1] {
@@ -432,17 +437,17 @@ func (g *Graph) route(from space.ChunkKey, startArea int, to space.ChunkKey, max
 
 // areaSearch exposes the areas to astar, keeping each link's cost for the price function.
 type areaSearch struct {
-	graph       *Graph
+	graph       *ChunkGraph
 	start, dest areaNode
 	startArea   int
 	maxNodes    int
 	expanded    int
 	costs       map[[2]areaNode]int
-	entries     map[[2]areaNode]api.Cell
+	entries     map[[2]areaNode]kernel.Cell
 	err         error
 }
 
-// Neighbours implements astar.Graph.
+// Neighbours implements astar.ChunkGraph.
 func (s *areaSearch) Neighbours(node areaNode) iter.Seq[areaNode] {
 	return func(yield func(areaNode) bool) {
 		if s.err != nil || (s.maxNodes > 0 && s.expanded >= s.maxNodes) {
@@ -467,14 +472,14 @@ func (s *areaSearch) Neighbours(node areaNode) iter.Seq[areaNode] {
 type areaLink struct {
 	to    areaNode
 	cost  int
-	entry api.Cell
+	entry kernel.Cell
 }
 
 // links lists where a step leads from an area: into a neighbor's area through an opening, into another area
 // of the chunk by a one-way step, and to the route's end when the area lies in its chunk. The start leads
 // into each area of its chunk.
 func (s *areaSearch) links(node areaNode) ([]areaLink, error) {
-	if node.area < 0 && node != s.start {
+	if node.area == AnyArea && node != s.start {
 		return nil, nil
 	}
 	summary, err := s.graph.Summary(node.key)
@@ -491,7 +496,7 @@ func (s *areaSearch) links(node areaNode) ([]areaLink, error) {
 		}
 		return links, nil
 	}
-	if node.key == s.dest.key {
+	if s.dest.area == AnyArea && node.key == s.dest.key {
 		links = append(links, areaLink{to: s.dest})
 	}
 	for _, join := range summary.Joins {
@@ -504,8 +509,8 @@ func (s *areaSearch) links(node areaNode) ([]areaLink, error) {
 		if opening.FromArea != node.area || opening.ToArea < 0 {
 			continue
 		}
-		into := space.KeyOf(opening.To)
-		cost := space.CellDistance(from, opening.From) + opening.Cost + space.CellDistance(opening.To, center(into))
+		into := KeyOf(opening.To)
+		cost := CellDistance(from, opening.From) + opening.Cost + CellDistance(opening.To, center(into))
 		next := areaNode{key: into, area: opening.ToArea}
 		if at := slices.IndexFunc(links, func(l areaLink) bool { return l.to == next }); at >= 0 {
 			if cost < links[at].cost {
@@ -516,4 +521,51 @@ func (s *areaSearch) links(node areaNode) ([]areaLink, error) {
 		links = append(links, areaLink{to: next, cost: cost, entry: opening.To})
 	}
 	return links, nil
+}
+
+// walking is the ID a chunk graph's own space knows its one move profile by. It names no content
+// record: the profile comes from the graph's config.
+const walking registry.MoveID = "walking"
+
+// ChunkNeighbors lists the chunks sharing a face with key: the six around it, then above and below.
+func ChunkNeighbors(key ChunkKey) []ChunkKey {
+	var out []ChunkKey
+	for dir := range kernel.Dir(kernel.DirCount) {
+		next := Prisms{}.Neighbor(kernel.Cell{Hex: kernel.Hex{Q: key.Q, R: key.R}}, dir).Cell
+		out = append(out, ChunkKey{Q: next.Hex.Q, R: next.Hex.R, Depth: key.Depth})
+	}
+	return append(out,
+		ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth - 1},
+		ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth + 1},
+	)
+}
+
+// SetChunkGraph replaces the space's chunk graph with an empty one over cfg.
+func (m *Space) SetChunkGraph(cfg ChunkGraphConfig) { m.graph = NewChunkGraph(cfg) }
+
+// ChunkGraph is the space's chunk graph, or nil before [Space.SetChunkGraph].
+func (m *Space) ChunkGraph() *ChunkGraph { return m.graph }
+
+// Route is the chunk graph's [ChunkGraph.Route]. With no graph there is no route.
+func (m *Space) Route(from, to ChunkArea, budget int) (Route, bool, error) {
+	if m.graph == nil {
+		return Route{}, false, nil
+	}
+	return m.graph.Route(from, to, budget)
+}
+
+// AreaOf is the chunk graph's [ChunkGraph.AreaOf]. With no graph it is any area of the cell's chunk.
+func (m *Space) AreaOf(c kernel.Cell) (ChunkArea, error) {
+	if m.graph == nil {
+		return ChunkArea{Key: KeyOf(c), Area: AnyArea}, nil
+	}
+	return m.graph.AreaOf(c)
+}
+
+// ChunkLinks is the chunk graph's [ChunkGraph.Neighbors]. With no graph there are none.
+func (m *Space) ChunkLinks(key ChunkKey) ([]ChunkLink, error) {
+	if m.graph == nil {
+		return nil, nil
+	}
+	return m.graph.Neighbors(key)
 }

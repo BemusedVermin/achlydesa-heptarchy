@@ -46,11 +46,14 @@ type hostileBelief struct {
 // agents.hostile_ticks, within sight radius of where it saw them, and not seen dead.
 func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, error) {
 	cfg := w.Content.Agents()
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if cfg.AtClaim == "" || cfg.HostileTicks <= 0 || !w.Alive(body) || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if cfg.AtClaim == "" || cfg.HostileTicks <= 0 || !w.Alive(body) || !placed {
 		return nil, nil
 	}
-	from := positions.Get(body).At
+	sight, err := w.Space().Sight(cfg.Sight)
+	if err != nil {
+		return nil, fmt.Errorf("agents: sight: %w", err)
+	}
 	var out []hostileBelief
 	seen := map[api.UID]bool{}
 	for _, fact := range factsOf(w, body, cfg.AtClaim) {
@@ -75,7 +78,7 @@ func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, err
 		if err != nil {
 			return nil, err
 		}
-		if space.CellDistance(from, at) <= cfg.SightRadius {
+		if space.CellDistance(from, at) <= sight.Radius {
 			out = append(out, hostileBelief{subject: fact.Subject, at: at})
 		}
 	}
@@ -103,8 +106,8 @@ func (engagePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 type fleePicker struct{}
 
 func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Space() == nil || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if !w.Space().HasCells() || !placed {
 		return actions.Intent{}, false, nil
 	}
 	if err := sense(w, body); err != nil {
@@ -114,7 +117,6 @@ func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Int
 	if err != nil || len(foes) == 0 {
 		return actions.Intent{}, false, err
 	}
-	from := positions.Get(body).At
 	gap := func(cell api.Cell) int {
 		nearest := -1
 		for _, foe := range foes {

@@ -55,13 +55,13 @@ func TestEditAtRoundTrips(t *testing.T) {
 		if err := m.Edit(c, rock.ID); err != nil {
 			rt.Fatalf("Edit: %v", err)
 		}
-		got, err := m.At(c)
+		got, err := m.TerrainAt(c)
 		if err != nil || got != rock {
 			rt.Fatalf("At(%v) = %v, %v; want rock", c, got, err)
 		}
 		other := c
 		other.Hex.Q++
-		if got, _ := m.At(other); got != air {
+		if got, _ := m.TerrainAt(other); got != air {
 			rt.Fatalf("At(%v) = %v; want air", other, got)
 		}
 	})
@@ -79,7 +79,7 @@ func TestChunkLoadedOnceAndEditsSurvive(t *testing.T) {
 	}
 	for range 3 {
 		for _, c := range append(edited, cell(0, 0, 0), cell(1, 1, 1)) {
-			if _, err := m.At(c); err != nil {
+			if _, err := m.TerrainAt(c); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -90,7 +90,7 @@ func TestChunkLoadedOnceAndEditsSurvive(t *testing.T) {
 		}
 	}
 	for _, c := range edited {
-		if got, _ := m.At(c); got != rock {
+		if got, _ := m.TerrainAt(c); got != rock {
 			t.Errorf("edit at %v lost: %v", c, got)
 		}
 	}
@@ -151,18 +151,18 @@ func TestAnUnloadedChunkReloadsTheSameWithItsEdits(t *testing.T) {
 		}
 		before := make([]Terrain, len(cells))
 		for i, c := range cells {
-			before[i], _ = m.At(c)
+			before[i], _ = m.TerrainAt(c)
 		}
 		m.Unload(func(ChunkKey) bool { return false })
 		if loaded := m.Loaded(); len(loaded) != 0 {
 			rt.Fatalf("after unloading everything, loaded %v", loaded)
 		}
 		for i, c := range cells {
-			if got, _ := m.At(c); got != before[i] {
+			if got, _ := m.TerrainAt(c); got != before[i] {
 				rt.Fatalf("At(%v) after reload = %v, want %v", c, got, before[i])
 			}
 		}
-		if got, _ := m.At(edited); got.ID != "terrain.edit" {
+		if got, _ := m.TerrainAt(edited); got.ID != "terrain.edit" {
 			rt.Fatalf("edit at %v lost on unload: %v", edited, got)
 		}
 	})
@@ -172,7 +172,7 @@ func TestUnloadKeepsWhatKeepAccepts(t *testing.T) {
 	src := &countingSource{inner: FuncSource(func(kernel.Cell) Terrain { return air }), calls: map[ChunkKey]int{}}
 	m := New(src, Prisms{}, catalog)
 	for _, q := range []int{0, 16, 32} {
-		if _, err := m.At(cell(q, 0, 0)); err != nil {
+		if _, err := m.TerrainAt(cell(q, 0, 0)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -180,7 +180,7 @@ func TestUnloadKeepsWhatKeepAccepts(t *testing.T) {
 	if got, want := m.Loaded(), []ChunkKey{{0, 0, 0}, {2, 0, 0}}; !slices.Equal(got, want) {
 		t.Fatalf("loaded %v, want %v", got, want)
 	}
-	if _, err := m.At(cell(16, 0, 0)); err != nil {
+	if _, err := m.TerrainAt(cell(16, 0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if got := src.calls[ChunkKey{1, 0, 0}]; got != 2 {
@@ -198,7 +198,7 @@ func TestPreparedChunksLoadNothingOnRead(t *testing.T) {
 		}
 	}
 	for _, key := range keys {
-		if _, err := m.At(key.Origin()); err != nil {
+		if _, err := m.TerrainAt(key.Origin()); err != nil {
 			t.Fatal(err)
 		}
 		if got := src.calls[key]; got != 1 {

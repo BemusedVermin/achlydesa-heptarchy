@@ -104,7 +104,7 @@ func newRing(t *testing.T, at map[string]int) *ring {
 				if !ok {
 					continue
 				}
-				pos := &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q}}}
+				pos := new(api.Cell{Hex: api.Hex{Q: q}})
 				body, err := w.Spawn(api.ContentID("template.test."+name), pos)
 				if err != nil {
 					return err
@@ -363,7 +363,7 @@ func TestSteppingOutOfReachMakesTheStrikeMissButTheWaterIsSpent(t *testing.T) {
 	r.give("item.lake_water", 1, ecs.Entity{})
 	crawler := r.body("crawler")
 	r.do("strike", "type.soak", r.uid(crawler), r.uid(r.part(crawler, "torso")))
-	ecs.NewMap[comp.Pos](r.w.ECS).Get(crawler).At.Hex = api.Hex{Q: 5}
+	placeAt(t, r.w, crawler, api.Cell{Hex: api.Hex{Q: 5}, Depth: cellOf(r.w, crawler).Depth})
 	events := r.wait(3)
 	if !has(events, always[api.ActionMissed]) || has(events, always[api.PartDamaged]) {
 		t.Errorf("a Strike on a body that stepped away did not simply miss: %v", events)

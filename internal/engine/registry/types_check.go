@@ -111,10 +111,8 @@ func (r *Registry) checkCombat() []error {
 	if cfg.CalmTicks < 0 {
 		p.addf("combat.calm_ticks: must not be negative, got %d", cfg.CalmTicks)
 	}
-	if cfg.SightRadius < 0 || cfg.SightDepth < 0 {
-		p.addf("combat: sight_radius and sight_depth must not be negative, got %d and %d",
-			cfg.SightRadius, cfg.SightDepth)
-	}
+	ref(p, r.bundle.Sights, "combat.sight", "sight", cfg.Sight)
+	ref(p, r.bundle.Sights, "combat.selector_sight", "sight", cfg.SelectorSight)
 	if program, err := r.Compile(cfg.AIScore, ScoreEnv{}, expr.AsFloat64()); err != nil {
 		p.addf("combat.ai_score: %w", err)
 	} else {

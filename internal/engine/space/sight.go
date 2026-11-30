@@ -1,39 +1,72 @@
 package space
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 
 	hex "github.com/gravitton/hexagon"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// Visible returns every cell within radius hexes and depthRange depths of from that a straight line from from's
-// center reaches, sorted by Depth, R, Q. from itself is included.
+// SightProfile is how far a body sees. Content declares profiles, and a space's [Catalog] resolves
+// them by ID.
+type SightProfile = registry.SightProfile
+
+// ErrUnknownSight is returned by [Space.Visible] and [Space.Sees] for a sight profile the catalog
+// does not know.
+var ErrUnknownSight = errors.New("space: unknown sight profile")
+
+// Sight resolves a sight profile through the catalog.
+func (m *Space) Sight(id registry.SightID) (SightProfile, error) {
+	sight, ok := m.catalog.SightOf(id)
+	if !ok {
+		return SightProfile{}, fmt.Errorf("%q: %w", id, ErrUnknownSight)
+	}
+	return sight, nil
+}
+
+// Visible returns every cell within the sight profile's radius and depth of from that a straight
+// line from from's center reaches, sorted by Depth, R, Q. from itself is included.
 //
 // A cell is visible when the line crosses no opaque cell other than the target, so walls are visible and what is
 // behind them is not. Depth is interpolated linearly along the hex line; where it is fractional, the line is clear
 // if either the sequence of cells above or the sequence below is clear.
-func (m *Space) Visible(from kernel.Cell, radius, depthRange int) ([]kernel.Cell, error) {
-	key := sightKey{from: from, radius: radius, depthRange: depthRange}
-	if cells, ok := m.sights[key]; ok {
-		return slices.Clone(cells), nil
+//
+// Results are remembered until an edit in a chunk the profile's reach touches.
+func (m *Space) Visible(from kernel.Cell, id registry.SightID) ([]kernel.Cell, error) {
+	sight, err := m.Sight(id)
+	if err != nil {
+		return nil, err
 	}
-	cells, err := m.computeVisible(from, radius, depthRange)
+	key := sightKey{from: from, radius: sight.Radius, depthRange: sight.Depth}
+	if entry, ok := m.sights[key]; ok {
+		if m.current(entry.stamps) {
+			return slices.Clone(entry.cells), nil
+		}
+		delete(m.sights, key)
+	}
+	cells, err := m.computeVisible(from, sight.Radius, sight.Depth)
 	if err != nil {
 		return nil, err
 	}
 	if m.sights == nil || len(m.sights) >= maxSights {
-		m.sights = map[sightKey][]kernel.Cell{}
+		m.sights = map[sightKey]sightEntry{}
 	}
-	m.sights[key] = slices.Clone(cells)
+	m.sights[key] = sightEntry{cells: slices.Clone(cells), stamps: m.stamps(key)}
 	return cells, nil
 }
 
 // Sees reports whether to is in [Space.Visible] from from, without working out every visible cell: it is
 // cheaper when only a few cells are asked about, as when an agent looks at the bodies around it.
-func (m *Space) Sees(from, to kernel.Cell, radius, depthRange int) (bool, error) {
-	if Distance(from.Hex, to.Hex) > radius || max(from.Depth-to.Depth, to.Depth-from.Depth) > depthRange {
+func (m *Space) Sees(from, to kernel.Cell, id registry.SightID) (bool, error) {
+	sight, err := m.Sight(id)
+	if err != nil {
+		return false, err
+	}
+	if Distance(from.Hex, to.Hex) > sight.Radius || abs(from.Depth-to.Depth) > sight.Depth {
 		return false, nil
 	}
 	return m.clearLine(from, to)
@@ -45,8 +78,51 @@ type sightKey struct {
 	radius, depthRange int
 }
 
+// sightEntry is a remembered Visible result, stamped with the edit version of every chunk its reach
+// touches when it was worked out.
+type sightEntry struct {
+	cells  []kernel.Cell
+	stamps []chunkStamp
+}
+
+type chunkStamp struct {
+	key     ChunkKey
+	version uint64
+}
+
 // maxSights bounds the Visible results a space remembers; past it the memory starts over.
 const maxSights = 4096
+
+// stamps lists the chunks a sight line from key's cell may cross, with their edit versions now.
+func (m *Space) stamps(key sightKey) []chunkStamp {
+	low := KeyOf(kernel.Cell{
+		Hex:   kernel.Hex{Q: key.from.Hex.Q - key.radius, R: key.from.Hex.R - key.radius},
+		Depth: key.from.Depth - key.depthRange,
+	})
+	high := KeyOf(kernel.Cell{
+		Hex:   kernel.Hex{Q: key.from.Hex.Q + key.radius, R: key.from.Hex.R + key.radius},
+		Depth: key.from.Depth + key.depthRange,
+	})
+	var out []chunkStamp
+	for depth := low.Depth; depth <= high.Depth; depth++ {
+		for r := low.R; r <= high.R; r++ {
+			for q := low.Q; q <= high.Q; q++ {
+				chunk := ChunkKey{Q: q, R: r, Depth: depth}
+				out = append(out, chunkStamp{key: chunk, version: m.versions[chunk]})
+			}
+		}
+	}
+	return out
+}
+
+func (m *Space) current(stamps []chunkStamp) bool {
+	for _, stamp := range stamps {
+		if m.versions[stamp.key] != stamp.version {
+			return false
+		}
+	}
+	return true
+}
 
 func (m *Space) computeVisible(from kernel.Cell, radius, depthRange int) ([]kernel.Cell, error) {
 	candidates := m.CellsIn(from.Hex, radius, from.Depth-depthRange, from.Depth+depthRange)
@@ -113,7 +189,7 @@ func (m *Space) clearColumn(from, to kernel.Cell) (bool, error) {
 }
 
 func (m *Space) opaque(c kernel.Cell) (bool, error) {
-	t, err := m.At(c)
+	t, err := m.TerrainAt(c)
 	return t.Opaque, err
 }
 

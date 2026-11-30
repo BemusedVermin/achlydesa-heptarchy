@@ -14,7 +14,7 @@ import (
 )
 
 // Spawner adds the components for one template field. Spawners run in registration order
-// after the core components (Identity, Pos, Appearance).
+// after the core components (Identity, Appearance) and the position.
 type Spawner struct {
 	Name  string
 	Apply func(w *World, e ecs.Entity, t content.Template) error
@@ -23,7 +23,6 @@ type Spawner struct {
 // mappers caches the Ark component maps spawning uses.
 type mappers struct {
 	identity   *ecs.Map[comp.Identity]
-	pos        *ecs.Map[comp.Pos]
 	appearance *ecs.Map[comp.Appearance]
 	party      *ecs.Map[comp.Party]
 	memberOf   *ecs.Map[comp.MemberOf]
@@ -32,7 +31,6 @@ type mappers struct {
 func newMappers(world *ecs.World) *mappers {
 	return &mappers{
 		identity:   ecs.NewMap[comp.Identity](world),
-		pos:        ecs.NewMap[comp.Pos](world),
 		appearance: ecs.NewMap[comp.Appearance](world),
 		party:      ecs.NewMap[comp.Party](world),
 		memberOf:   ecs.NewMap[comp.MemberOf](world),
@@ -53,10 +51,10 @@ func (w *World) RegisterSpawner(s Spawner) error {
 	return nil
 }
 
-// Spawn builds an entity from a template: Identity with a new UID, Pos when at is not nil,
-// Appearance when the template has one, then whatever the spawners add.
+// Spawn builds an entity from a template: Identity with a new UID, a position in space when at is
+// not nil, Appearance when the template has one, then whatever the spawners add.
 // If a spawner fails, the entity is removed again and the error returned.
-func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) {
+func (w *World) Spawn(template api.ContentID, at *api.Cell) (ecs.Entity, error) {
 	if w.Content == nil {
 		return ecs.Entity{}, errors.New("gameworld: spawn: world has no content")
 	}
@@ -68,7 +66,10 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 	e := w.maps.identity.NewEntity(&comp.Identity{UID: uid, Template: template})
 	w.byUID[uid] = e
 	if at != nil {
-		w.maps.pos.Add(e, at)
+		if err := w.space.Place(uid, *at); err != nil {
+			w.Despawn(e)
+			return ecs.Entity{}, fmt.Errorf("gameworld: spawn %q: %w", template, err)
+		}
 	}
 	if def.Appearance != nil {
 		appearance := comp.Appearance(*def.Appearance)
@@ -110,7 +111,9 @@ func (w *World) Despawn(e ecs.Entity) {
 		w.Despawn(part)
 	}
 	if w.maps.identity.Has(e) {
-		delete(w.byUID, w.maps.identity.Get(e).UID)
+		uid := w.maps.identity.Get(e).UID
+		delete(w.byUID, uid)
+		w.space.Remove(uid)
 	}
 	w.ECS.RemoveEntity(e)
 }

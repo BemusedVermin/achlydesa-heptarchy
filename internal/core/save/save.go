@@ -15,7 +15,7 @@ import (
 const Format = "heptarchy-save"
 
 // CurrentVersion is the version Write produces. Raise it together with a migration from the old one.
-const CurrentVersion = 19
+const CurrentVersion = 20
 
 // Header says what the file is and what it was made from.
 type Header struct {
@@ -31,6 +31,12 @@ type Header struct {
 type Edit struct {
 	At      api.Cell      `json:"at"`
 	Terrain api.ContentID `json:"terrain"`
+}
+
+// Position is where one entity stands.
+type Position struct {
+	UID api.UID  `json:"uid"`
+	At  api.Cell `json:"at"`
 }
 
 // Exports is how many exports have begun and the day of the next one.
@@ -81,6 +87,8 @@ type Snapshot struct {
 	// Edits lists the world's edits, sorted by depth, R, Q. The world itself is rebuilt from content
 	// on load.
 	Edits []Edit `json:"edits"`
+	// Positions lists where every entity that stands somewhere stands, by UID.
+	Positions []Position `json:"positions"`
 	// History is every command applied so far, in the codec's envelope form.
 	History []json.RawMessage `json:"history"`
 	// Log is the message log the view shows.

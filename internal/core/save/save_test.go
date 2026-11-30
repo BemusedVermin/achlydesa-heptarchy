@@ -207,7 +207,7 @@ func TestAnEditSurvivesSaveAndLoad(t *testing.T) {
 	r := newRig(t, newBundle(t))
 	at := api.Cell{Hex: api.Hex{Q: 2, R: 2}, Depth: 1}
 	m := r.w.Space()
-	before, err := m.At(at)
+	before, err := m.TerrainAt(at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestAnEditSurvivesSaveAndLoad(t *testing.T) {
 		t.Fatal("the edit is not in the hash")
 	}
 	loaded, _ := reload(t, r.cfg, r.g)
-	got, err := loaded.w.Space().At(at)
+	got, err := loaded.w.Space().TerrainAt(at)
 	if err != nil || got != want {
 		t.Errorf("cell = %+v, %v; want %+v", got, err, want)
 	}

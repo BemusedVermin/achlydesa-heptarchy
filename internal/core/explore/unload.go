@@ -53,10 +53,11 @@ func unloadFar(w *gameworld.World) {
 // memberChunks lists the chunk of every party member that stands somewhere.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		out = append(out, space.KeyOf(pos.At))
+		if at, placed := w.Position(query.Entity()); placed {
+			out = append(out, space.KeyOf(at))
+		}
 	}
 	return out
 }

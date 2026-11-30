@@ -46,15 +46,13 @@ func buildParty(w *gameworld.World, v *api.View) error {
 	if !ok {
 		return nil
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	appearances := ecs.NewMap[comp.Appearance](w.ECS)
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	leader := state.Leader
 	current, _ := timeline.Current(w)
 	view := &api.PartyView{UID: w.UIDOf(party), Control: state.Control, Alert: state.Alert}
-	if positions.Has(focus) {
-		pos := positions.Get(focus)
-		view.Hex = pos.At.Hex
+	if at, placed := w.Position(focus); placed {
+		view.Hex = at.Hex
 	}
 	for _, member := range members {
 		item := api.MemberView{
@@ -104,11 +102,10 @@ func buildMap(w *gameworld.World, v *api.View) error {
 	if !ok {
 		return nil
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !positions.Has(focus) {
+	here, placed := w.Position(focus)
+	if !placed {
 		return nil
 	}
-	here := *positions.Get(focus)
 	m := w.Space()
 	if m == nil {
 		return nil
@@ -128,7 +125,7 @@ func buildMap(w *gameworld.World, v *api.View) error {
 		seenColumns.add(cell)
 		known[cell] = true
 	}
-	reached, err := m.Reachable(here.At, partyMove(w), w.Content.Party().PlanRange,
+	reached, err := m.Reachable(here, partyMove(w), w.Content.Party().PlanRange,
 		func(cell api.Cell) bool { return known[cell] })
 	if err != nil {
 		return fmt.Errorf("explore: plan view reach: %w", err)
@@ -153,14 +150,14 @@ func buildMap(w *gameworld.World, v *api.View) error {
 	cfg := w.Content.Party()
 	view := &api.MapView{}
 	for _, h := range hexes {
-		best, found, err := nearest(w, m, h, reachColumns[h], here.At.Depth)
+		best, found, err := nearest(w, m, h, reachColumns[h], here.Depth)
 		isVisible := found && visible[api.Cell{Hex: h, Depth: best.depth}]
 		if err == nil && !found {
-			best, found, err = nearest(w, m, h, visibleColumns[h], here.At.Depth)
+			best, found, err = nearest(w, m, h, visibleColumns[h], here.Depth)
 			isVisible = found
 		}
 		if err == nil && !found {
-			best, found, err = nearest(w, m, h, seenColumns[h], here.At.Depth)
+			best, found, err = nearest(w, m, h, seenColumns[h], here.Depth)
 		}
 		if err != nil {
 			return err
@@ -173,22 +170,22 @@ func buildMap(w *gameworld.World, v *api.View) error {
 			Glyph:   best.glyph,
 			Color:   best.color,
 			Visible: isVisible,
-			Below:   best.depth - here.At.Depth,
+			Below:   best.depth - here.Depth,
 			Wall:    best.wall,
 		}
 		if !best.wall {
 			markHeight(&cell, cfg)
 			canReach := reachable[api.Cell{Hex: h, Depth: best.depth}]
-			cell.Unreachable = isVisible && !canReach && space.Distance(h, here.At.Hex) <= cfg.PlanRange
+			cell.Unreachable = isVisible && !canReach && space.Distance(h, here.Hex) <= cfg.PlanRange
 		}
 		view.Cells = append(view.Cells, cell)
 	}
 	view.Entities = entitiesIn(w, here, visible)
-	if view.Moves, err = movesFrom(w, focus, here.At, m); err != nil {
+	if view.Moves, err = movesFrom(w, focus, here, m); err != nil {
 		return err
 	}
 	view.Elevation = w.Content.Render(api.Text{
-		ID: "text.explore.elevation", Args: map[string]string{"cells": strconv.Itoa(here.At.Depth)},
+		ID: "text.explore.elevation", Args: map[string]string{"cells": strconv.Itoa(here.Depth)},
 	})
 	v.Map = view
 	return nil
@@ -236,14 +233,14 @@ func nearest(w *gameworld.World, m *space.Space, h api.Hex, depths []int, focus 
 // with the floor glyph of the solid cell beneath it; a solid cell with a horizontally adjacent open
 // cell is drawn with its wall glyph.
 func classify(w *gameworld.World, m *space.Space, cell api.Cell) (drawn, bool, error) {
-	terrain, err := m.At(cell)
+	terrain, err := m.TerrainAt(cell)
 	if err != nil {
 		return drawn{}, false, err
 	}
 	if terrain.Solid {
 		for dir := range api.Dir(api.DirCount) {
 			link := m.Topology().Neighbor(cell, dir)
-			beside, err := m.At(link.Cell)
+			beside, err := m.TerrainAt(link.Cell)
 			if err != nil {
 				return drawn{}, false, err
 			}
@@ -259,7 +256,7 @@ func classify(w *gameworld.World, m *space.Space, cell api.Cell) (drawn, bool, e
 		return drawn{}, false, err
 	}
 	below := m.Topology().Below(cell)
-	floor, err := m.At(below.Cell)
+	floor, err := m.TerrainAt(below.Cell)
 	if err != nil {
 		return drawn{}, false, err
 	}
@@ -276,20 +273,20 @@ func glyphOr(glyph string) string {
 }
 
 // entitiesIn lists the entities standing in visible cells, by UID.
-func entitiesIn(w *gameworld.World, here comp.Pos, visible map[api.Cell]bool) []api.EntityView {
-	identities := ecs.NewMap[comp.Identity](w.ECS)
-	query := ecs.NewFilter2[comp.Pos, comp.Appearance](w.ECS).Query()
+func entitiesIn(w *gameworld.World, here api.Cell, visible map[api.Cell]bool) []api.EntityView {
+	appearances := ecs.NewMap[comp.Appearance](w.ECS)
+	m := w.Space()
 	var out []api.EntityView
-	for query.Next() {
-		pos, look := query.Get()
-		if !visible[pos.At] || !identities.Has(query.Entity()) {
+	for _, uid := range m.Placed() {
+		at, _ := m.Position(uid)
+		e, ok := w.ByUID(uid)
+		if !visible[at] || !ok || !appearances.Has(e) {
 			continue
 		}
+		look := appearances.Get(e)
 		out = append(out, api.EntityView{
-			UID: identities.Get(query.Entity()).UID, Hex: pos.At.Hex, Glyph: look.Glyph, Color: look.Color,
-			Below: pos.At.Depth - here.At.Depth,
+			UID: uid, Hex: at.Hex, Glyph: look.Glyph, Color: look.Color, Below: at.Depth - here.Depth,
 		})
 	}
-	slices.SortFunc(out, func(a, b api.EntityView) int { return cmp.Compare(a.UID, b.UID) })
 	return out
 }

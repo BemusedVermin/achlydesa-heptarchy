@@ -148,7 +148,7 @@ func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bound
 		return errors.New("no ground to cut a tunnel from")
 	}
 	topo := space.Prisms{}
-	open, err := w.Space().At(reached[0])
+	open, err := w.Space().TerrainAt(reached[0])
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bound
 			if _, seen := parent[next]; seen {
 				continue
 			}
-			floor, err := w.Space().At(topo.Below(next).Cell)
+			floor, err := w.Space().TerrainAt(topo.Below(next).Cell)
 			if err != nil {
 				return err
 			}
@@ -204,10 +204,11 @@ func memberCells(w *gameworld.World) []api.Cell {
 		at  api.Cell
 	}
 	var found []member
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		found = append(found, member{uid: w.UIDOf(query.Entity()), at: pos.At})
+		if at, placed := w.Position(query.Entity()); placed {
+			found = append(found, member{uid: w.UIDOf(query.Entity()), at: at})
+		}
 	}
 	slices.SortFunc(found, func(a, b member) int { return cmp.Compare(a.uid, b.uid) })
 	cells := make([]api.Cell, len(found))
@@ -243,7 +244,7 @@ func pocketKeys(members []api.Cell, radius int) []space.ChunkKey {
 
 // snapshot copies a chunk as the map shows it now, edits included.
 func snapshot(m *space.Space, key space.ChunkKey) (*space.Chunk, error) {
-	first, err := m.At(key.Cell(0))
+	first, err := m.TerrainAt(key.Cell(0))
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +252,7 @@ func snapshot(m *space.Space, key space.ChunkKey) (*space.Chunk, error) {
 	origin := key.Origin()
 	for slot := range space.ChunkCells {
 		cell := key.Cell(slot)
-		t, err := m.At(cell)
+		t, err := m.TerrainAt(cell)
 		if err != nil {
 			return nil, err
 		}
@@ -324,26 +325,20 @@ func forgetSeen(w *gameworld.World, kept []space.ChunkKey) {
 // relocate moves every body standing in new ground to the nearest free standable cell outside the pocket,
 // bodies in UID order.
 func relocate(w *gameworld.World, fixed *pocketFixed) error {
-	type body struct {
-		entity ecs.Entity
-		uid    api.UID
-	}
-	var bodies []body
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		if pos := query.Get(); !fixed.Covers(pos.At) {
-			bodies = append(bodies, body{entity: query.Entity(), uid: w.UIDOf(query.Entity())})
+	m := w.Space()
+	for _, uid := range slices.Clone(m.Placed()) {
+		at, _ := m.Position(uid)
+		e, ok := w.ByUID(uid)
+		if !ok || fixed.Covers(at) {
+			continue
 		}
-	}
-	slices.SortFunc(bodies, func(a, b body) int { return cmp.Compare(a.uid, b.uid) })
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	for _, b := range bodies {
-		pos := positions.Get(b.entity)
-		to, err := nearestOpen(w, pos.At, b.entity, fixed)
+		to, err := nearestOpen(w, at, e, fixed)
 		if err != nil {
 			return err
 		}
-		pos.At = to
+		if err := m.Place(uid, to); err != nil {
+			return err
+		}
 	}
 	return nil
 }
