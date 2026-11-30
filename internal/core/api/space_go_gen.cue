@@ -4,39 +4,19 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 // Dir is one of the six horizontal directions, pointy-top, counter-clockwise from east.
-#Dir: #enumDir
+#Dir: kernel.#Dir
 
-#enumDir:
-	#DirE |
-	#DirNE |
-	#DirNW |
-	#DirW |
-	#DirSW |
-	#DirSE
-
-#values_Dir: {
-	#DirE
-	#DirNE
-	#DirNW
-	#DirW
-	#DirSW
-	#DirSE
-}
-
-#DirE:  #Dir & 0
-#DirNE: #Dir & 1
-#DirNW: #Dir & 2
-#DirW:  #Dir & 3
-#DirSW: #Dir & 4
-#DirSE: #Dir & 5
+#DirE:  kernel.#Dir & 0
+#DirNE: kernel.#Dir & 1
+#DirNW: kernel.#Dir & 2
+#DirW:  kernel.#Dir & 3
+#DirSW: kernel.#Dir & 4
+#DirSE: kernel.#Dir & 5
 
 #DirCount: 6
 
 // Cell is one hex-prism cell of the world.
-#Cell: {
-	hex: #Hex @go(Hex)
-
-	// 0 is the salk's surface; larger is deeper; one cell per step
-	depth: int @go(Depth)
-}
+#Cell: kernel.#Cell

@@ -15,8 +15,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -24,7 +24,7 @@ import (
 type field struct {
 	t      *testing.T
 	g      *game.Game
-	w      *sim.World
+	w      *gameworld.World
 	events []api.Event
 }
 
@@ -40,10 +40,10 @@ func newField(t *testing.T, place api.ContentID, mutate func(*content.Bundle)) *
 	f := &field{t: t}
 	f.g, f.w, _ = gametest.Start(
 		t,
-		game.Config{Seed: 1, Content: reg, Install: func(w *sim.World, _ *clock.Clock) error {
-			w.Bus.SubscribeAll("test.events", func(_ *sim.World, e api.Event) { f.events = append(f.events, e) })
+		game.Config{Seed: 1, Content: reg, Install: func(w *gameworld.World, _ *clock.Clock) error {
+			w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { f.events = append(f.events, e) })
 			return timeline.RegisterResolver(w, "test.swing", timeline.Resolver{
-				Resolve: func(*sim.World, ecs.Entity) error { return nil },
+				Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
 			})
 		}},
 	)
@@ -375,7 +375,7 @@ func TestTheLeadPassesOnWhenTheLeaderGoesDown(t *testing.T) {
 }
 
 // pendingOf lists the pending actions of the body.
-func pendingOf(w *sim.World, uid api.UID) []ecs.Entity {
+func pendingOf(w *gameworld.World, uid api.UID) []ecs.Entity {
 	var out []ecs.Entity
 	query := ecs.NewFilter1[comp.Pending](w.ECS).Query()
 	for query.Next() {

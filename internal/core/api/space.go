@@ -1,27 +1,22 @@
 package api
 
+import "github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+
 // Dir is one of the six horizontal directions, pointy-top, counter-clockwise from east.
-type Dir uint8
+type Dir = kernel.Dir
 
 // The six horizontal directions.
 const (
-	DirE Dir = iota
-	DirNE
-	DirNW
-	DirW
-	DirSW
-	DirSE
+	DirE  = kernel.DirE
+	DirNE = kernel.DirNE
+	DirNW = kernel.DirNW
+	DirW  = kernel.DirW
+	DirSW = kernel.DirSW
+	DirSE = kernel.DirSE
 )
 
 // DirCount is the number of horizontal directions.
-const DirCount = 6
-
-// Valid reports whether d is one of the six directions.
-func (d Dir) Valid() bool { return d < DirCount }
+const DirCount = kernel.DirCount
 
 // Cell is one hex-prism cell of the world.
-type Cell struct {
-	Hex Hex `json:"hex"`
-	// 0 is the salk's surface; larger is deeper; one cell per step
-	Depth int `json:"depth"`
-}
+type Cell = kernel.Cell

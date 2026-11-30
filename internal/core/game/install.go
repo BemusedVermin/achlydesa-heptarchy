@@ -8,14 +8,14 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // installAll calls each package's Install in a fixed order. This is the only place packages are
 // named: adding a feature package adds one line here.
-func installAll(w *sim.World, clk *clock.Clock) error {
+func installAll(w *gameworld.World, clk *clock.Clock) error {
 	steps := []func() error{
 		func() error { return clock.Install(w, clk) },
 		func() error { return timeline.Install(w, clk) },

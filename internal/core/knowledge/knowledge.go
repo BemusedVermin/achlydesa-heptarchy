@@ -11,7 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // compareKey orders facts by (Subject, Cell, Claim, Source), a fact with no cell first.
@@ -48,7 +48,7 @@ func boolInt(b bool) int {
 // value and confidence, so a sighting that only restamps a belief costs no event. A kept fact
 // publishes [api.FactNoticed] when the knower is the controlled party or one of its members, even
 // when it was already known, so that the player hears a repeated finding.
-func Learn(w *sim.World, knower ecs.Entity, f api.Fact) {
+func Learn(w *gameworld.World, knower ecs.Entity, f api.Fact) {
 	f.Tick = w.Now
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !known.Has(knower) {
@@ -88,7 +88,7 @@ func Learn(w *sim.World, knower ecs.Entity, f api.Fact) {
 }
 
 // Forget drops the knower's fact with the key (subject, claim, origin), and reports whether it held one.
-func Forget(w *sim.World, knower ecs.Entity, subject api.UID, claim, origin api.ContentID) bool {
+func Forget(w *gameworld.World, knower ecs.Entity, subject api.UID, claim, origin api.ContentID) bool {
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !w.ECS.Alive(knower) || !known.Has(knower) {
 		return false
@@ -124,7 +124,7 @@ func ParseCell(value string) (api.Cell, error) {
 }
 
 // About returns what the knower holds about the subject, sorted by (Claim, Source). It is a copy.
-func About(w *sim.World, knower ecs.Entity, subject api.UID) []api.Fact {
+func About(w *gameworld.World, knower ecs.Entity, subject api.UID) []api.Fact {
 	var out []api.Fact
 	for _, f := range facts(w, knower) {
 		if f.Subject == subject {
@@ -136,7 +136,7 @@ func About(w *sim.World, knower ecs.Entity, subject api.UID) []api.Fact {
 
 // Best returns the knower's fact about the subject's claim with the highest confidence, then the
 // newest tick, then the smallest Source ID.
-func Best(w *sim.World, knower ecs.Entity, subject api.UID, claim api.ContentID) (api.Fact, bool) {
+func Best(w *gameworld.World, knower ecs.Entity, subject api.UID, claim api.ContentID) (api.Fact, bool) {
 	var best api.Fact
 	found := false
 	for _, f := range facts(w, knower) {
@@ -159,7 +159,7 @@ func better(a, b api.Fact) bool {
 	) < 0
 }
 
-func facts(w *sim.World, knower ecs.Entity) []api.Fact {
+func facts(w *gameworld.World, knower ecs.Entity) []api.Fact {
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !w.ECS.Alive(knower) || !known.Has(knower) {
 		return nil

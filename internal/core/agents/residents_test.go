@@ -15,10 +15,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 var (
@@ -29,7 +29,7 @@ var (
 type townFixture struct {
 	tb        testing.TB
 	g         *game.Game
-	w         *sim.World
+	w         *gameworld.World
 	cistern   api.UID
 	lake      api.UID
 	residents []api.UID
@@ -57,7 +57,7 @@ func townEdits(b *content.Bundle, rise string) {
 	})
 }
 
-func learnLandmark(w *sim.World, body ecs.Entity, subject api.UID, at api.Cell, gives string) {
+func learnLandmark(w *gameworld.World, body ecs.Entity, subject api.UID, at api.Cell, gives string) {
 	cfg := w.Content.Agents()
 	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: gives, cfg.AtClaim: knowledge.CellValue(at)} {
 		knowledge.Learn(w, body, api.Fact{
@@ -72,11 +72,11 @@ func newTownFixture(tb testing.TB, thirstRise string) *townFixture {
 	tb.Helper()
 	fx := &townFixture{tb: tb}
 	fx.g, fx.w, _ = gametest.New(tb, 1, townContent(thirstRise), func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			setGround(w, floorGround())
 			return nil
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
 			cistern, err := w.Spawn("template.container.cistern", &comp.Pos{At: townCistern})
 			if err != nil {

@@ -10,11 +10,11 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
-func installTell(w *sim.World) error {
+func installTell(w *gameworld.World) error {
 	return effects.Register(w, effects.Primitive{Name: "tell", Apply: applyTell})
 }
 
@@ -32,7 +32,7 @@ func applyTell(ctx *effects.Context, _ effects.Params) error {
 }
 
 // isListener says whether the body is a living agent with a mind.
-func isListener(w *sim.World, body ecs.Entity) bool {
+func isListener(w *gameworld.World, body ecs.Entity) bool {
 	return w.Alive(body) && !ecs.NewMap[comp.Dead](w.ECS).Has(body) && ecs.NewMap[comp.Mind](w.ECS).Has(body)
 }
 
@@ -40,7 +40,7 @@ func isListener(w *sim.World, body ecs.Entity) bool {
 // among those the hearer does not already hold with at least the confidence the told copy would
 // have. It comes back as the hearer would learn it, with the told origin and the content's share of
 // the confidence, and is otherwise unchanged. It is false when the speaker has nothing to tell.
-func toTell(w *sim.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
+func toTell(w *gameworld.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 	cfg := w.Content.Agents()
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !known.Has(speaker) {
@@ -75,7 +75,7 @@ func toTell(w *sim.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 // sharedLanguage is the share of confidence a told fact keeps for the best language both bodies
 // know: the content's share for the lower of their two levels. It is 1 when the content has no languages,
 // and false when the two share none.
-func sharedLanguage(w *sim.World, speaker, hearer ecs.Entity) (float64, bool) {
+func sharedLanguage(w *gameworld.World, speaker, hearer ecs.Entity) (float64, bool) {
 	shares := w.Content.Agents().LanguageShares
 	if len(shares) == 0 {
 		return 1, true
@@ -100,7 +100,7 @@ func sharedLanguage(w *sim.World, speaker, hearer ecs.Entity) (float64, bool) {
 
 // chatPartner is the lowest-UID living agent the body can chat to now: within the chat action's
 // reach, and with something to hear.
-func chatPartner(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
+func chatPartner(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 	cfg := w.Content.Agents()
 	if cfg.ChatAction == "" {
 		return ecs.Entity{}, false
@@ -125,7 +125,7 @@ func chatPartner(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
 }
 
 // startChat starts the chat action at a partner in reach, and reports false when there is none.
-func startChat(w *sim.World, body ecs.Entity) (bool, error) {
+func startChat(w *gameworld.World, body ecs.Entity) (bool, error) {
 	partner, ok := chatPartner(w, body)
 	if !ok {
 		return false, nil

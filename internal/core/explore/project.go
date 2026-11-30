@@ -12,14 +12,14 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // focusOf returns the party the player commands, its members, and the member the view is centered
 // on: the current actor if it is a member, otherwise the leader.
-func focusOf(w *sim.World) (party ecs.Entity, members []ecs.Entity, focus ecs.Entity, ok bool) {
+func focusOf(w *gameworld.World) (party ecs.Entity, members []ecs.Entity, focus ecs.Entity, ok bool) {
 	party, ok = anatomy.ControlledParty(w)
 	if !ok {
 		return ecs.Entity{}, nil, ecs.Entity{}, false
@@ -41,7 +41,7 @@ func focusOf(w *sim.World) (party ecs.Entity, members []ecs.Entity, focus ecs.En
 	return party, members, focus, true
 }
 
-func buildParty(w *sim.World, v *api.View) error {
+func buildParty(w *gameworld.World, v *api.View) error {
 	party, members, focus, ok := focusOf(w)
 	if !ok {
 		return nil
@@ -99,7 +99,7 @@ type drawn struct {
 // member in depth. Floor the party can walk to from the focus, by the party's step rules and within
 // the plan range, over cells it has seen, wins its hex outright; elsewhere the nearest candidate in
 // depth wins. The view holds only how far above or below the party each cell lies.
-func buildMap(w *sim.World, v *api.View) error {
+func buildMap(w *gameworld.World, v *api.View) error {
 	party, _, focus, ok := focusOf(w)
 	if !ok {
 		return nil
@@ -211,7 +211,7 @@ func markHeight(cell *api.CellView, cfg content.PartyConfig) {
 
 // nearest picks, among the candidate cells at these depths of one hex, the one nearest the focus
 // depth, the shallower on a tie.
-func nearest(w *sim.World, m *hexmap.Map, h api.Hex, depths []int, focus int) (drawn, bool, error) {
+func nearest(w *gameworld.World, m *hexmap.Map, h api.Hex, depths []int, focus int) (drawn, bool, error) {
 	var best drawn
 	found := false
 	for _, depth := range depths {
@@ -233,7 +233,7 @@ func nearest(w *sim.World, m *hexmap.Map, h api.Hex, depths []int, focus int) (d
 // classify says whether a cell can be drawn in the plan view and how. A standable cell is drawn
 // with the floor glyph of the solid cell beneath it; a solid cell with a horizontally adjacent open
 // cell is drawn with its wall glyph.
-func classify(w *sim.World, m *hexmap.Map, cell api.Cell) (drawn, bool, error) {
+func classify(w *gameworld.World, m *hexmap.Map, cell api.Cell) (drawn, bool, error) {
 	terrain, err := m.At(cell)
 	if err != nil {
 		return drawn{}, false, err
@@ -274,7 +274,7 @@ func glyphOr(glyph string) string {
 }
 
 // entitiesIn lists the entities standing in visible cells, by UID.
-func entitiesIn(w *sim.World, here comp.Pos, visible map[api.Cell]bool) []api.EntityView {
+func entitiesIn(w *gameworld.World, here comp.Pos, visible map[api.Cell]bool) []api.EntityView {
 	identities := ecs.NewMap[comp.Identity](w.ECS)
 	query := ecs.NewFilter2[comp.Pos, comp.Appearance](w.ECS).Query()
 	var out []api.EntityView

@@ -10,7 +10,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // JoinStage is the name the join stage registers under.
@@ -122,7 +122,7 @@ func (j joiner) tunnel(opening Opening) []api.Cell {
 // walk takes the biased random walk from the opening's exit, returning the cells stood on and the cells the
 // steps need open. It marks in spared the ground under each climb's landing.
 func (j joiner) walk(opening Opening, target api.Cell, spared map[api.Cell]bool) (stands, path []api.Cell) {
-	gen := rng.New(j.ctx.Seed).Derived(JoinStage, j.ctx.ExportCount^cellHash(opening.Cell))
+	gen := kernel.NewStreams(j.ctx.Seed).Derived(JoinStage, j.ctx.ExportCount^cellHash(opening.Cell))
 	visited := map[api.Cell]bool{opening.Exit: true}
 	opened := map[api.Cell]bool{opening.Exit: true}
 	stand := opening.Exit

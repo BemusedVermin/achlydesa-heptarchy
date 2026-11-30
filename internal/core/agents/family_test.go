@@ -15,9 +15,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -32,8 +32,8 @@ func familyGame(
 	t *testing.T,
 	mutate func(*content.Bundle),
 	minded []api.ContentID,
-	spawn func(w *sim.World, here, there api.Cell) error,
-) (*game.Game, *sim.World) {
+	spawn func(w *gameworld.World, here, there api.Cell) error,
+) (*game.Game, *gameworld.World) {
 	t.Helper()
 	var base api.Cell
 	g, w, _ := gametest.New(t, 1, func(b *content.Bundle) {
@@ -47,7 +47,7 @@ func familyGame(
 			mutate(b)
 		}
 	}, func(cfg *game.Config) {
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			here, there := openPair(t, w)
 			base = here
 			return spawn(w, here, there)
@@ -82,7 +82,7 @@ func waitFor(t *testing.T, g *game.Game, limit int, what string, done func(seen 
 
 func TestMovingClayWalksToACorpseItSawAndConsumesIt(t *testing.T) {
 	var clay, beast api.UID
-	g, w := familyGame(t, nil, []api.ContentID{clayTemplate}, func(w *sim.World, here, there api.Cell) error {
+	g, w := familyGame(t, nil, []api.ContentID{clayTemplate}, func(w *gameworld.World, here, there api.Cell) error {
 		body, err := w.Spawn(clayTemplate, &comp.Pos{At: here})
 		if err != nil {
 			return err
@@ -112,7 +112,7 @@ func TestMovingClayWalksToACorpseItSawAndConsumesIt(t *testing.T) {
 }
 
 // farCell finds a standable cell at the same depth, 3 to 5 hexes from the cell, with a route to it.
-func farCell(tb testing.TB, w *sim.World, from api.Cell) api.Cell {
+func farCell(tb testing.TB, w *gameworld.World, from api.Cell) api.Cell {
 	tb.Helper()
 	rules := actions.StepRules(w)
 	for _, cell := range w.Map.CellsIn(from.Hex, 5, from.Depth, from.Depth) {
@@ -140,7 +140,7 @@ func TestARemnantMovesToGroundItBelievesUndecayed(t *testing.T) {
 		decay.Level = "1"
 		geography.Decay = &decay
 		b.Geographies["geography.deep"] = geography
-	}, []api.ContentID{remnantTemplate}, func(w *sim.World, here, _ api.Cell) error {
+	}, []api.ContentID{remnantTemplate}, func(w *gameworld.World, here, _ api.Cell) error {
 		promised = farCell(t, w, here)
 		body, err := w.Spawn(remnantTemplate, &comp.Pos{At: here})
 		remnant = w.UIDOf(body)
@@ -159,7 +159,7 @@ func TestARemnantMovesToGroundItBelievesUndecayed(t *testing.T) {
 
 func TestHostileFamiliesFightWhenTheyMeet(t *testing.T) {
 	var clay, beast api.UID
-	g, _ := familyGame(t, nil, nil, func(w *sim.World, here, there api.Cell) error {
+	g, _ := familyGame(t, nil, nil, func(w *gameworld.World, here, there api.Cell) error {
 		body, err := w.Spawn(clayTemplate, &comp.Pos{At: here})
 		if err != nil {
 			return err

@@ -11,10 +11,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -32,7 +32,7 @@ const (
 // Chooser picks one of the intents a body could start. Choosers are registered by name.
 type Chooser interface {
 	// Choose returns the intent to start, or false when it wants none.
-	Choose(w *sim.World, actor ecs.Entity, intents []actions.Intent) (actions.Intent, bool)
+	Choose(w *gameworld.World, actor ecs.Entity, intents []actions.Intent) (actions.Intent, bool)
 }
 
 // ScoreChooser scores each intent with content's ai_score and takes the best, breaking ties with
@@ -40,7 +40,7 @@ type Chooser interface {
 type ScoreChooser struct{}
 
 // Choose implements [Chooser].
-func (ScoreChooser) Choose(w *sim.World, actor ecs.Entity, intents []actions.Intent) (actions.Intent, bool) {
+func (ScoreChooser) Choose(w *gameworld.World, actor ecs.Entity, intents []actions.Intent) (actions.Intent, bool) {
 	var best []actions.Intent
 	var top float64
 	for _, in := range intents {
@@ -65,7 +65,7 @@ func (ScoreChooser) Choose(w *sim.World, actor ecs.Entity, intents []actions.Int
 	return best[w.RNG.Get(rngStream).IntN(len(best))], true
 }
 
-func scoreOf(w *sim.World, actor ecs.Entity, in actions.Intent) (float64, error) {
+func scoreOf(w *gameworld.World, actor ecs.Entity, in actions.Intent) (float64, error) {
 	source := effects.BodyEnvOf(w, actor, timeline.FirstPart(in.Channels))
 	env := content.ScoreEnv{
 		Source: source, Target: effects.BodyEnvOf(w, in.Target, in.TargetPart),
@@ -87,7 +87,7 @@ func scoreOf(w *sim.World, actor ecs.Entity, in actions.Intent) (float64, error)
 }
 
 // RegisterChooser makes a chooser available by name. Names are unique.
-func RegisterChooser(w *sim.World, name string, c Chooser) error {
+func RegisterChooser(w *gameworld.World, name string, c Chooser) error {
 	st := stateOf(w)
 	if _, dup := st.choosers[name]; dup {
 		return fmt.Errorf("combat: chooser %q already registered", name)
@@ -102,7 +102,7 @@ type hunter struct{}
 // Decide picks the nearest visible hostile, attacks it when something reaches, otherwise steps
 // toward it, otherwise waits for the next entry on the timeline. With no prey in sight it gives a
 // body it was delegated back to the body's own controller.
-func (hunter) Decide(w *sim.World, body ecs.Entity) error {
+func (hunter) Decide(w *gameworld.World, body ecs.Entity) error {
 	prey, found, err := nearestHostile(w, body)
 	if err != nil {
 		return err
@@ -136,7 +136,7 @@ func (hunter) Decide(w *sim.World, body ecs.Entity) error {
 }
 
 // pick chooses among the attacks: by the chooser when the body aims, at random when it cannot.
-func pick(w *sim.World, body ecs.Entity, attacks []actions.Intent, aims bool) (actions.Intent, bool) {
+func pick(w *gameworld.World, body ecs.Entity, attacks []actions.Intent, aims bool) (actions.Intent, bool) {
 	if !aims {
 		return attacks[w.RNG.Get(rngStream).IntN(len(attacks))], true
 	}
@@ -147,18 +147,18 @@ func pick(w *sim.World, body ecs.Entity, attacks []actions.Intent, aims bool) (a
 	return chooser.Choose(w, body, attacks)
 }
 
-func isAttack(w *sim.World, in actions.Intent) bool {
+func isAttack(w *gameworld.World, in actions.Intent) bool {
 	def, ok := w.Content.Action(in.Action)
 	return ok && slices.Contains(def.Tags, w.Content.Combat().AttackTag)
 }
 
-func scoredChooser(w *sim.World) (Chooser, bool) {
+func scoredChooser(w *gameworld.World) (Chooser, bool) {
 	chooser, ok := stateOf(w).choosers[scoreChooser]
 	return chooser, ok
 }
 
 // nearestHostile finds the visible hostile closest by hex distance plus depth difference, then UID.
-func nearestHostile(w *sim.World, body ecs.Entity) (ecs.Entity, bool, error) {
+func nearestHostile(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if !positions.Has(body) {
 		return ecs.Entity{}, false, nil
@@ -185,7 +185,7 @@ func nearestHostile(w *sim.World, body ecs.Entity) (ecs.Entity, bool, error) {
 }
 
 // stepToward takes the step along the path to the prey, when the step action is startable.
-func stepToward(w *sim.World, body, prey ecs.Entity, startable []actions.Intent) error {
+func stepToward(w *gameworld.World, body, prey ecs.Entity, startable []actions.Intent) error {
 	stepID := w.Content.Combat().StepAction
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	from, to := *positions.Get(body), *positions.Get(prey)

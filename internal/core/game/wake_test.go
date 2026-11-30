@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // downCommand stands in for a landing that downs the whole party, parts broken and moved away.
@@ -26,8 +26,8 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 	g, world, _ := gametest.Start(t, game.Config{
 		Seed:    1,
 		Content: reg,
-		Install: func(w *sim.World, _ *clock.Clock) error {
-			return sim.Handle(w, func(w *sim.World, _ downCommand) (int64, error) {
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
+			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				for _, member := range anatomy.Members(w, controlledParty(w)) {
 					for _, part := range anatomy.Parts(w, member) {
 						ecs.NewMap[comp.Part](w.ECS).Get(part).Integrity = 0
@@ -109,8 +109,8 @@ func TestAGameSavedWhileWipedLoadsOntoTheWipeScreenAndWakesTheSame(t *testing.T)
 	g, _, cfg := gametest.Start(t, game.Config{
 		Seed:    1,
 		Content: contenttest.Sample(t),
-		Install: func(w *sim.World, _ *clock.Clock) error {
-			return sim.Handle(w, func(w *sim.World, _ downCommand) (int64, error) {
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
+			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				for _, member := range anatomy.Members(w, controlledParty(w)) {
 					ecs.NewMap[comp.Actor](w.ECS).Remove(member)
 					ecs.NewMap[comp.Downed](w.ECS).Add(member, &comp.Downed{})
@@ -141,7 +141,7 @@ func TestAGameSavedWhileWipedLoadsOntoTheWipeScreenAndWakesTheSame(t *testing.T)
 	}
 }
 
-func controlledParty(w *sim.World) ecs.Entity {
+func controlledParty(w *gameworld.World) ecs.Entity {
 	query := ecs.NewFilter1[comp.Controlled](w.ECS).Query()
 	defer query.Close()
 	if query.Next() {

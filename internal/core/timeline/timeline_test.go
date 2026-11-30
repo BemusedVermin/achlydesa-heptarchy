@@ -14,7 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -37,20 +37,20 @@ type decision struct {
 // every decision it takes, occupies the body for one step and stops the run once the clock passes
 // stopAfter.
 type fixture struct {
-	w         *sim.World
+	w         *gameworld.World
 	clk       *clock.Clock
 	taken     []decision
 	stopAfter int64
 	speeds    map[api.UID]int
 	phases    []int64
 	perEntry  int
-	after     func(w *sim.World, body ecs.Entity)
+	after     func(w *gameworld.World, body ecs.Entity)
 }
 
 func newFixture(t tester, seed uint64) *fixture {
 	t.Helper()
 	reg := contenttest.Sample(t)
-	fx := &fixture{w: sim.NewWorld(seed), speeds: map[api.UID]int{}, stopAfter: 1 << 60}
+	fx := &fixture{w: gameworld.NewWorld(seed), speeds: map[api.UID]int{}, stopAfter: 1 << 60}
 	fx.w.Content = reg
 	fx.clk = clock.New(reg.Calendar())
 	if err := clock.Install(fx.w, fx.clk); err != nil {
@@ -59,27 +59,31 @@ func newFixture(t tester, seed uint64) *fixture {
 	if err := timeline.Install(fx.w, fx.clk); err != nil {
 		t.Fatal(err)
 	}
-	timeline.SetSpeed(fx.w, func(w *sim.World, e ecs.Entity) (int, error) {
+	timeline.SetSpeed(fx.w, func(w *gameworld.World, e ecs.Entity) (int, error) {
 		if speed, ok := fx.speeds[w.UIDOf(e)]; ok {
 			return speed, nil
 		}
 		return reg.Timeline().DefaultSpeed, nil
 	})
-	timeline.SetVisible(fx.w, func(*sim.World, ecs.Entity) bool { return true })
+	timeline.SetVisible(fx.w, func(*gameworld.World, ecs.Entity) bool { return true })
 	if err := timeline.RegisterController(fx.w, "record", recorder{fx}); err != nil {
 		t.Fatal(err)
 	}
-	err := fx.w.Systems.Register(sim.System{Name: "test.phase", Cadence: sim.PerPhase, Run: func(w *sim.World) error {
-		fx.phases = append(fx.phases, w.Now)
-		return nil
-	}})
+	err := fx.w.Systems.Register(
+		gameworld.System{Name: "test.phase", Cadence: gameworld.PerPhase, Run: func(w *gameworld.World) error {
+			fx.phases = append(fx.phases, w.Now)
+			return nil
+		}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = fx.w.Systems.Register(sim.System{Name: "test.turn", Cadence: sim.PerEntry, Run: func(*sim.World) error {
-		fx.perEntry++
-		return nil
-	}})
+	err = fx.w.Systems.Register(
+		gameworld.System{Name: "test.turn", Cadence: gameworld.PerEntry, Run: func(*gameworld.World) error {
+			fx.perEntry++
+			return nil
+		}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,11 +96,11 @@ func newFixture(t tester, seed uint64) *fixture {
 // idleController decides nothing, so the loop makes its body wait.
 type idleController struct{}
 
-func (idleController) Decide(*sim.World, ecs.Entity) error { return nil }
+func (idleController) Decide(*gameworld.World, ecs.Entity) error { return nil }
 
 type recorder struct{ fx *fixture }
 
-func (r recorder) Decide(w *sim.World, body ecs.Entity) error {
+func (r recorder) Decide(w *gameworld.World, body ecs.Entity) error {
 	if w.Now > r.fx.stopAfter {
 		return errStop
 	}
@@ -207,7 +211,7 @@ func TestOccupyAndExtendMoveTheNextDecision(t *testing.T) {
 func twoChannels(t tester, fx *fixture, body ecs.Entity) timeline.Channel {
 	t.Helper()
 	part := ecs.NewMap[comp.Appearance](fx.w.ECS).NewEntity(&comp.Appearance{})
-	timeline.SetChannels(fx.w, func(_ *sim.World, b ecs.Entity) []timeline.Channel {
+	timeline.SetChannels(fx.w, func(_ *gameworld.World, b ecs.Entity) []timeline.Channel {
 		return []timeline.Channel{
 			{Entity: part, Body: b, Tags: []string{"arm"}},
 			{Entity: b, Tags: []string{"body"}},
@@ -250,7 +254,7 @@ func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 	arm := twoChannels(t, fx, ai)
 	timeline.SetUsable(
 		fx.w,
-		func(_ *sim.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity == arm.Entity },
+		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity == arm.Entity },
 	)
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(ai), 4); err != nil {
 		t.Fatal(err)
@@ -272,7 +276,7 @@ func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 	if got := readyAt(); got != 9 {
 		t.Fatalf("ready at %d, want 9", got)
 	}
-	timeline.SetUsable(fx.w, func(*sim.World, ecs.Entity, timeline.Channel) bool { return true })
+	timeline.SetUsable(fx.w, func(*gameworld.World, ecs.Entity, timeline.Channel) bool { return true })
 	if got := readyAt(); got != 9 {
 		t.Fatalf("ready at %d before Reschedule, want the old 9", got)
 	}
@@ -289,7 +293,7 @@ func TestUnusableChannelsDoNotMakeABodyDecide(t *testing.T) {
 	arm := twoChannels(t, fx, player)
 	timeline.SetUsable(
 		fx.w,
-		func(_ *sim.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity != arm.Entity },
+		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity != arm.Entity },
 	)
 	if _, err := timeline.Run(fx.w, fx.clk); err != nil {
 		t.Fatal(err)
@@ -300,7 +304,7 @@ func TestUnusableChannelsDoNotMakeABodyDecide(t *testing.T) {
 	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 6 {
 		t.Errorf("now = %d, err = %v; want tick 6", fx.w.Now, err)
 	}
-	timeline.SetUsable(fx.w, func(*sim.World, ecs.Entity, timeline.Channel) bool { return false })
+	timeline.SetUsable(fx.w, func(*gameworld.World, ecs.Entity, timeline.Channel) bool { return false })
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 9); err != nil {
 		t.Fatal(err)
 	}
@@ -469,7 +473,7 @@ func TestViewListsVisibleBodiesInWindow(t *testing.T) {
 		uids[i] = fx.w.UIDOf(body)
 	}
 	hidden := uids[1]
-	timeline.SetVisible(fx.w, func(w *sim.World, e ecs.Entity) bool { return w.UIDOf(e) != hidden })
+	timeline.SetVisible(fx.w, func(w *gameworld.World, e ecs.Entity) bool { return w.UIDOf(e) != hidden })
 	for i, ticks := range []int64{12, 5, 5, 40, 5} {
 		if err := timeline.Occupy(fx.w, fx.bodyChannel(bodies[i]), ticks); err != nil {
 			t.Fatal(err)
@@ -494,7 +498,7 @@ func TestViewListsVisibleBodiesInWindow(t *testing.T) {
 
 func TestDefaultVisibilityIsTheParty(t *testing.T) {
 	reg := contenttest.Sample(t)
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	w.Content = reg
 	clk := clock.New(reg.Calendar())
 	if err := clock.Install(w, clk); err != nil {
@@ -541,7 +545,7 @@ func TestSameSeedSameOrder(t *testing.T) {
 		for _, speed := range []int{0, 1, 2, 3, 2, 1, 0, 2} {
 			fx.spawn(t, "record", speed)
 		}
-		fx.after = func(*sim.World, ecs.Entity) {
+		fx.after = func(*gameworld.World, ecs.Entity) {
 			if len(fx.taken) == 50 {
 				fx.stopAfter = -1
 			}
@@ -597,11 +601,11 @@ func TestUsableChannelsHookDecidesWhichChannelsCount(t *testing.T) {
 			fx := newFixture(t, 1)
 			ai := fx.spawn(t, timeline.IdleController, 2)
 			arm := twoChannels(t, fx, ai)
-			timeline.SetUsableChannels(fx.w, func(_ *sim.World, _ ecs.Entity, cs []timeline.Channel) []bool {
+			timeline.SetUsableChannels(fx.w, func(_ *gameworld.World, _ ecs.Entity, cs []timeline.Channel) []bool {
 				return tc.hook(cs, arm.Entity)
 			})
 			if tc.reset {
-				timeline.SetUsable(fx.w, func(*sim.World, ecs.Entity, timeline.Channel) bool { return true })
+				timeline.SetUsable(fx.w, func(*gameworld.World, ecs.Entity, timeline.Channel) bool { return true })
 			}
 			if err := timeline.Occupy(fx.w, fx.bodyChannel(ai), 4); err != nil {
 				t.Fatal(err)

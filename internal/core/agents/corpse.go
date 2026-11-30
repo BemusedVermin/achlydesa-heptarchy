@@ -6,8 +6,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // CorpsePicker is the target picker that aims an action at the nearest believed landmark that is a
@@ -16,7 +16,7 @@ const CorpsePicker = "corpse"
 
 type corpsePicker struct{}
 
-func (corpsePicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (corpsePicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	op, ok := w.Content.Operator(step.Operator)
 	if !ok {
 		return actions.Intent{}, false, nil
@@ -40,7 +40,7 @@ func (corpsePicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Inte
 }
 
 // forgetLandmark drops what the body believes of a landmark's whereabouts and gifts, whoever told it.
-func forgetLandmark(w *sim.World, body ecs.Entity, subject api.UID) {
+func forgetLandmark(w *gameworld.World, body ecs.Entity, subject api.UID) {
 	cfg := w.Content.Agents()
 	for _, claim := range []api.ContentID{cfg.GivesClaim, cfg.AtClaim, cfg.DeadClaim} {
 		for _, origin := range []api.ContentID{cfg.SeenOrigin, cfg.ToldOrigin} {

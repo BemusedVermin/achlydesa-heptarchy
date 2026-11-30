@@ -4,13 +4,13 @@
 
 package comp
 
-import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // ItemStack is some of one item, optionally tied to one person.
 #ItemStack: {
-	item:      api.#ContentID @go(Item)
-	count:     int            @go(Count)
-	bound_to?: api.#UID       @go(BoundTo)
+	item:      kernel.#ContentID @go(Item,api.ContentID)
+	count:     int               @go(Count)
+	bound_to?: kernel.#UID       @go(BoundTo,api.UID)
 }
 
 // Inventory holds item stacks. They are sorted by (Item, BoundTo) and none is empty. Use the inventory
@@ -25,17 +25,17 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // Source is a stock of one item that refills each phase, such as a well. It is taken from like a
 // container's inventory, but its stock is kept here, apart from any Inventory the entity has.
 #Source: {
-	item:  api.#ContentID @go(Item)
-	stock: int            @go(Stock)
-	max:   int            @go(Max)
+	item:  kernel.#ContentID @go(Item,api.ContentID)
+	stock: int               @go(Stock)
+	max:   int               @go(Max)
 
 	// Refill is the template ("template." ID) whose source.refill formula sets the rate.
-	refill: api.#ContentID @go(Refill)
+	refill: kernel.#ContentID @go(Refill,api.ContentID)
 }
 
 // Affordance makes an entity a landmark: what it gives, as "affordance." IDs in ID order, such as a
 // well's water or a corpse's dead. Any entity with a position can carry one: a body, an item or a place
 // mark.
 #Affordance: {
-	tags: [...api.#ContentID] @go(Tags,[]api.ContentID)
+	tags: [...kernel.#ContentID] @go(Tags,[]api.ContentID)
 }

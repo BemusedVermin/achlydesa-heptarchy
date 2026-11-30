@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // calendar is a 12-tick day of three phases, so the tests don't move when the sample's is tuned.
@@ -21,17 +21,17 @@ var calendar = content.Calendar{Phases: []content.Phase{
 
 const dayTicks = 12
 
-func setup(t *testing.T) (*sim.World, *clock.Clock, *[]string) {
+func setup(t *testing.T) (*gameworld.World, *clock.Clock, *[]string) {
 	t.Helper()
-	world := sim.NewWorld(1)
+	world := gameworld.NewWorld(1)
 	world.Content = contenttest.Sample(t)
 	clk := clock.New(calendar)
 	if err := clock.Install(world, clk); err != nil {
 		t.Fatal(err)
 	}
 	var calls []string
-	record := func(name string, cadence sim.Cadence) {
-		err := world.Systems.Register(sim.System{Name: name, Cadence: cadence, Run: func(*sim.World) error {
+	record := func(name string, cadence gameworld.Cadence) {
+		err := world.Systems.Register(gameworld.System{Name: name, Cadence: cadence, Run: func(*gameworld.World) error {
 			calls = append(calls, name)
 			return nil
 		}})
@@ -39,8 +39,8 @@ func setup(t *testing.T) (*sim.World, *clock.Clock, *[]string) {
 			t.Fatal(err)
 		}
 	}
-	record("test.phase", sim.PerPhase)
-	record("test.day", sim.PerDay)
+	record("test.phase", gameworld.PerPhase)
+	record("test.day", gameworld.PerDay)
 	if err := world.Systems.Freeze(); err != nil {
 		t.Fatal(err)
 	}

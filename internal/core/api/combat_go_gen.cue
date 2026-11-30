@@ -4,6 +4,8 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #PartDamagedKind:  "combat.part_damaged"
 #PartSeveredKind:  "combat.part_severed"
 #PartAttachedKind: "combat.part_attached"
@@ -28,8 +30,8 @@ package api
 
 // PartDamaged reports that a part lost integrity.
 #PartDamaged: {
-	body: #UID @go(Body)
-	part: #UID @go(Part)
+	body: kernel.#UID @go(Body,UID)
+	part: kernel.#UID @go(Part,UID)
 
 	// The integrity it actually lost
 	amount:    int @go(Amount)
@@ -40,77 +42,77 @@ package api
 	choices?: {[string]: string} @go(Chosen,map[string]string)
 
 	// Source is the body that acted, or zero when nothing did.
-	source?: #UID  @go(Source)
-	tick:    int64 @go(Tick)
+	source?: kernel.#UID @go(Source,UID)
+	tick:    int64       @go(Tick)
 
 	// Line is the log text; empty when the party could not perceive the damage.
-	line?: #Text @go(Line)
+	line?: kernel.#Text @go(Line,Text)
 }
 
 // PartSevered reports that a part came off its body. It stays in the world, where the body stands.
 #PartSevered: {
-	body: #UID @go(Body)
-	part: #UID @go(Part)
+	body: kernel.#UID @go(Body,UID)
+	part: kernel.#UID @go(Part,UID)
 
 	// SeveredWorn or SeveredCut
 	cause: string @go(Cause)
 
 	// Source is the body that acted, or zero when nothing did.
-	source?: #UID  @go(Source)
-	tick:    int64 @go(Tick)
+	source?: kernel.#UID @go(Source,UID)
+	tick:    int64       @go(Tick)
 
 	// Line is the log text; empty when the party could not perceive the sever.
-	line?: #Text @go(Line)
+	line?: kernel.#Text @go(Line,Text)
 }
 
 // PartAttached reports that a part was fitted onto a body, which gains its channel.
 #PartAttached: {
-	body: #UID @go(Body)
-	part: #UID @go(Part)
+	body: kernel.#UID @go(Body,UID)
+	part: kernel.#UID @go(Part,UID)
 
 	// AttachedFromInventory or AttachedFromSevered
 	from: string @go(From)
 
 	// Source is the body that acted, or zero when nothing did.
-	source?: #UID  @go(Source)
-	tick:    int64 @go(Tick)
+	source?: kernel.#UID @go(Source,UID)
+	tick:    int64       @go(Tick)
 }
 
 // StatusAdded reports that a body came under a status, or had it extended.
 #StatusAdded: {
-	body:   #UID       @go(Body)
-	status: #ContentID @go(Status)
+	body:   kernel.#UID       @go(Body,UID)
+	status: kernel.#ContentID @go(Status,ContentID)
 
 	// The tick it expires
 	until: int64 @go(Until)
 
 	// Source is the body that acted, or zero when nothing did.
-	source?: #UID  @go(Source)
-	tick:    int64 @go(Tick)
+	source?: kernel.#UID @go(Source,UID)
+	tick:    int64       @go(Tick)
 
 	// Line is the log text; empty when the party could not perceive the status.
-	line?: #Text @go(Line)
+	line?: kernel.#Text @go(Line,Text)
 }
 
 // AlertStarted reports that the controlled party has a hostile body in sight.
 #AlertStarted: {
-	party: #UID @go(Party)
+	party: kernel.#UID @go(Party,UID)
 
 	// Hostile is the first hostile seen, the one with the lowest UID, and Name its rendered name.
-	hostile: #UID   @go(Hostile)
-	name:    string @go(Name)
-	tick:    int64  @go(Tick)
+	hostile: kernel.#UID @go(Hostile,UID)
+	name:    string      @go(Name)
+	tick:    int64       @go(Tick)
 }
 
 // AlertEnded reports that the party has been out of sight of every hostile for the calm spell.
 #AlertEnded: {
-	party: #UID  @go(Party)
-	tick:  int64 @go(Tick)
+	party: kernel.#UID @go(Party,UID)
+	tick:  int64       @go(Tick)
 }
 
 // BodyDied reports that a body died. It stays where it fell, as a corpse.
 #BodyDied: {
-	body: #UID @go(Body)
+	body: kernel.#UID @go(Body,UID)
 
 	// Name is the body's rendered name.
 	name: string @go(Name)
@@ -119,7 +121,7 @@ package api
 
 // BodyDowned reports that a protected body fell instead of dying.
 #BodyDowned: {
-	body: #UID @go(Body)
+	body: kernel.#UID @go(Body,UID)
 
 	// Name is the body's rendered name.
 	name: string @go(Name)
@@ -128,6 +130,6 @@ package api
 
 // PartyWiped reports that every member of the controlled party is dead or downed.
 #PartyWiped: {
-	party: #UID  @go(Party)
-	tick:  int64 @go(Tick)
+	party: kernel.#UID @go(Party,UID)
+	tick:  int64       @go(Tick)
 }

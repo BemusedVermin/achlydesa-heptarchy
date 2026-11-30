@@ -15,9 +15,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -88,7 +88,7 @@ func Load(cfg Config, r io.Reader) (*Game, []string, error) {
 		return nil, nil, err
 	}
 	cfg.Seed = snapshot.Header.Seed
-	g, err := build(cfg, func(w *sim.World) error {
+	g, err := build(cfg, func(w *gameworld.World) error {
 		w.ExportCount = snapshot.Exports.Count
 		return explore.LoadWorld(w, loadedPocket(snapshot.Pocket))
 	}, nil)
@@ -139,7 +139,7 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 	return nil
 }
 
-func savedPocket(w *sim.World) save.Pocket {
+func savedPocket(w *gameworld.World) save.Pocket {
 	pocket := explore.SavedPocket(w)
 	out := save.Pocket{Openings: pocket.Openings}
 	for _, chunk := range pocket.Chunks {
@@ -169,7 +169,7 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 // applyEdits reapplies saved edits to the world, resolving each terrain from content.
 // loadBodyChunks loads the chunk under every body, which a played game has by having walked there:
 // a step from an unloaded chunk is refused.
-func loadBodyChunks(w *sim.World) error {
+func loadBodyChunks(w *gameworld.World) error {
 	if w.Map == nil {
 		return nil
 	}
@@ -183,7 +183,7 @@ func loadBodyChunks(w *sim.World) error {
 	return nil
 }
 
-func applyEdits(w *sim.World, edits []save.Edit) error {
+func applyEdits(w *gameworld.World, edits []save.Edit) error {
 	if len(edits) > 0 && w.Map == nil {
 		return errors.New("saved edits but the world has no cells")
 	}

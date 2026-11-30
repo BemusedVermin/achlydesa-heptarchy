@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 	theDead    = api.ContentID("affordance.the_dead")
 )
 
-func landmarkWorld(tb testing.TB) *sim.World {
+func landmarkWorld(tb testing.TB) *gameworld.World {
 	tb.Helper()
 	w := sightWorld(tb)
 	if err := effects.Install(w); err != nil {
@@ -33,7 +33,7 @@ func landmarkWorld(tb testing.TB) *sim.World {
 	return w
 }
 
-func known(tb testing.TB, w *sim.World, body ecs.Entity, tag api.ContentID) []Landmark {
+func known(tb testing.TB, w *gameworld.World, body ecs.Entity, tag api.ContentID) []Landmark {
 	tb.Helper()
 	landmarks, err := Known(w, body, tag)
 	if err != nil {

@@ -13,9 +13,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -66,7 +66,7 @@ func (p porterPlan) Plan(_ agents.Snapshot, goal api.ContentID) (agents.Plan, bo
 type porterFixture struct {
 	t       *testing.T
 	g       *game.Game
-	w       *sim.World
+	w       *gameworld.World
 	well    api.UID
 	porters []api.UID
 }
@@ -76,10 +76,10 @@ func newPorterFixture(t *testing.T, porters, stock int, steps ...api.ContentID) 
 	t.Helper()
 	fx := &porterFixture{t: t}
 	fx.g, fx.w, _ = gametest.New(t, 1, porterContent, func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			return agents.RegisterPlanner(w, porterPlanner, porterPlan{fx: fx, steps: steps})
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			well, err := w.Spawn("template.source.well", &comp.Pos{At: porterAt})
 			if err != nil {
 				return err

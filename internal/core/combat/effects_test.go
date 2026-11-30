@@ -15,9 +15,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -27,7 +27,7 @@ var here = comp.Pos{At: api.Cell{Hex: api.Hex{Q: 2, R: 1}, Depth: 3}}
 // rig is a game with the sample party, a crawler standing at here, and a piece in the inventory.
 type rig struct {
 	g       *game.Game
-	w       *sim.World
+	w       *gameworld.World
 	party   ecs.Entity
 	reaper  ecs.Entity
 	crawler ecs.Entity
@@ -64,13 +64,13 @@ func newRigWith(t *testing.T, mutate func(*content.Bundle)) *rig {
 	r := &rig{}
 	r.g, r.w, _ = gametest.Start(t, game.Config{
 		Seed: 1, Content: reg,
-		Install: func(w *sim.World, _ *clock.Clock) error {
-			w.Bus.SubscribeAll("test.events", func(_ *sim.World, e api.Event) { r.events = append(r.events, e) })
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
+			w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { r.events = append(r.events, e) })
 			return timeline.RegisterResolver(w, "test.swing", timeline.Resolver{
-				Resolve: func(*sim.World, ecs.Entity) error { return nil },
+				Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
 			})
 		},
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			var err error
 			if r.party, err = w.Spawn("template.party.main", nil); err != nil {
 				return err
@@ -284,7 +284,7 @@ func TestAddStatusExpiresByTick(t *testing.T) {
 	}
 	run := func() {
 		t.Helper()
-		if err := r.w.Systems.Run(r.w, sim.PerEntry); err != nil {
+		if err := r.w.Systems.Run(r.w, gameworld.PerEntry); err != nil {
 			t.Fatal(err)
 		}
 	}

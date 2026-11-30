@@ -20,8 +20,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -77,7 +77,7 @@ func propertyContent(t *testing.T) *content.Registry {
 // fight is one random fight: its game, and what its events have shown so far.
 type fight struct {
 	g                         *game.Game
-	w                         *sim.World
+	w                         *gameworld.World
 	events                    []api.Event
 	started, landed, canceled int
 	problems                  []string
@@ -90,8 +90,8 @@ func (f *fight) fail(format string, args ...any) {
 func newFight(t *testing.T, reg *content.Registry, seed uint64) (*fight, game.Config) {
 	t.Helper()
 	f := &fight{}
-	cfg := game.Config{Seed: seed, Content: reg, Install: func(w *sim.World, _ *clock.Clock) error {
-		w.Bus.SubscribeAll("test.property", func(w *sim.World, e api.Event) { f.observe(w, e) })
+	cfg := game.Config{Seed: seed, Content: reg, Install: func(w *gameworld.World, _ *clock.Clock) error {
+		w.Bus.SubscribeAll("test.property", func(w *gameworld.World, e api.Event) { f.observe(w, e) })
 		return nil
 	}}
 	f.g, f.w, _ = gametest.Start(t, cfg)
@@ -99,7 +99,7 @@ func newFight(t *testing.T, reg *content.Registry, seed uint64) (*fight, game.Co
 }
 
 // observe checks what each event says at the moment it is published.
-func (f *fight) observe(w *sim.World, e api.Event) {
+func (f *fight) observe(w *gameworld.World, e api.Event) {
 	f.events = append(f.events, e)
 	switch e := e.(type) {
 	case api.ActionStarted:
@@ -119,7 +119,7 @@ func (f *fight) observe(w *sim.World, e api.Event) {
 }
 
 // checkInReach says a blow that a body dealt landed on a body within a step of it.
-func (f *fight) checkInReach(w *sim.World, e api.PartDamaged) {
+func (f *fight) checkInReach(w *gameworld.World, e api.PartDamaged) {
 	if e.Source == 0 || e.Source == e.Body {
 		return
 	}

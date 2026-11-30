@@ -8,7 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -20,7 +20,7 @@ type deputy struct {
 	step        bool
 }
 
-func (d deputy) Decide(w *sim.World, body ecs.Entity) error {
+func (d deputy) Decide(w *gameworld.World, body ecs.Entity) error {
 	*d.ticks = append(*d.ticks, w.Now)
 	if len(*d.ticks) >= d.resumeAfter {
 		timeline.Resume(w, body)
@@ -38,7 +38,7 @@ func (d deputy) Decide(w *sim.World, body ecs.Entity) error {
 // delegator hands the body to target without acting.
 type delegator struct{ target string }
 
-func (d delegator) Decide(w *sim.World, body ecs.Entity) error {
+func (d delegator) Decide(w *gameworld.World, body ecs.Entity) error {
 	return timeline.DelegateTo(w, body, d.target)
 }
 

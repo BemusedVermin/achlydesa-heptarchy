@@ -1,10 +1,12 @@
 package api
 
+import "github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+
 // Command is a request from the player or the harness. Implementations are plain structs.
 type Command interface{ CommandKind() string }
 
 // Event is something that happened. Implementations are plain structs.
-type Event interface{ EventKind() string }
+type Event = kernel.Event
 
 // Loggable events produce a line in the player's message log.
 type Loggable interface{ LogText() Text }
@@ -13,22 +15,16 @@ type Loggable interface{ LogText() Text }
 type Pausing interface{ FightBeat() }
 
 // UID is the stable identity of an individual; 0 means none.
-type UID uint64
+type UID = kernel.UID
 
 // ContentID is a namespaced content ID such as "material.clay".
-type ContentID string
+type ContentID = kernel.ContentID
 
 // Hex is an axial hex coordinate, independent of the hex library.
-type Hex struct {
-	Q int `json:"q"`
-	R int `json:"r"`
-}
+type Hex = kernel.Hex
 
 // Text refers to player-facing text: a content text ID plus named arguments.
-type Text struct {
-	ID   ContentID         `json:"id"`
-	Args map[string]string `json:"args,omitempty"`
-}
+type Text = kernel.Text
 
 // RejectedKind is the event kind of [Rejected].
 const RejectedKind = "core.rejected"
@@ -58,4 +54,4 @@ type Subjected interface{ Subjects() map[string]UID }
 
 // Params events carry named values for the formulas of the triggers they fire: the choices of the
 // action that caused them, such as "type": "type.burn", or numbers such as the cells fallen.
-type Params interface{ Params() map[string]string }
+type Params = kernel.Params

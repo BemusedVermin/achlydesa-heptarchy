@@ -8,7 +8,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // Saved is the part of the timeline that lives outside the ECS components: who is queued for when,
@@ -35,7 +35,7 @@ type SavedSlot struct {
 }
 
 // Export returns the timeline's state for a save. Stale entries are left out.
-func Export(w *sim.World) Saved {
+func Export(w *gameworld.World) Saved {
 	st := stateOf(w)
 	saved := Saved{Line: []SavedSlot{}, SystemsDue: st.systemsDue, Changes: st.changes, Seq: st.seq}
 	for _, s := range st.line {
@@ -60,7 +60,7 @@ func Export(w *sim.World) Saved {
 
 // Import replaces the timeline's queue and current body with saved. The components must already be
 // restored and the UID index rebuilt.
-func Import(w *sim.World, saved Saved) error {
+func Import(w *gameworld.World, saved Saved) error {
 	st := stateOf(w)
 	st.line = st.line[:0]
 	st.queued = map[ecs.Entity]int64{}

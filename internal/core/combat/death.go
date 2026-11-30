@@ -6,7 +6,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -14,10 +14,10 @@ import (
 const actorGoneReason api.ContentID = "text.combat.actor_gone"
 
 // onPartDamaged and onPartSevered check the body the part belongs to (or belonged to).
-func onPartDamaged(w *sim.World, ev api.PartDamaged) { checkBody(w, ev.Body) }
-func onPartSevered(w *sim.World, ev api.PartSevered) { checkBody(w, ev.Body) }
+func onPartDamaged(w *gameworld.World, ev api.PartDamaged) { checkBody(w, ev.Body) }
+func onPartSevered(w *gameworld.World, ev api.PartSevered) { checkBody(w, ev.Body) }
 
-func planHasVital(w *sim.World, body ecs.Entity) bool {
+func planHasVital(w *gameworld.World, body ecs.Entity) bool {
 	bodies := ecs.NewMap[comp.Body](w.ECS)
 	if !bodies.Has(body) || bodies.Get(body).Plan == "" {
 		return false
@@ -36,7 +36,7 @@ func planHasVital(w *sim.World, body ecs.Entity) bool {
 
 // shouldBeOut applies the death rule: a body with vital parts is out when none is left, and one with
 // none is out when it has no parts left at all.
-func shouldBeOut(w *sim.World, body ecs.Entity) bool {
+func shouldBeOut(w *gameworld.World, body ecs.Entity) bool {
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	attached := anatomy.Parts(w, body)
 	hadVital := planHasVital(w, body)
@@ -56,7 +56,7 @@ func shouldBeOut(w *sim.World, body ecs.Entity) bool {
 	return true
 }
 
-func checkBody(w *sim.World, uid api.UID) {
+func checkBody(w *gameworld.World, uid api.UID) {
 	body, ok := w.ByUID(uid)
 	if !ok || !ecs.NewMap[comp.Body](w.ECS).Has(body) || anatomy.OutOfFight(w, body) || !shouldBeOut(w, body) {
 		return
@@ -76,7 +76,7 @@ func checkBody(w *sim.World, uid api.UID) {
 
 // handOverLead gives the lead to the first member in party order still standing when the leader
 // is out of the fight, so that somebody is always deciding for the party in follow mode.
-func handOverLead(w *sim.World, body ecs.Entity) {
+func handOverLead(w *gameworld.World, body ecs.Entity) {
 	party, ok := anatomy.PartyOf(w, body)
 	if !ok {
 		return
@@ -94,7 +94,7 @@ func handOverLead(w *sim.World, body ecs.Entity) {
 }
 
 // leaveTimeline cancels the body's pending actions and takes it off the timeline.
-func leaveTimeline(w *sim.World, body ecs.Entity) {
+func leaveTimeline(w *gameworld.World, body ecs.Entity) {
 	for _, pending := range timeline.PendingOf(w, w.UIDOf(body)) {
 		timeline.Cancel(w, pending, actorGoneReason)
 	}
@@ -104,14 +104,14 @@ func leaveTimeline(w *sim.World, body ecs.Entity) {
 	}
 }
 
-func makeCorpse(w *sim.World, body ecs.Entity) {
+func makeCorpse(w *gameworld.World, body ecs.Entity) {
 	cfg := w.Content.Combat()
-	sim.Put(w, body, comp.Appearance{Glyph: cfg.CorpseGlyph, Color: cfg.CorpseColor})
+	gameworld.Put(w, body, comp.Appearance{Glyph: cfg.CorpseGlyph, Color: cfg.CorpseColor})
 }
 
 // checkPartyWiped publishes PartyWiped when the body belonged to the controlled party and every
 // member of it is now dead or downed.
-func checkPartyWiped(w *sim.World, body ecs.Entity) {
+func checkPartyWiped(w *gameworld.World, body ecs.Entity) {
 	memberOf := ecs.NewMap[comp.MemberOf](w.ECS)
 	if !memberOf.Has(body) {
 		return
@@ -124,7 +124,7 @@ func checkPartyWiped(w *sim.World, body ecs.Entity) {
 }
 
 // PartyWiped reports whether the controlled party has members and all of them are dead or downed.
-func PartyWiped(w *sim.World) bool {
+func PartyWiped(w *gameworld.World) bool {
 	party, ok := anatomy.ControlledParty(w)
 	return ok && len(anatomy.Members(w, party)) > 0 && len(livingMembers(w, party)) == 0
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // party is the party's component, to read and to force.
@@ -371,7 +371,7 @@ func TestLeadChangesTheLeaderTheOrderAndTheControllersInEitherMode(t *testing.T)
 
 func TestReplayingSixtyRandomOptionsGivesTheSameHash(t *testing.T) {
 	fx := newFixture(t, "place.test.descent", nil)
-	rnd := rng.New(11).Get("test.options")
+	rnd := kernel.NewStreams(11).Get("test.options")
 	moved := 0
 	for range 60 {
 		var options []api.Option

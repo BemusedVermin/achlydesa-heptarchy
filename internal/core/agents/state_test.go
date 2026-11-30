@@ -9,10 +9,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
-func stateOf(tb testing.TB, w *sim.World, body ecs.Entity) State {
+func stateOf(tb testing.TB, w *gameworld.World, body ecs.Entity) State {
 	tb.Helper()
 	s, err := StateOf(w, body)
 	if err != nil {

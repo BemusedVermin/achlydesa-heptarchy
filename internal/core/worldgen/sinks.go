@@ -10,7 +10,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // SinksStage is the name the sinks stage registers under.
@@ -212,7 +212,7 @@ func (s sinkShape) axisIn(ctx *Context, gridX, gridY int) (sinkAxis, bool) {
 		buf = binary.LittleEndian.AppendUint64(buf, uint64(int64(n)))
 	}
 	_, _ = hash.Write(buf)
-	gen := rng.New(ctx.Seed).Derived(SinksStage, ctx.ExportCount^hash.Sum64())
+	gen := kernel.NewStreams(ctx.Seed).Derived(SinksStage, ctx.ExportCount^hash.Sum64())
 	present, jitterX, jitterY, handed := gen.Float64(), gen.Float64(), gen.Float64(), gen.Float64()
 	if present >= s.params["density"] {
 		return sinkAxis{}, false

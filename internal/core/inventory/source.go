@@ -8,8 +8,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // RefillSystem is the per-phase system that refills every source.
@@ -19,7 +19,7 @@ const RefillSystem = "inventory.refill"
 // tune; an action's own range decides how far a body walks first.
 const reach = 1
 
-func spawnSource(w *sim.World, holder ecs.Entity, t content.Template) error {
+func spawnSource(w *gameworld.World, holder ecs.Entity, t content.Template) error {
 	def := t.Source
 	if def == nil {
 		return nil
@@ -36,7 +36,7 @@ func spawnSource(w *sim.World, holder ecs.Entity, t content.Template) error {
 
 // refill adds each source's refill to its stock, up to its Max. Each source refills on its own, so
 // the order they are met in cannot change the outcome.
-func refill(w *sim.World) error {
+func refill(w *gameworld.World) error {
 	query := ecs.NewFilter1[comp.Source](w.ECS).Query()
 	defer query.Close()
 	for query.Next() {
@@ -80,7 +80,7 @@ func (r Refusal) Impossible() bool { return r == Absent || r == Unsuited }
 // to its Max; anything else uses the inventory. It returns false, and changes nothing, when either
 // has no position, they are not next to each other, from holds fewer than count, or a source would
 // go over its Max. Moving nothing (count <= 0) succeeds.
-func Move(w *sim.World, from, to ecs.Entity, item api.ContentID, count int) bool {
+func Move(w *gameworld.World, from, to ecs.Entity, item api.ContentID, count int) bool {
 	if from == to {
 		return count <= 0
 	}
@@ -90,7 +90,7 @@ func Move(w *sim.World, from, to ecs.Entity, item api.ContentID, count int) bool
 // Transfer is Move for a body that carries into or out of its own holder, such as a party's
 // inventory, which has no position: only an end that is not by's holder must be next to by. It
 // refuses with the reason, and changes nothing, for the reasons Move does.
-func Transfer(w *sim.World, from, to, by ecs.Entity, item api.ContentID, count int) Refusal {
+func Transfer(w *gameworld.World, from, to, by ecs.Entity, item api.ContentID, count int) Refusal {
 	if reason := CheckTransfer(w, from, to, by, item, count); reason != None {
 		return reason
 	}
@@ -112,7 +112,7 @@ func Transfer(w *sim.World, from, to, by ecs.Entity, item api.ContentID, count i
 }
 
 // CheckTransfer says whether Transfer would succeed, and why not, without changing anything.
-func CheckTransfer(w *sim.World, from, to, by ecs.Entity, item api.ContentID, count int) Refusal {
+func CheckTransfer(w *gameworld.World, from, to, by ecs.Entity, item api.ContentID, count int) Refusal {
 	if count <= 0 {
 		return None
 	}

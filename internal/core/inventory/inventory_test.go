@@ -11,20 +11,20 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
-func newHolder(w *sim.World) ecs.Entity {
+func newHolder(w *gameworld.World) ecs.Entity {
 	return ecs.NewMap1[comp.Identity](w.ECS).NewEntity(&comp.Identity{UID: w.NewUID()})
 }
 
-func stacks(w *sim.World, holder ecs.Entity) []comp.ItemStack {
+func stacks(w *gameworld.World, holder ecs.Entity) []comp.ItemStack {
 	return slices.Clone(ecs.NewMap[comp.Inventory](w.ECS).Get(holder).Stacks)
 }
 
 func TestStacksMergeAndStaySorted(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	holder := newHolder(w)
 	for _, s := range []comp.ItemStack{
 		{Item: "item.lees", Count: 1},
@@ -48,7 +48,7 @@ func TestStacksMergeAndStaySorted(t *testing.T) {
 }
 
 func TestTake(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	holder := newHolder(w)
 	inventory.Add(w, holder, comp.ItemStack{Item: "item.coal", Count: 3})
 	inventory.Add(w, holder, comp.ItemStack{Item: "item.keepsake", Count: 1, BoundTo: 4})
@@ -83,7 +83,7 @@ func TestTake(t *testing.T) {
 }
 
 func TestCountOfAnEntityWithNoInventoryIsZero(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	holder := newHolder(w)
 	if got := inventory.Count(w, holder, "item.coal", 0); got != 0 {
 		t.Errorf("Count = %d, want 0", got)

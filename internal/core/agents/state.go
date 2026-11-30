@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // Fact is one thing an agent believes, in the form a planner reasons over. N is the count of a has
@@ -95,7 +95,7 @@ func Apply(op content.Operator, s State) State {
 // StateOf is what the body believes: the item tags it carries, each counting every carried item with the tag, the landmarks it remembers and which of
 // them it believes are within agents.near_radius, and the drives agents.met counts as met. Landmarks
 // come from its memory, so a well it has never seen or been told of is not in it.
-func StateOf(w *sim.World, body ecs.Entity) (State, error) {
+func StateOf(w *gameworld.World, body ecs.Entity) (State, error) {
 	if !w.Alive(body) {
 		return nil, nil
 	}

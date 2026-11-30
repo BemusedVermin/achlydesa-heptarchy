@@ -16,7 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -24,7 +24,7 @@ import (
 type rig struct {
 	cfg   game.Config
 	g     *game.Game
-	w     *sim.World
+	w     *gameworld.World
 	party ecs.Entity
 }
 
@@ -39,7 +39,7 @@ func newRig(t *testing.T, mutate func(*content.Bundle)) *rig {
 	r := &rig{}
 	r.cfg = game.Config{
 		Seed: 1, Content: reg,
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			var err error
 			r.party, err = w.Spawn("template.party.main", nil)
 			return err

@@ -8,16 +8,16 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 var wall = api.Hex{Q: 2, R: 0}
 
-func sightWorld(tb testing.TB) *sim.World {
+func sightWorld(tb testing.TB) *gameworld.World {
 	tb.Helper()
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	w.Content = contenttest.Sample(tb)
 	w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
 		if c.Hex == wall {
@@ -28,7 +28,7 @@ func sightWorld(tb testing.TB) *sim.World {
 	return w
 }
 
-func spawnBody(w *sim.World, at api.Cell) ecs.Entity {
+func spawnBody(w *gameworld.World, at api.Cell) ecs.Entity {
 	body := w.NewIdentified("template.test")
 	ecs.NewMap[comp.Pos](w.ECS).Add(body, &comp.Pos{At: at})
 	ecs.NewMap[comp.Body](w.ECS).Add(body, &comp.Body{})
@@ -122,7 +122,7 @@ func TestReSensingAnUnchangedScenePublishesNothing(t *testing.T) {
 	corpse := spawnBody(w, at(0, -2, 0))
 	ecs.NewMap[comp.Dead](w.ECS).Add(corpse, &comp.Dead{})
 	var learned int
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) {
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
 		if _, ok := e.(api.FactLearned); ok {
 			learned++
 		}

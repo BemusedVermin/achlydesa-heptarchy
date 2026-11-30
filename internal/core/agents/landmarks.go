@@ -12,15 +12,15 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const affordanceSpawner = "affordances"
 
-func installLandmarks(w *sim.World) error {
-	if err := w.RegisterSpawner(sim.Spawner{Name: affordanceSpawner, Apply: spawnAffordances}); err != nil {
+func installLandmarks(w *gameworld.World) error {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: affordanceSpawner, Apply: spawnAffordances}); err != nil {
 		return err
 	}
 	return effects.Register(w, effects.Primitive{
@@ -30,7 +30,7 @@ func installLandmarks(w *sim.World) error {
 	})
 }
 
-func spawnAffordances(w *sim.World, e ecs.Entity, t content.Template) error {
+func spawnAffordances(w *gameworld.World, e ecs.Entity, t content.Template) error {
 	for _, tag := range t.Affordances {
 		afford(w, e, tag)
 	}
@@ -61,7 +61,7 @@ func applyAfford(ctx *effects.Context, p effects.Params) error {
 }
 
 // afford adds the tag to what the entity gives, keeping the tags in ID order and each once.
-func afford(w *sim.World, e ecs.Entity, tag api.ContentID) {
+func afford(w *gameworld.World, e ecs.Entity, tag api.ContentID) {
 	affordances := ecs.NewMap[comp.Affordance](w.ECS)
 	if !affordances.Has(e) {
 		affordances.Add(e, &comp.Affordance{})
@@ -81,7 +81,7 @@ type Landmark struct {
 // Known lists the landmarks the body remembers giving the affordance, nearest its own cell first by
 // where it believes each is, then by UID. A landmark it remembers giving something but not where it is
 // is left out, as is everything when the body has no position.
-func Known(w *sim.World, body ecs.Entity, tag api.ContentID) ([]Landmark, error) {
+func Known(w *gameworld.World, body ecs.Entity, tag api.ContentID) ([]Landmark, error) {
 	cfg := w.Content.Agents()
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if cfg.GivesClaim == "" || !w.Alive(body) || !positions.Has(body) {
@@ -121,7 +121,7 @@ type Ground struct {
 
 // KnownGround lists the cells the body remembers the decay of, least decayed first, then nearest its
 // own cell, then in cell order, so that a mind needing undecayed ground heads for the first.
-func KnownGround(w *sim.World, body ecs.Entity) ([]Ground, error) {
+func KnownGround(w *gameworld.World, body ecs.Entity) ([]Ground, error) {
 	cfg := w.Content.Agents()
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if cfg.GroundClaim == "" || !w.Alive(body) || !positions.Has(body) {
@@ -150,7 +150,7 @@ func KnownGround(w *sim.World, body ecs.Entity) ([]Ground, error) {
 }
 
 // factsOf lists the body's facts of the claim, in the order the knowledge store keeps them.
-func factsOf(w *sim.World, body ecs.Entity, claim api.ContentID) []api.Fact {
+func factsOf(w *gameworld.World, body ecs.Entity, claim api.ContentID) []api.Fact {
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !known.Has(body) {
 		return nil

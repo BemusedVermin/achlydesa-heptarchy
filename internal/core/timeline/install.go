@@ -13,16 +13,16 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // Reload re-reads the timeline settings from the world's content. game.SwapContent calls it after
 // the content changes.
-func Reload(w *sim.World) { stateOf(w).cfg = w.Content.Timeline() }
+func Reload(w *gameworld.World) { stateOf(w).cfg = w.Content.Timeline() }
 
 // Install registers the Ready event, the wait command, the Actor spawner and the view builder.
 // The world's content must be set. clk gives the phase boundaries that waiting skips to.
-func Install(w *sim.World, clk *clock.Clock) error {
+func Install(w *gameworld.World, clk *clock.Clock) error {
 	if w.Content == nil {
 		return errors.New("timeline: install: world has no content")
 	}
@@ -36,23 +36,23 @@ func Install(w *sim.World, clk *clock.Clock) error {
 	if err := api.RegisterEvent[api.ActionCanceled](w.Codec); err != nil {
 		return err
 	}
-	err := sim.Handle(w, func(w *sim.World, cmd api.Wait) (int64, error) {
+	err := gameworld.Handle(w, func(w *gameworld.World, cmd api.Wait) (int64, error) {
 		return handleWait(w, clk, cmd)
 	})
 	if err != nil {
 		return err
 	}
-	if err := w.RegisterSpawner(sim.Spawner{Name: "actor", Apply: spawnActor}); err != nil {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: "actor", Apply: spawnActor}); err != nil {
 		return err
 	}
-	return w.Views.Register(sim.ViewBuilder{Name: "timeline", Build: func(w *sim.World, v *api.View) error {
+	return w.Views.Register(gameworld.ViewBuilder{Name: "timeline", Build: func(w *gameworld.World, v *api.View) error {
 		buildView(w, clk, v)
 		return nil
 	}})
 }
 
 // spawnActor puts a body with an Actor template on the timeline.
-func spawnActor(w *sim.World, e ecs.Entity, t content.Template) error {
+func spawnActor(w *gameworld.World, e ecs.Entity, t content.Template) error {
 	if t.Actor == nil {
 		return nil
 	}
@@ -66,7 +66,7 @@ func spawnActor(w *sim.World, e ecs.Entity, t content.Template) error {
 }
 
 // CurrentPlayer returns the deciding body when it is player-controlled and has the UID.
-func CurrentPlayer(w *sim.World, uid api.UID) (ecs.Entity, bool) {
+func CurrentPlayer(w *gameworld.World, uid api.UID) (ecs.Entity, bool) {
 	e, ok := Current(w)
 	if !ok || uid == 0 || w.UIDOf(e) != uid {
 		return ecs.Entity{}, false
@@ -75,11 +75,11 @@ func CurrentPlayer(w *sim.World, uid api.UID) (ecs.Entity, bool) {
 }
 
 // nextPhaseBoundary is the tick at which the phase after the current one starts.
-func nextPhaseBoundary(w *sim.World, clk *clock.Clock) int64 {
+func nextPhaseBoundary(w *gameworld.World, clk *clock.Clock) int64 {
 	return w.Now - clk.TickInPhase(w.Now) + clk.PhaseTicks(clk.Phase(w.Now))
 }
 
-func handleWait(w *sim.World, clk *clock.Clock, cmd api.Wait) (int64, error) {
+func handleWait(w *gameworld.World, clk *clock.Clock, cmd api.Wait) (int64, error) {
 	body, ok := CurrentPlayer(w, cmd.Source)
 	if !ok {
 		w.Bus.Publish(api.Reject(cmd.CommandKind(), "text.timeline.not_current"))
@@ -100,7 +100,7 @@ func handleWait(w *sim.World, clk *clock.Clock, cmd api.Wait) (int64, error) {
 }
 
 // visibleEntries lists the decisions of visible bodies from now to the end of the window.
-func (st *state) visibleEntries(w *sim.World) []api.TimelineEntry {
+func (st *state) visibleEntries(w *gameworld.World) []api.TimelineEntry {
 	type decision struct {
 		tick int64
 		body ecs.Entity
@@ -142,7 +142,7 @@ func (st *state) visibleEntries(w *sim.World) []api.TimelineEntry {
 }
 
 // buildView fills the timeline section and, on a player's decision, the wait options.
-func buildView(w *sim.World, clk *clock.Clock, v *api.View) {
+func buildView(w *gameworld.World, clk *clock.Clock, v *api.View) {
 	st := stateOf(w)
 	entries := append(st.visibleEntries(w), st.landsEntries(w)...)
 	slices.SortStableFunc(entries, func(a, b api.TimelineEntry) int {

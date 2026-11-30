@@ -201,7 +201,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | done | question | S | C2-04 |
 | [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | todo | question | S | C2-04 |
 | [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | todo | question | S | C2-04 |
-| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | todo | debt | L | C2-03, C2-04 |
+| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | done | debt | L | C2-03, C2-04 |
 | [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | todo | debt | L | C2-08 |
 | [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | todo | debt | L | C2-09 |
 | [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | todo | debt | L | C2-10 |
@@ -253,6 +253,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
+| [C2-08.F1](followups/C2-08.F1-protected-paths-for-the-engine.md) | Point the protected config at the kernel and the registry | proposed | debt | C2 | C2-08 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |

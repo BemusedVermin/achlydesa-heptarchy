@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // beliefEnv is the state in the form a goal's when formula reads.
@@ -36,7 +36,7 @@ func beliefEnv(s State) content.BeliefEnv {
 // Choose picks the goal the body works toward: the applicable goal with the highest weight, the
 // body's current goal counting agents.keep_bonus more. A goal whose drive the body does not carry
 // never applies, nor does one weighing nothing. Ties go to the lowest goal ID. It returns "" when no goal applies.
-func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
+func Choose(w *gameworld.World, body ecs.Entity) (api.ContentID, error) {
 	beliefs, err := StateOf(w, body)
 	if err != nil {
 		return "", err
@@ -106,7 +106,7 @@ func Choose(w *sim.World, body ecs.Entity) (api.ContentID, error) {
 }
 
 // think chooses the body's goal when it has none or agents.think_ticks have passed since it last did.
-func think(w *sim.World, body ecs.Entity) error {
+func think(w *gameworld.World, body ecs.Entity) error {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	if mind.Goal != "" && w.Now-mind.Thought < int64(w.Content.Agents().ThinkTicks) {
 		return nil

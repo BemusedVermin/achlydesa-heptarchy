@@ -6,6 +6,7 @@ import (
 	hex "github.com/gravitton/hexagon"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // Visible returns every cell within radius hexes and depthRange depths of from that a straight line from from's
@@ -118,9 +119,7 @@ func (m *Map) opaque(c api.Cell) (bool, error) {
 }
 
 // Distance is the number of hex steps between two cells of a layer, ignoring depth.
-func Distance(a, b api.Hex) int {
-	return hex.Pt(a.Q, a.R).DistanceTo(hex.Pt(b.Q, b.R))
-}
+func Distance(a, b api.Hex) int { return kernel.Distance(a, b) }
 
 // CellDistance is the hex distance between two cells plus their difference in depth.
 func CellDistance(a, b api.Cell) int {

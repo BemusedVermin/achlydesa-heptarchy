@@ -14,8 +14,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -24,7 +24,7 @@ import (
 //	B (-2,0) hostile to S, S (0,0), A (2,0) with two arms and a leg, a wall at (3,0),
 //	H (5,0) hidden behind the wall, F (10,0) beyond sight.
 type fixture struct {
-	w               *sim.World
+	w               *gameworld.World
 	clk             *clock.Clock
 	s, a, b, h, f   ecs.Entity
 	arm1, arm2, leg ecs.Entity
@@ -37,7 +37,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	reg := contenttest.Sample(t)
 	fx := &fixture{
-		w: sim.NewWorld(1), parts: map[ecs.Entity][]ecs.Entity{}, partTags: map[ecs.Entity][]string{},
+		w: gameworld.NewWorld(1), parts: map[ecs.Entity][]ecs.Entity{}, partTags: map[ecs.Entity][]string{},
 	}
 	fx.w.Content = reg
 	fx.clk = clock.New(reg.Calendar())
@@ -50,7 +50,7 @@ func newFixture(t *testing.T) *fixture {
 			t.Fatal(err)
 		}
 	}
-	timeline.SetVisible(fx.w, func(*sim.World, ecs.Entity) bool { return true })
+	timeline.SetVisible(fx.w, func(*gameworld.World, ecs.Entity) bool { return true })
 	timeline.SetChannels(fx.w, fx.channelsOf)
 	fx.w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
 		return hexmap.Terrain{ID: "terrain.air", Opaque: c.Hex == api.Hex{Q: 3, R: 0} && c.Depth == 0}
@@ -63,10 +63,10 @@ func newFixture(t *testing.T) *fixture {
 	fx.arm1 = fx.part(t, fx.a, "arm")
 	fx.arm2 = fx.part(t, fx.a, "arm")
 	fx.leg = fx.part(t, fx.a, "leg")
-	effects.SetHostile(fx.w, func(w *sim.World, from, to ecs.Entity) bool { return from == fx.s && to == fx.b })
-	fx.w.Bus.SubscribeAll("test.events", func(_ *sim.World, e api.Event) { fx.events = append(fx.events, e) })
+	effects.SetHostile(fx.w, func(w *gameworld.World, from, to ecs.Entity) bool { return from == fx.s && to == fx.b })
+	fx.w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { fx.events = append(fx.events, e) })
 	err := timeline.RegisterResolver(fx.w, "test.swing", timeline.Resolver{
-		Resolve: func(*sim.World, ecs.Entity) error { return nil },
+		Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +100,7 @@ func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 	return e
 }
 
-func (fx *fixture) channelsOf(_ *sim.World, body ecs.Entity) []timeline.Channel {
+func (fx *fixture) channelsOf(_ *gameworld.World, body ecs.Entity) []timeline.Channel {
 	channels := []timeline.Channel{{Entity: body, Tags: []string{"body"}}}
 	for _, part := range fx.parts[body] {
 		channels = append(channels, timeline.Channel{Entity: part, Body: body, Tags: fx.partTags[part]})

@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -185,7 +185,7 @@ func (ev *evaluator) findBodyTargets(actor ecs.Entity, def content.ActionDef) ([
 // orderOptions sorts candidates into option order: the action's key, then its choices, then the
 // target, the part, the direction and the channels, by UID. Every list of intents and options goes
 // through it, so they always agree.
-func orderOptions(w *sim.World, list []candidate) {
+func orderOptions(w *gameworld.World, list []candidate) {
 	dirOf := func(in Intent) int {
 		if in.Dir == nil {
 			return -1
@@ -216,7 +216,7 @@ func orderOptions(w *sim.World, list []candidate) {
 }
 
 // Startable lists every intent the actor may start right now, in option order.
-func Startable(w *sim.World, actor ecs.Entity) []Intent {
+func Startable(w *gameworld.World, actor ecs.Entity) []Intent {
 	ev := newEvaluator(w)
 	cands, err := ev.candidates(actor, true)
 	if err != nil {
@@ -251,7 +251,7 @@ func (ev *evaluator) worthWaking(in Intent) bool {
 
 // usableChannels is the timeline's usable hook: a channel is usable when an action worth stopping
 // for, such as one at an enemy in reach, could start with it were it free.
-func usableChannels(w *sim.World, body ecs.Entity, channels []timeline.Channel) []bool {
+func usableChannels(w *gameworld.World, body ecs.Entity, channels []timeline.Channel) []bool {
 	flags := make([]bool, len(channels))
 	if len(channels) == 0 {
 		return flags
@@ -393,7 +393,7 @@ func (ev *evaluator) command(in Intent) api.Do {
 
 // buildOptions adds one option per startable intent of the player body that is deciding now. An
 // intent an effect refuses comes out disabled, with the effect's reason.
-func buildOptions(w *sim.World, v *api.View) error {
+func buildOptions(w *gameworld.World, v *api.View) error {
 	body, ok := timeline.Current(w)
 	if !ok {
 		return nil
@@ -429,7 +429,7 @@ func buildOptions(w *sim.World, v *api.View) error {
 }
 
 // confirmation is the question the plan's effects ask before it starts, if any.
-func confirmation(w *sim.World, p *plan) api.Text {
+func confirmation(w *gameworld.World, p *plan) api.Text {
 	ctx := p.context(w)
 	if question := effects.Confirm(ctx, p.onStart); question.ID != "" {
 		return question
@@ -439,7 +439,7 @@ func confirmation(w *sim.World, p *plan) api.Text {
 
 // Windup is the ticks the intent would take to land, or 0 when it cannot be worked out. A chooser
 // scores by it.
-func Windup(w *sim.World, in Intent) int64 {
+func Windup(w *gameworld.World, in Intent) int64 {
 	p, _, err := newEvaluator(w).evaluate(in, false)
 	if err != nil || p == nil {
 		return 0

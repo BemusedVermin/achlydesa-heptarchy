@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -60,7 +60,7 @@ func TestAGraftActsOnItsOwnAndLeavesTheOtherLimbsFree(t *testing.T) {
 
 	var started []api.ActionStarted
 	var mawFree, graftFree []bool
-	f.w.Bus.SubscribeAll("test.auto", func(w *sim.World, e api.Event) {
+	f.w.Bus.SubscribeAll("test.auto", func(w *gameworld.World, e api.Event) {
 		if s, ok := e.(api.ActionStarted); ok && s.Autonomous {
 			started = append(started, s)
 			mawFree = append(mawFree, timeline.Free(w, timeline.Channel{Entity: maw, Body: creature}))
@@ -155,7 +155,7 @@ func TestACrawlingArmSwingsAtAPartyMemberInReach(t *testing.T) {
 	uid := f.w.UIDOf(crawling)
 	members := f.memberUIDs()
 	var swing *api.ActionStarted
-	f.w.Bus.SubscribeAll("test.crawling_swing", func(_ *sim.World, e api.Event) {
+	f.w.Bus.SubscribeAll("test.crawling_swing", func(_ *gameworld.World, e api.Event) {
 		if s, ok := e.(api.ActionStarted); ok && s.Source == uid && swing == nil {
 			swing = &s
 		}

@@ -21,10 +21,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
 )
 
@@ -32,7 +32,7 @@ import (
 type rig struct {
 	cfg game.Config
 	g   *game.Game
-	w   *sim.World
+	w   *gameworld.World
 }
 
 func newBundle(tb testing.TB) content.Bundle {
@@ -112,7 +112,7 @@ func TestSaveThenLoadWithASpawnedActorHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			_, err := w.Spawn("template.person.reaper", nil)
 			return err
 		},
@@ -137,7 +137,7 @@ func TestSaveThenLoadWithThePartyAndAFactHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			var err error
 			party, err = w.Spawn("template.party.main", nil)
 			return err
@@ -170,7 +170,7 @@ func TestSeenSurvivesSaveAndLoad(t *testing.T) {
 	for i := range 10 {
 		pick(t, r.g, i)
 	}
-	seenOf := func(w *sim.World) comp.Seen {
+	seenOf := func(w *gameworld.World) comp.Seen {
 		party, ok := anatomy.ControlledParty(w)
 		if !ok || !ecs.NewMap[comp.Seen](w.ECS).Has(party) {
 			t.Fatal("the controlled party has no Seen")

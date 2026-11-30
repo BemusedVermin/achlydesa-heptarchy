@@ -11,7 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // triggerSystem names the bus subscriber that runs content triggers.
@@ -29,8 +29,8 @@ type triggerIndex struct {
 // The runner is one subscriber to every event rather than one per kind: a typed subscription needs
 // the event's Go type, which content cannot name, and one subscriber that looks the kind up in the
 // index also keeps working when content is swapped for one that listens to more kinds.
-func installTriggers(w *sim.World) error {
-	err := w.RegisterSpawner(sim.Spawner{Name: "triggers", Apply: spawnTriggers})
+func installTriggers(w *gameworld.World) error {
+	err := w.RegisterSpawner(gameworld.Spawner{Name: "triggers", Apply: spawnTriggers})
 	if err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func installTriggers(w *sim.World) error {
 }
 
 // spawnTriggers records the trigger IDs of the template an entity came from.
-func spawnTriggers(w *sim.World, e ecs.Entity, t content.Template) error {
+func spawnTriggers(w *gameworld.World, e ecs.Entity, t content.Template) error {
 	if len(t.Triggers) == 0 {
 		return nil
 	}
@@ -48,7 +48,7 @@ func spawnTriggers(w *sim.World, e ecs.Entity, t content.Template) error {
 	return nil
 }
 
-func indexOf(w *sim.World) *triggerIndex {
+func indexOf(w *gameworld.World) *triggerIndex {
 	st := stateOf(w)
 	if st.triggers != nil && st.triggers.reg == w.Content {
 		return st.triggers
@@ -62,7 +62,7 @@ func indexOf(w *sim.World) *triggerIndex {
 }
 
 // validateTriggers checks that every trigger listens for a registered event kind.
-func validateTriggers(w *sim.World) []error {
+func validateTriggers(w *gameworld.World) []error {
 	var problems []error
 	for _, site := range w.Content.TriggerSites() {
 		if site.Trigger.On != "" && !w.Codec.HasEvent(site.Trigger.On) {
@@ -84,14 +84,14 @@ type firing struct {
 }
 
 // ownsTrigger says whether the entity's own trigger list holds the site, as a graft's does.
-func ownsTrigger(w *sim.World, e ecs.Entity, site content.TriggerSite) bool {
+func ownsTrigger(w *gameworld.World, e ecs.Entity, site content.TriggerSite) bool {
 	triggers := ecs.NewMap[comp.Triggers](w.ECS)
 	return triggers.Has(e) && slices.Contains(triggers.Get(e).IDs, site.ID)
 }
 
 // runTriggers applies the triggers that listen for e. Matches fire in UID order of the entity that
 // carries them, then in the order content lists them.
-func runTriggers(w *sim.World, e api.Event) {
+func runTriggers(w *gameworld.World, e api.Event) {
 	subjected, ok := e.(api.Subjected)
 	if !ok {
 		return
@@ -178,7 +178,7 @@ func roleUIDs(subjects map[string]api.UID, role content.TriggerRole) []api.UID {
 	return uids
 }
 
-func entityOf(w *sim.World, uid api.UID) ecs.Entity {
+func entityOf(w *gameworld.World, uid api.UID) ecs.Entity {
 	if uid == 0 {
 		return ecs.Entity{}
 	}
@@ -188,7 +188,7 @@ func entityOf(w *sim.World, uid api.UID) ecs.Entity {
 
 // carries reports whether the entity is something the trigger's owner applies to: a template's
 // entity, a part made of the material, a body under the status or a holder of the item.
-func carries(w *sim.World, e ecs.Entity, site content.TriggerSite) bool {
+func carries(w *gameworld.World, e ecs.Entity, site content.TriggerSite) bool {
 	switch site.Owner {
 	case content.OwnerTemplate:
 		triggers := ecs.NewMap[comp.Triggers](w.ECS)

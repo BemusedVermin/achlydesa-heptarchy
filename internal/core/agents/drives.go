@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 const (
@@ -24,8 +24,8 @@ const (
 // Install registers the drive, affordance and mind spawners, the satisfy and afford effects, the
 // per-phase drive tick, and the mind controller with its self picker. It needs effects and the
 // timeline installed first.
-func Install(w *sim.World) error {
-	if err := w.RegisterSpawner(sim.Spawner{Name: driveSpawner, Apply: spawnDrives}); err != nil {
+func Install(w *gameworld.World) error {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: driveSpawner, Apply: spawnDrives}); err != nil {
 		return err
 	}
 	if err := installLandmarks(w); err != nil {
@@ -60,12 +60,12 @@ func Install(w *sim.World) error {
 	if err != nil {
 		return err
 	}
-	return w.Systems.Register(sim.System{Name: driveSystem, Cadence: sim.PerPhase, Run: tickDrives})
+	return w.Systems.Register(gameworld.System{Name: driveSystem, Cadence: gameworld.PerPhase, Run: tickDrives})
 }
 
 // spawnDrives gives a body the drives its template lists, each with a weight of its own drawn
 // around the template's.
-func spawnDrives(w *sim.World, e ecs.Entity, t content.Template) error {
+func spawnDrives(w *gameworld.World, e ecs.Entity, t content.Template) error {
 	if len(t.Drives) == 0 {
 		return nil
 	}
@@ -86,7 +86,7 @@ func spawnDrives(w *sim.World, e ecs.Entity, t content.Template) error {
 // spawnSalt picks an individual's stream by its template and where it spawned, so the order chunks
 // load in never decides a weight. A body spawned nowhere, such as a party member, has only its UID,
 // which game start hands out in a fixed order.
-func spawnSalt(w *sim.World, e ecs.Entity) uint64 {
+func spawnSalt(w *gameworld.World, e ecs.Entity) uint64 {
 	hasher := fnv.New64a()
 	_, _ = fmt.Fprint(hasher, w.TemplateOf(e))
 	if positions := ecs.NewMap[comp.Pos](w.ECS); positions.Has(e) {
@@ -100,7 +100,7 @@ func spawnSalt(w *sim.World, e ecs.Entity) uint64 {
 
 // tickDrives raises every living body's drives by their rise formulas, then applies the thresholds
 // each level has reached. Bodies go in UID order and drives in ID order.
-func tickDrives(w *sim.World) error {
+func tickDrives(w *gameworld.World) error {
 	carriers := ecs.NewMap[comp.Drives](w.ECS)
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	var bodies []ecs.Entity
@@ -139,7 +139,7 @@ func tickDrives(w *sim.World) error {
 }
 
 // applyThresholds runs the effects of each threshold the level has reached, until the body dies.
-func applyThresholds(w *sim.World, body ecs.Entity, id api.ContentID, level float64) error {
+func applyThresholds(w *gameworld.World, body ecs.Entity, id api.ContentID, level float64) error {
 	drive, ok := w.Content.Drive(id)
 	if !ok {
 		return fmt.Errorf("agents: body %d carries unknown drive %q", w.UIDOf(body), id)

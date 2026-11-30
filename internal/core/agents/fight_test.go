@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -40,7 +40,7 @@ func (fightPlanner) Plan(_ agents.Snapshot, goal api.ContentID) (agents.Plan, bo
 type fightFixture struct {
 	t       *testing.T
 	g       *game.Game
-	w       *sim.World
+	w       *gameworld.World
 	fighter api.UID
 	foe     api.UID
 }
@@ -74,10 +74,10 @@ func newFightFixture(t *testing.T, terror float64) *fightFixture {
 		)
 		b.Templates[string(fighter)], b.Templates[string(foe)] = mind, enemy
 	}, func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			return agents.RegisterPlanner(w, fightPlans, fightPlanner{})
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			here, there := openPair(t, w)
 			body, err := w.Spawn(fighter, &comp.Pos{At: here})
 			if err != nil {
@@ -172,7 +172,7 @@ func TestTheMindDecidesAgainWhenTheFightIsOver(t *testing.T) {
 	if fx.controller() != agents.FightController {
 		t.Fatal("the mind never handed over the fight")
 	}
-	sim.Put(fx.w, fx.entity(fx.foe), comp.Dead{Tick: fx.w.Now})
+	gameworld.Put(fx.w, fx.entity(fx.foe), comp.Dead{Tick: fx.w.Now})
 	fx.run(200, func() bool { return fx.controller() == agents.MindController && fx.goal() != "goal.fight" })
 	if fx.controller() != agents.MindController || fx.goal() == "goal.fight" {
 		t.Errorf("after the fight: controller %q, goal %q; want the mind with another goal", fx.controller(), fx.goal())
@@ -180,7 +180,7 @@ func TestTheMindDecidesAgainWhenTheFightIsOver(t *testing.T) {
 }
 
 // openPair finds two standable cells two hexes apart that see each other, with room to back away.
-func openPair(tb testing.TB, w *sim.World) (api.Cell, api.Cell) {
+func openPair(tb testing.TB, w *gameworld.World) (api.Cell, api.Cell) {
 	tb.Helper()
 	for depth := range 8 {
 		for q := range 30 {

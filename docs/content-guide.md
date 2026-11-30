@@ -37,9 +37,9 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `text.cue` | only the schema of `text` |
 | `text/` | engine messages, one file per core package (`text/combat.cue`, `text/actions.cue`, ...) |
 
-The schemas themselves (`content.#Type` and the rest) are generated from the Go structs in `internal/content` into the `*_go_gen.cue` files. Never edit those by hand; a field the schema lacks needs an engine change.
+The schemas themselves (`content.#Type` and the rest) are generated from the Go structs in `internal/engine/registry` into the `*_go_gen.cue` files. Never edit those by hand; a field the schema lacks needs an engine change.
 
-A field with a fixed set of values, such as an action's `target`, takes a named Go type, and the schema accepts only its constants. To add a value, add a constant of that type in `internal/content` and run `go tool task schema`.
+A field with a fixed set of values, such as an action's `target`, takes a named Go type, and the schema accepts only its constants. To add a value, add a constant of that type in `internal/engine/registry` and run `go tool task schema`.
 
 ## IDs
 
@@ -89,7 +89,7 @@ A text ID with no entry renders as `[missing text: <id>]`. Look for that wheneve
 
 Most records embed `Data`: free `tags`, named numbers in `props` and named `lists`. Code never names a tag, prop or list; formulas, selectors and target filters do. `material.clay` lists `weak_to: ["type.soak", "type.relic"]`, and `rule.weak` reads it as `target.material.lists.weak_to`.
 
-Formulas are [Expr](https://expr-lang.org) strings, such as an action's `windup`, a trigger's `if`, or an effect's `amount`. What each formula can see is a struct in `internal/content/env.go`: `source` and `target` (a `BodyEnv` each), `chosen.<x>.id` (the records the player picked), `inventory`, `roll`, and a trigger event's params such as `cells`. An effect param that holds text is a literal, or a formula when it starts with `=`, as in `value: "= target.material.id"`.
+Formulas are [Expr](https://expr-lang.org) strings, such as an action's `windup`, a trigger's `if`, or an effect's `amount`. What each formula can see is a struct in `internal/engine/registry/env.go`: `source` and `target` (a `BodyEnv` each), `chosen.<x>.id` (the records the player picked), `inventory`, `roll`, and a trigger event's params such as `cells`. An effect param that holds text is a literal, or a formula when it starts with `=`, as in `value: "= target.material.id"`.
 
 ### `rules.cue` and `rule.<name>`
 
@@ -292,7 +292,7 @@ A test that needs a value sets it in `content/test`, or in its own copy from `Sa
 ## Checking your work
 
 1. `go tool task content` checks every file of both sets against the schemas (`cue vet`). It catches a wrong field or a value of the wrong kind.
-2. `go tool task test -- ./internal/content` loads both sets: it catches a dangling ID, a name that is not `text.<record id>`, a missing text, a value the vocabulary does not allow, and a formula outside effect params that does not compile.
+2. `go tool task test -- ./internal/engine/registry ./internal/content` loads both sets: it catches a dangling ID, a name that is not `text.<record id>`, a missing text, a value the vocabulary does not allow, and a formula outside effect params that does not compile.
 3. Step 2 also runs, on the production content, the checks a new game makes: it catches an unknown effect, event kind or selector, and a bad formula or ID in an effect's params. `go tool task test -- ./internal/core/game` starts games on the test content, which makes the same checks there.
 4. `go tool task run -- play --seed 1` plays the production content, which the binary carries inside it, so a build you copy elsewhere runs without a `content` folder. The binary holds the content as it was when built, so edits show only after a rebuild (`go run` and `go tool task run` rebuild each time). To play a folder as it is on disk, name it: `--content content/data` for your working copy, or `--content content/test` for the test content. With a folder, add `--dev` to reload the content each time you save a file, so a fight can be tuned without restarting. Look for `[missing text:` in what you see.
 

@@ -4,11 +4,11 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // Parts lists the parts attached to the body, sorted by UID. A part with no PartOf is not listed.
-func Parts(w *sim.World, body ecs.Entity) []ecs.Entity {
+func Parts(w *gameworld.World, body ecs.Entity) []ecs.Entity {
 	if !w.Alive(body) {
 		return nil
 	}
@@ -21,7 +21,7 @@ func Parts(w *sim.World, body ecs.Entity) []ecs.Entity {
 }
 
 // Functioning reports whether the part is attached to a living body and has integrity left.
-func Functioning(w *sim.World, part ecs.Entity) bool {
+func Functioning(w *gameworld.World, part ecs.Entity) bool {
 	if !w.Alive(part) {
 		return false
 	}
@@ -35,10 +35,10 @@ func Functioning(w *sim.World, part ecs.Entity) bool {
 }
 
 // Grants totals the values of the body's functioning parts' grants of one kind.
-func Grants(w *sim.World, body ecs.Entity, kind string) int { return GrantTotals(w, body)[kind] }
+func Grants(w *gameworld.World, body ecs.Entity, kind string) int { return GrantTotals(w, body)[kind] }
 
 // GrantTotals totals the values of the body's functioning parts' grants, by kind.
-func GrantTotals(w *sim.World, body ecs.Entity) map[string]int {
+func GrantTotals(w *gameworld.World, body ecs.Entity) map[string]int {
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	totals := map[string]int{}
 	for _, part := range Parts(w, body) {
@@ -53,7 +53,7 @@ func GrantTotals(w *sim.World, body ecs.Entity) map[string]int {
 }
 
 // Members lists the members of a party, sorted by UID. Party order is in comp.Party.Order.
-func Members(w *sim.World, party ecs.Entity) []ecs.Entity {
+func Members(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	if !w.Alive(party) {
 		return nil
 	}

@@ -4,11 +4,13 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 // BodiesView is what the party can see of every body in sight: their parts, what is known of them,
 // which parts are busy, and what is about to land on whom.
 #BodiesView: {
 	// Current is the body deciding now, or 0.
-	current: #UID @go(Current)
+	current: kernel.#UID @go(Current,UID)
 
 	// Bodies is every body in sight and every member of the party, by UID.
 	bodies: [...#BodyView] @go(Bodies,[]BodyView)
@@ -19,8 +21,8 @@ package api
 
 // BodyView is one body.
 #BodyView: {
-	uid:  #UID   @go(UID)
-	name: string @go(Name)
+	uid:  kernel.#UID @go(UID,UID)
+	name: string      @go(Name)
 
 	// Rendered faction name, or empty when it has none
 	faction?: string @go(Faction)
@@ -38,12 +40,12 @@ package api
 
 // ChannelView is one part of a body, which acts on its own.
 #ChannelView: {
-	uid:           #UID   @go(UID)
-	name:          string @go(Name)
-	slot:          string @go(Slot)
-	integrity:     int    @go(Integrity)
-	max_integrity: int    @go(MaxIntegrity)
-	graft:         bool   @go(Graft)
+	uid:           kernel.#UID @go(UID,UID)
+	name:          string      @go(Name)
+	slot:          string      @go(Slot)
+	integrity:     int         @go(Integrity)
+	max_integrity: int         @go(MaxIntegrity)
+	graft:         bool        @go(Graft)
 
 	// Material is the rendered name of what the part is made of, or "?" when the party does not
 	// know. A member's own parts are always known.
@@ -67,7 +69,7 @@ package api
 	action: string @go(Action)
 
 	// The body aimed at, or 0
-	target: #UID @go(Target)
+	target: kernel.#UID @go(Target,UID)
 
 	// Ticks until it lands
 	lands: int64 @go(Lands)
@@ -78,10 +80,10 @@ package api
 
 // ThreatView is a pending action aimed at a member of the party.
 #ThreatView: {
-	attacker:     #UID   @go(Attacker)
-	target:       #UID   @go(Target)
-	target_part?: #UID   @go(TargetPart)
-	action:       string @go(Action)
+	attacker:     kernel.#UID @go(Attacker,UID)
+	target:       kernel.#UID @go(Target,UID)
+	target_part?: kernel.#UID @go(TargetPart,UID)
+	action:       string      @go(Action)
 
 	// Ticks until it lands
 	lands: int64 @go(Lands)

@@ -10,14 +10,14 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // interrupted is the reason given when an effect cancels an action.
 const interrupted api.ContentID = "text.effects.interrupted"
 
-func registerTiming(w *sim.World) error {
+func registerTiming(w *gameworld.World) error {
 	channelsKind := map[string]Kind{"channels": KindChannels}
 	for _, p := range []Primitive{
 		{Name: "lock", Params: []string{"channels", "ticks"}, Kinds: channelsKind, Apply: applyLock},
@@ -37,7 +37,7 @@ func registerTiming(w *sim.World) error {
 }
 
 // WindingUp lists the pending actions that use the channel, so taking the channel away can cancel them.
-func WindingUp(w *sim.World, c timeline.Channel) []ecs.Entity {
+func WindingUp(w *gameworld.World, c timeline.Channel) []ecs.Entity {
 	pendings := ecs.NewMap[comp.Pending](w.ECS)
 	landings := ecs.NewMap[comp.Landing](w.ECS)
 	uid := w.UIDOf(c.Entity)

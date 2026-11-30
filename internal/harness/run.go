@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // policyStream is the second PCG word of the policy generator, so it differs from any core stream.
@@ -25,11 +25,11 @@ type Policy interface {
 }
 
 // RandomPolicy picks uniformly among the enabled options.
-type RandomPolicy struct{ rng *rng.Generator }
+type RandomPolicy struct{ rng *kernel.Stream }
 
 // NewRandomPolicy returns a RandomPolicy whose choices depend only on seed.
 func NewRandomPolicy(seed uint64) *RandomPolicy {
-	return &RandomPolicy{rng: rng.NewGenerator(seed, policyStream)}
+	return &RandomPolicy{rng: kernel.NewStream(seed, policyStream)}
 }
 
 // Choose implements [Policy].

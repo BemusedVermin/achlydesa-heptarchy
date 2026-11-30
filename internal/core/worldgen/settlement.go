@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // SettlementStream names the random stream a settlement's layout draws from.
@@ -88,7 +88,7 @@ type settler struct {
 	street   api.ContentID
 	center   api.Hex
 	bounds   hexmap.Bounds
-	gen      *rng.Generator
+	gen      *kernel.Stream
 	shapes   map[api.ContentID]pieceShape
 	occupied map[api.Cell]bool
 	open     []openDoor
@@ -116,7 +116,7 @@ func LaySettlement(reg *content.Registry, id api.ContentID, seed uint64) (Settle
 		bounds: hexmap.Bounds{
 			MaxCol: world.Cols - 1, MaxRow: world.Rows - 1, MinDepth: world.MinDepth, MaxDepth: world.MaxDepth,
 		},
-		gen:      rng.New(seed).Derived(SettlementStream, hash.Sum64()),
+		gen:      kernel.NewStreams(seed).Derived(SettlementStream, hash.Sum64()),
 		shapes:   map[api.ContentID]pieceShape{},
 		occupied: map[api.Cell]bool{},
 		used:     map[api.ContentID]int{},

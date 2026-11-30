@@ -9,8 +9,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 	water           = api.ContentID("item.water")
 )
 
-func spawnAt(tb testing.TB, w *sim.World, template api.ContentID, at api.Cell) ecs.Entity {
+func spawnAt(tb testing.TB, w *gameworld.World, template api.ContentID, at api.Cell) ecs.Entity {
 	tb.Helper()
 	e, err := w.Spawn(template, &comp.Pos{At: at})
 	if err != nil {
@@ -28,7 +28,7 @@ func spawnAt(tb testing.TB, w *sim.World, template api.ContentID, at api.Cell) e
 	return e
 }
 
-func sourceOf(w *sim.World, e ecs.Entity) comp.Source {
+func sourceOf(w *gameworld.World, e ecs.Entity) comp.Source {
 	return *ecs.NewMap[comp.Source](w.ECS).Get(e)
 }
 
@@ -41,7 +41,7 @@ func TestSourceRefillsByItsRateAndNeverAboveMax(t *testing.T) {
 	well := spawnAt(t, w, wellTemplate, api.Cell{})
 	ecs.NewMap[comp.Source](w.ECS).Get(well).Stock = 2
 	for _, want := range []int{5, 8, 10, 10} {
-		if err := w.Systems.Run(w, sim.PerPhase); err != nil {
+		if err := w.Systems.Run(w, gameworld.PerPhase); err != nil {
 			t.Fatal(err)
 		}
 		if got := sourceOf(w, well).Stock; got != want {
@@ -57,7 +57,7 @@ func TestANegativeRefillIsAContentError(t *testing.T) {
 		b.Templates[wellTemplate] = well
 	})
 	spawnAt(t, w, wellTemplate, api.Cell{})
-	if err := w.Systems.Run(w, sim.PerPhase); err == nil {
+	if err := w.Systems.Run(w, gameworld.PerPhase); err == nil {
 		t.Error("a refill of -1 ran without an error")
 	}
 }

@@ -10,9 +10,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -26,14 +26,14 @@ const (
 	rethinkSystem   = "agents.rethink"
 )
 
-func installFight(w *sim.World) error {
+func installFight(w *gameworld.World) error {
 	if err := RegisterPicker(w, EngagePicker, engagePicker{}); err != nil {
 		return err
 	}
 	if err := RegisterPicker(w, FleePicker, fleePicker{}); err != nil {
 		return err
 	}
-	return w.Systems.Register(sim.System{Name: rethinkSystem, Cadence: sim.PerEntry, Run: rethink})
+	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: gameworld.PerEntry, Run: rethink})
 }
 
 // hostileBelief is a body the agent believes is hostile and near, and the cell it believes it in.
@@ -44,7 +44,7 @@ type hostileBelief struct {
 
 // believedHostiles lists the bodies the body believes hostile and near, in UID order: seen within
 // agents.hostile_ticks, within sight radius of where it saw them, and not seen dead.
-func believedHostiles(w *sim.World, body ecs.Entity) ([]hostileBelief, error) {
+func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, error) {
 	cfg := w.Content.Agents()
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if cfg.AtClaim == "" || cfg.HostileTicks <= 0 || !w.Alive(body) || !positions.Has(body) {
@@ -87,7 +87,7 @@ func believedHostiles(w *sim.World, body ecs.Entity) ([]hostileBelief, error) {
 // and the plan is dropped; the hunter takes over from the next decision.
 type engagePicker struct{}
 
-func (engagePicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
+func (engagePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	if err := sense(w, body); err != nil {
 		return actions.Intent{}, false, err
 	}
@@ -102,7 +102,7 @@ func (engagePicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent,
 // with no cell that gets it farther fights instead.
 type fleePicker struct{}
 
-func (fleePicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
+func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if w.Map == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
@@ -146,14 +146,14 @@ func (fleePicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent, b
 }
 
 // Finished says the flight is over once no hostile is believed near.
-func (fleePicker) Finished(w *sim.World, body ecs.Entity, _ Step) bool {
+func (fleePicker) Finished(w *gameworld.World, body ecs.Entity, _ Step) bool {
 	foes, err := believedHostiles(w, body)
 	return err == nil && len(foes) == 0
 }
 
 // rethink lets a delegated mind choose its goal again every agents.think_ticks, and takes the body
 // back from its delegate when the goal changes, so a fight can end in flight and a flight in a fight.
-func rethink(w *sim.World) error {
+func rethink(w *gameworld.World) error {
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	far := ecs.NewMap[comp.Far](w.ECS)
 	minds := ecs.NewMap[comp.Mind](w.ECS)

@@ -7,13 +7,13 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // unloadFar drops loaded chunks past the world's chunk budget, farthest from every party member first,
 // ties by key. A chunk within the near radius of a member is kept even over budget.
-func unloadFar(w *sim.World) {
+func unloadFar(w *gameworld.World) {
 	world := w.Content.World()
 	if w.Map == nil || world.ChunkBudget <= 0 {
 		return
@@ -51,7 +51,7 @@ func unloadFar(w *sim.World) {
 }
 
 // memberChunks lists the chunk of every party member that stands somewhere.
-func memberChunks(w *sim.World) []hexmap.ChunkKey {
+func memberChunks(w *gameworld.World) []hexmap.ChunkKey {
 	var out []hexmap.ChunkKey
 	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
 	for query.Next() {

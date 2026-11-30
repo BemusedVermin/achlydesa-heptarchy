@@ -25,7 +25,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 - **chosen**: in an action's formulas, the records the player picked (`chosen.<x>.id`).
 - **params**: a trigger event's numbers, such as `cells` (`api.Params`).
 - **form**: one of the seven combat actions, tagged `form` in `forms.cue`. Not a separate record.
-- **world**: the one continuous, bounded space of cells everything stands in (`sim.World.Map`, `world.cue`). There is no **map** as a unit of the world: `hexmap.Map` is only the store of its cells, and the map the player sees is the plan view of it.
+- **world**: the one continuous, bounded space of cells everything stands in (`gameworld.World.Map`, `world.cue`). There is no **map** as a unit of the world: `hexmap.Map` is only the store of its cells, and the map the player sees is the plan view of it.
 - **place**: a piece of the world set at a fixed position, either hand-made or built from pieces by the settlement stage, such as a town (`place.` IDs, `places/`).
 - **drive**: a need or a desire, a content record each agent weighs by its own weight. Personality is the set of weights.
 - **need**: a drive that can kill, rising with time (water, food, rest) or with what happens to the body (safety, raised by being hit or by a neighbour dying).
@@ -49,7 +49,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 - **still**: the controller for a creature that keeps still (`still_ticks`). Not rest.
 - **inventory**: what a body carries, a list of item stacks (`comp.Inventory`, `inventory:`). The word "pack" is not used.
 - **timeline**: the shared queue of entries (what was once called the turn queue).
-- **per-entry**: runs after each timeline entry (`sim.PerEntry`).
+- **per-entry**: runs after each timeline entry (`gameworld.PerEntry`).
 - **systems due**: the timeline's flag that per-entry systems have not yet run (`SystemsDue`).
 - **wild**: the hostile creatures as a side (`faction.wild`). The deep is the place.
 - **text ID**: a record's name is `text.<record id>` and sits beside the record. An engine message is `text.<package>.<event>` in that package's file under `text/`.

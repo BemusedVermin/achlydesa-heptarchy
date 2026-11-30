@@ -4,7 +4,7 @@
 
 package comp
 
-import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // Mind is what a body the mind controller decides for is working on. Use the agents package rather
 // than changing it.
@@ -16,7 +16,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 	thought?: int64 @go(Thought)
 
 	// Goal is the "goal." ID the body works toward, or empty for none.
-	goal?: api.#ContentID @go(Goal)
+	goal?: kernel.#ContentID @go(Goal,api.ContentID)
 
 	// Plan has no steps while the body has no plan.
 	plan: #Plan @go(Plan)
@@ -31,7 +31,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // Plan is the steps a planner found for a goal ("goal." ID), in the order they run, and the claims
 // they hold while they run. GOAP and HTN both make one.
 #Plan: {
-	goal?: api.#ContentID @go(Goal)
+	goal?: kernel.#ContentID @go(Goal,api.ContentID)
 	steps?: [...#PlanStep] @go(Steps,[]PlanStep)
 	claims?: [...#Claim] @go(Claims,[]Claim)
 }
@@ -39,24 +39,24 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // PlanStep is one operator ("operator." ID) of a plan, and what its action is aimed at: nil for an
 // action on the agent itself or on nothing.
 #PlanStep: {
-	operator: api.#ContentID     @go(Operator)
+	operator: kernel.#ContentID  @go(Operator,api.ContentID)
 	target?:  null | #PlanTarget @go(Target,*PlanTarget)
 }
 
 // PlanTarget is the thing a step's action is aimed at, with the cell the agent believes it is in, or
 // a cell alone when Subject is 0.
 #PlanTarget: {
-	subject?: api.#UID  @go(Subject)
-	at:       api.#Cell @go(At)
+	subject?: kernel.#UID  @go(Subject,api.UID)
+	at:       kernel.#Cell @go(At,api.Cell)
 }
 
 // Claim reserves a thing for one agent's plan, so no other plan counts on it. With an item ("item."
 // ID) it claims N of the thing's stock of that item, and other agents may claim the rest; without
 // one it claims the whole thing, such as a bed.
 #Claim: {
-	target: api.#UID       @go(Target)
-	item?:  api.#ContentID @go(Item)
-	n?:     int            @go(N)
+	target: kernel.#UID       @go(Target,api.UID)
+	item?:  kernel.#ContentID @go(Item,api.ContentID)
+	n?:     int               @go(N)
 }
 
 // Claims are the claims a body holds for its plan; they end when the plan does. Use the agents
@@ -78,6 +78,6 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 // FarHop is one stop of a far route: the cell the body is put in, and the tick it gets there.
 #FarHop: {
-	at:     api.#Cell @go(At)
-	arrive: int64     @go(Arrive)
+	at:     kernel.#Cell @go(At,api.Cell)
+	arrive: int64        @go(Arrive)
 }

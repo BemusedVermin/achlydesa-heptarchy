@@ -8,7 +8,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // SeekGroundPicker is the target picker that steps toward the least decayed ground the agent
@@ -19,7 +19,7 @@ const SeekGroundPicker = "seek_ground"
 type seekGroundPicker struct{}
 
 // decayUnderfoot is the decay level of the ground the body stands in, 0 with no geography or position.
-func decayUnderfoot(w *sim.World, body ecs.Entity) (int64, error) {
+func decayUnderfoot(w *gameworld.World, body ecs.Entity) (int64, error) {
 	geography := w.Content.World().Geography
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if geography == "" || !positions.Has(body) {
@@ -34,7 +34,7 @@ func decayUnderfoot(w *sim.World, body ecs.Entity) (int64, error) {
 	return level, nil
 }
 
-func (seekGroundPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (seekGroundPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	here, err := decayUnderfoot(w, body)
 	if err != nil {
 		return actions.Intent{}, false, err
@@ -50,7 +50,7 @@ func (seekGroundPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.
 	return wanderPicker{}.Pick(w, body, step)
 }
 
-func (seekGroundPicker) Finished(w *sim.World, body ecs.Entity, _ Step) bool {
+func (seekGroundPicker) Finished(w *gameworld.World, body ecs.Entity, _ Step) bool {
 	here, err := decayUnderfoot(w, body)
 	return err == nil && here == 0
 }

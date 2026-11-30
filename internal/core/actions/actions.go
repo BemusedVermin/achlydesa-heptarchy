@@ -11,14 +11,14 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // StepRules reads the party config's limits on how far a body can climb or drop in one step.
-func StepRules(w *sim.World) hexmap.StepRules {
+func StepRules(w *gameworld.World) hexmap.StepRules {
 	cfg := w.Content.Party()
 	return hexmap.StepRules{MaxStepUp: cfg.MaxStepUp, MaxStepDown: cfg.MaxStepDown, MaxDrop: cfg.MaxDrop}
 }
@@ -47,10 +47,10 @@ type Modifier struct {
 }
 
 // Validator is an extra check on an intent: ok, or why not.
-type Validator func(w *sim.World, in Intent) (ok bool, reason api.Text)
+type Validator func(w *gameworld.World, in Intent) (ok bool, reason api.Text)
 
 // ModifierFunc is a hook that says what an intent's choices add to it.
-type ModifierFunc func(w *sim.World, in Intent) Modifier
+type ModifierFunc func(w *gameworld.World, in Intent) Modifier
 
 // why is the reason text for one of this package's own refusals.
 func why(id string) api.Text { return api.Text{ID: api.ContentID("text.actions." + id)} }
@@ -81,7 +81,7 @@ func (p *plan) intent() Intent {
 	}
 }
 
-func (p *plan) context(w *sim.World) *effects.Context {
+func (p *plan) context(w *gameworld.World) *effects.Context {
 	return &effects.Context{
 		World: w, Source: p.actor, Used: p.channels, Target: p.target, TargetPart: p.part, Dir: p.dir,
 		Choices: p.choices, Action: p.id,
@@ -92,7 +92,7 @@ func (p *plan) context(w *sim.World) *effects.Context {
 // whom, what targets an action has and which values a choice offers, so it must not outlive the
 // operation: the world may change between operations.
 type evaluator struct {
-	w          *sim.World
+	w          *gameworld.World
 	st         *state
 	identities *ecs.Map[comp.Identity]
 	positions  *ecs.Map[comp.Pos]
@@ -107,7 +107,7 @@ type evaluator struct {
 	valueMemo map[valueKey][]string
 }
 
-func newEvaluator(w *sim.World) *evaluator {
+func newEvaluator(w *gameworld.World) *evaluator {
 	return &evaluator{
 		w: w, st: stateOf(w),
 		identities: ecs.NewMap[comp.Identity](w.ECS),
@@ -437,7 +437,7 @@ func (ev *evaluator) verdict(p *plan) api.Text {
 
 // Validate says whether the body may start the intent right now, and if not, why. A content bug
 // (a formula that fails) counts as a refusal here and is an error from Start.
-func Validate(w *sim.World, in Intent) (ok bool, reason api.Text) {
+func Validate(w *gameworld.World, in Intent) (ok bool, reason api.Text) {
 	p, reason := newEvaluator(w).validate(in)
 	return p != nil, reason
 }
@@ -455,14 +455,14 @@ func (ev *evaluator) validate(in Intent) (*plan, api.Text) {
 }
 
 // Start validates the intent, applies its start effects, occupies its channels and lands it or schedules it.
-func Start(w *sim.World, in Intent) error { return startIntent(w, in, false) }
+func Start(w *gameworld.World, in Intent) error { return startIntent(w, in, false) }
 
 // StartAutonomous is Start for an action a graft takes on its own: the same checks and wind-up,
 // and the ActionStarted event says it was autonomous.
-func StartAutonomous(w *sim.World, in Intent) error { return startIntent(w, in, true) }
+func StartAutonomous(w *gameworld.World, in Intent) error { return startIntent(w, in, true) }
 
 // startIntent is Start's own check: unlike validate, it reports a content bug as an error.
-func startIntent(w *sim.World, in Intent, autonomous bool) error {
+func startIntent(w *gameworld.World, in Intent, autonomous bool) error {
 	ev := newEvaluator(w)
 	p, reason, err := ev.evaluate(in, true)
 	switch {
@@ -632,7 +632,7 @@ func (ev *evaluator) landingPlan(pending ecs.Entity) (*plan, api.Text, error) {
 }
 
 // resolveLanding lands a pending action, or publishes its miss when a channel it used is gone.
-func resolveLanding(w *sim.World, pending ecs.Entity) error {
+func resolveLanding(w *gameworld.World, pending ecs.Entity) error {
 	ev := newEvaluator(w)
 	p, reason, err := ev.landingPlan(pending)
 	if err != nil {
@@ -649,7 +649,7 @@ func resolveLanding(w *sim.World, pending ecs.Entity) error {
 }
 
 // labelLanding describes a pending action for the timeline view.
-func labelLanding(w *sim.World, pending ecs.Entity) string {
+func labelLanding(w *gameworld.World, pending ecs.Entity) string {
 	ev := newEvaluator(w)
 	pend := ecs.NewMap[comp.Pending](w.ECS).Get(pending)
 	landing := ecs.NewMap[comp.Landing](w.ECS).Get(pending)

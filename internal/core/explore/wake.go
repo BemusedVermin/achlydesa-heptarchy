@@ -11,18 +11,18 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // SetRestPlace records where the party wakes after a wipe.
-func SetRestPlace(w *sim.World, party ecs.Entity, at api.Cell) {
-	sim.Put(w, party, comp.RestPlace{At: at})
+func SetRestPlace(w *gameworld.World, party ecs.Entity, at api.Cell) {
+	gameworld.Put(w, party, comp.RestPlace{At: at})
 }
 
 // CanWake reports whether the controlled party has a rest place and a downed member to get up. A
 // party of the dead only has nothing to wake.
-func CanWake(w *sim.World) bool {
+func CanWake(w *gameworld.World) bool {
 	party, ok := anatomy.ControlledParty(w)
 	if !ok || !ecs.NewMap[comp.RestPlace](w.ECS).Has(party) {
 		return false
@@ -35,7 +35,7 @@ func CanWake(w *sim.World) bool {
 // integrity and back on the timeline under their template's controller. Every member who is not
 // dead is set down around the rest cell; the dead stay where they fell. The caller advances the
 // clock first, so the members decide from the time they wake. It does nothing unless [CanWake].
-func Wake(w *sim.World) error {
+func Wake(w *gameworld.World) error {
 	if !CanWake(w) {
 		return nil
 	}
@@ -67,8 +67,8 @@ func Wake(w *sim.World) error {
 		}
 		taken[at] = true
 		pos := comp.Pos{At: at}
-		sim.Put(w, member, pos)
-		sim.Put(w, member, comp.Trail{Last: at})
+		gameworld.Put(w, member, pos)
+		gameworld.Put(w, member, comp.Trail{Last: at})
 		if !downed.Has(member) {
 			continue
 		}
@@ -98,7 +98,7 @@ func Wake(w *sim.World) error {
 
 // leadFromStanding makes the first member in party order who is not dead the leader, when the
 // leader is dead, so that the party wakes with somebody deciding for it.
-func leadFromStanding(w *sim.World, party ecs.Entity) {
+func leadFromStanding(w *gameworld.World, party ecs.Entity) {
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	if leader, ok := w.ByUID(state.Leader); ok && !dead.Has(leader) {
@@ -112,7 +112,7 @@ func leadFromStanding(w *sim.World, party ecs.Entity) {
 	}
 }
 
-func markSeenByParty(w *sim.World, party ecs.Entity) error {
+func markSeenByParty(w *gameworld.World, party ecs.Entity) error {
 	sight, err := partySight(w, party)
 	if err != nil {
 		return err

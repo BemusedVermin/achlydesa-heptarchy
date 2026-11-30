@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 func TestAGraftedDeserterTakesThePieceWithIt(t *testing.T) {
@@ -44,7 +44,7 @@ func TestAGraftedDeserterTakesThePieceWithIt(t *testing.T) {
 func TestATamedClayConsumesACorpseForItsDrive(t *testing.T) {
 	const tamed = api.ContentID("template.creature.tamed_clay")
 	var clay, beast api.UID
-	g, w := familyGame(t, nil, []api.ContentID{tamed}, func(w *sim.World, here, there api.Cell) error {
+	g, w := familyGame(t, nil, []api.ContentID{tamed}, func(w *gameworld.World, here, there api.Cell) error {
 		body, err := w.Spawn(tamed, &comp.Pos{At: here})
 		if err != nil {
 			return err

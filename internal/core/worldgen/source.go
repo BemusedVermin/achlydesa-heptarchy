@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // Fixed is what worldgen needs of the hand-made layer: the fixed places set in the world's fill.
@@ -58,7 +58,7 @@ type Context struct {
 	Open hexmap.Terrain
 	// Rand depends only on the world seed, the export count, the chunk key and the stage's place in the
 	// geography, so a chunk comes out the same whatever order chunks are built in.
-	Rand *rng.Generator
+	Rand *kernel.Stream
 	// Params is the stage's own copy.
 	Params map[string]float64
 	// Fixed must only be read.
@@ -98,7 +98,7 @@ func (m *memo) do(compute func() (any, error)) (any, error) {
 // chunks may be built on several goroutines at once.
 type Source struct {
 	seed        uint64
-	streams     *rng.Streams
+	streams     *kernel.Streams
 	open        hexmap.Terrain
 	exportCount uint64
 	bounds      hexmap.Bounds
@@ -121,7 +121,7 @@ func NewSource(cfg Config) (*Source, error) {
 	}
 	src := &Source{
 		seed:        cfg.Seed,
-		streams:     rng.New(cfg.Seed),
+		streams:     kernel.NewStreams(cfg.Seed),
 		open:        cfg.Open,
 		exportCount: cfg.ExportCount,
 		bounds:      cfg.Bounds,

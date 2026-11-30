@@ -14,7 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // fixture is a running game started in one of the test places.
@@ -22,7 +22,7 @@ type fixture struct {
 	t   *testing.T
 	cfg game.Config
 	g   *game.Game
-	w   *sim.World
+	w   *gameworld.World
 }
 
 // newFixture starts the test content's party in the named place, or at its own start if empty.

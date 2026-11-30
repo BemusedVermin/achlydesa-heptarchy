@@ -14,8 +14,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
@@ -39,7 +39,7 @@ type lod struct {
 	dueKnown bool
 }
 
-func lodOf(w *sim.World) *lod {
+func lodOf(w *gameworld.World) *lod {
 	res := ecs.NewResource[lod](w.ECS)
 	if !res.Has() {
 		res.Add(&lod{})
@@ -47,14 +47,14 @@ func lodOf(w *sim.World) *lod {
 	return res.Get()
 }
 
-func installLOD(w *sim.World) error {
-	return w.Systems.Register(sim.System{Name: farSystem, Cadence: sim.PerEntry, Run: runFar})
+func installLOD(w *gameworld.World) error {
+	return w.Systems.Register(gameworld.System{Name: farSystem, Cadence: gameworld.PerEntry, Run: runFar})
 }
 
 // Near reports whether the body is within world.near_chunks chunks of a party member, by the chunk it
 // stands in. A body with no position counts as near, and every body counts as far while no party member
 // stands anywhere.
-func Near(w *sim.World, body ecs.Entity) bool {
+func Near(w *gameworld.World, body ecs.Entity) bool {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if !positions.Has(body) {
 		return true
@@ -62,13 +62,13 @@ func Near(w *sim.World, body ecs.Entity) bool {
 	return nearMembers(w, hexmap.KeyOf(positions.Get(body).At), memberChunks(w))
 }
 
-func nearMembers(w *sim.World, key hexmap.ChunkKey, members []hexmap.ChunkKey) bool {
+func nearMembers(w *gameworld.World, key hexmap.ChunkKey, members []hexmap.ChunkKey) bool {
 	radius := w.Content.World().NearChunks
 	return slices.ContainsFunc(members, func(m hexmap.ChunkKey) bool { return hexmap.ChunkDistance(key, m) <= radius })
 }
 
 // memberChunks lists the chunks party members stand in, each once, in key order.
-func memberChunks(w *sim.World) []hexmap.ChunkKey {
+func memberChunks(w *gameworld.World) []hexmap.ChunkKey {
 	var out []hexmap.ChunkKey
 	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
 	for query.Next() {
@@ -81,16 +81,16 @@ func memberChunks(w *sim.World) []hexmap.ChunkKey {
 
 // demote takes a body that has walked out of reach of the party off the timeline. It drops its plan,
 // which a far decision makes again at goal level at once.
-func demote(w *sim.World, body ecs.Entity) {
+func demote(w *gameworld.World, body ecs.Entity) {
 	drop(w, body)
-	sim.Put(w, body, comp.Far{Decides: w.Now})
+	gameworld.Put(w, body, comp.Far{Decides: w.Now})
 	timeline.Park(w, body)
 	lodOf(w).dueKnown = false
 }
 
 // promote puts a far body that has come near the party on the free standable cell nearest the one it is
 // believed in, and back on the timeline to decide cell by cell. Its far plan is dropped.
-func promote(w *sim.World, body ecs.Entity) error {
+func promote(w *gameworld.World, body ecs.Entity) error {
 	pos := ecs.NewMap[comp.Pos](w.ECS).Get(body)
 	at, err := placeNear(w, body, pos.At)
 	if err != nil {
@@ -107,7 +107,7 @@ func promote(w *sim.World, body ecs.Entity) error {
 }
 
 // placeNear finds the free standable cell nearest from by [hexmap.CellDistance], ties by cell order.
-func placeNear(w *sim.World, body ecs.Entity, from api.Cell) (api.Cell, error) {
+func placeNear(w *gameworld.World, body ecs.Entity, from api.Cell) (api.Cell, error) {
 	if w.Map == nil {
 		return from, nil
 	}
@@ -138,7 +138,7 @@ func placeNear(w *sim.World, body ecs.Entity, from api.Cell) (api.Cell, error) {
 // runFar promotes the far bodies the party has come near, then lets each far body whose turn has come
 // decide. It runs after every timeline entry but does little until the party changes chunk or a far
 // decision is due.
-func runFar(w *sim.World) error {
+func runFar(w *gameworld.World) error {
 	st := lodOf(w)
 	members := memberChunks(w)
 	if !st.valid || !slices.Equal(members, st.members) {
@@ -175,7 +175,7 @@ func runFar(w *sim.World) error {
 }
 
 // farBodies lists the far bodies with a position, in UID order.
-func farBodies(w *sim.World) []ecs.Entity {
+func farBodies(w *gameworld.World) []ecs.Entity {
 	var out []ecs.Entity
 	query := ecs.NewFilter2[comp.Far, comp.Pos](w.ECS).Query()
 	for query.Next() {
@@ -197,7 +197,7 @@ type planJob struct {
 
 // decideFar has each due body arrive where its route has brought it, choose a goal, and act on its plan:
 // the plans it needs are made on other goroutines from snapshots, then adopted in UID order.
-func decideFar(w *sim.World, due []ecs.Entity, members []hexmap.ChunkKey) error {
+func decideFar(w *gameworld.World, due []ecs.Entity, members []hexmap.ChunkKey) error {
 	if len(due) == 0 {
 		return nil
 	}
@@ -275,7 +275,7 @@ func planAll(jobs []planJob) {
 
 // landmarkIndex is every landmark that stands somewhere, by the chunk it stands in, each chunk's in UID
 // order: what a far body learns on reaching a chunk, in place of looking.
-func landmarkIndex(w *sim.World) map[hexmap.ChunkKey][]sighting {
+func landmarkIndex(w *gameworld.World) map[hexmap.ChunkKey][]sighting {
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
 	var all []ecs.Entity
 	query := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Query()
@@ -297,7 +297,7 @@ func landmarkIndex(w *sim.World) map[hexmap.ChunkKey][]sighting {
 // arrive moves the body through the stops of its route it has reached by now, learning the landmarks of
 // each chunk it reaches. It reports true when a stop brought it near the party and it was promoted.
 func arrive(
-	w *sim.World,
+	w *gameworld.World,
 	body ecs.Entity,
 	members []hexmap.ChunkKey,
 	marks map[hexmap.ChunkKey][]sighting,
@@ -326,7 +326,7 @@ func arrive(
 // runFarSteps carries out the body's plan at goal level: a step to a cell starts a route over the chunk
 // graph and waits for it, a wandering step heads for a neighboring chunk, and any other step does its
 // action's effects at once, with no cell path and no timeline. A step that cannot be done drops the plan.
-func runFarSteps(w *sim.World, body ecs.Entity) error {
+func runFarSteps(w *gameworld.World, body ecs.Entity) error {
 	minds := ecs.NewMap[comp.Mind](w.ECS)
 	for {
 		skipFinished(w, body)
@@ -375,7 +375,7 @@ func runFarSteps(w *sim.World, body ecs.Entity) error {
 }
 
 // graphOf is the world's chunk graph, or nil when it has none.
-func graphOf(w *sim.World) *worldgen.Graph {
+func graphOf(w *gameworld.World) *worldgen.Graph {
 	res := ecs.NewResource[worldgen.Graph](w.ECS)
 	if !res.Has() {
 		return nil
@@ -386,7 +386,7 @@ func graphOf(w *sim.World) *worldgen.Graph {
 // travel routes the body to the step's target cell over the chunk graph, a stop at each chunk on the
 // way, arriving as fast as its steps would carry it along the route's cost. It reports false when no
 // route is found.
-func travel(w *sim.World, body ecs.Entity, step Step) (bool, error) {
+func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 	graph := graphOf(w)
 	if step.Target == nil || graph == nil {
 		return false, nil
@@ -420,7 +420,7 @@ func travel(w *sim.World, body ecs.Entity, step Step) (bool, error) {
 
 // wanderFar sends the body to a neighboring chunk the graph joins to its own, drawn from the body's own
 // sequence.
-func wanderFar(w *sim.World, body ecs.Entity) (bool, error) {
+func wanderFar(w *gameworld.World, body ecs.Entity) (bool, error) {
 	graph := graphOf(w)
 	if graph == nil {
 		return false, nil
@@ -443,7 +443,7 @@ func wanderFar(w *sim.World, body ecs.Entity) (bool, error) {
 // act does a step's action at once, as a far body does: its start and landing effects apply, when they
 // could apply now, as the operator's [FarPicker] aims them, or else at the step's target or the body
 // itself. It reports false when they could not, or there is nothing to aim at.
-func act(w *sim.World, body ecs.Entity, step Step, op content.Operator) (bool, error) {
+func act(w *gameworld.World, body ecs.Entity, step Step, op content.Operator) (bool, error) {
 	action, ok := w.Content.Action(op.Does.Action)
 	if !ok {
 		return false, fmt.Errorf("agents: operator %q names unknown action %q", step.Operator, op.Does.Action)
@@ -468,7 +468,7 @@ func act(w *sim.World, body ecs.Entity, step Step, op content.Operator) (bool, e
 
 // aimFar picks what a far step's action lands on: what the operator's [FarPicker] picks, else the step's
 // target, else the body. It reports false when the named target is gone or the picker finds nothing.
-func aimFar(w *sim.World, body ecs.Entity, step Step, op content.Operator) (actions.Intent, bool, error) {
+func aimFar(w *gameworld.World, body ecs.Entity, step Step, op content.Operator) (actions.Intent, bool, error) {
 	if picker, ok := mindsOf(w).pickers[op.Does.Target].(FarPicker); ok {
 		return picker.PickFar(w, body, step)
 	}

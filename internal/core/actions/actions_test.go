@@ -17,9 +17,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // opts shapes a fixture.
@@ -29,7 +29,7 @@ type opts struct {
 	dummyQ         int
 	hooks          bool
 	contentChoices bool
-	install        func(w *sim.World) error
+	install        func(w *gameworld.World) error
 	mutate         func(*content.Bundle)
 }
 
@@ -38,7 +38,7 @@ type fixture struct {
 	t       *testing.T
 	cfg     game.Config
 	g       *game.Game
-	w       *sim.World
+	w       *gameworld.World
 	fighter ecs.Entity
 	dummy   ecs.Entity
 	arms    []ecs.Entity
@@ -112,7 +112,7 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 	}
 	reg := contenttest.Registry(t, testBundle(t, o))
 	fx := &fixture{t: t}
-	fx.cfg = game.Config{Seed: seed, Content: reg, Spawn: func(w *sim.World, _ *clock.Clock) error {
+	fx.cfg = game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 		fx.arms = nil
 		at := func(q int) *comp.Pos { return &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q}}} }
 		var err error
@@ -131,9 +131,9 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 			fx.arms = append(fx.arms, arm)
 		}
 		return nil
-	}, Install: func(w *sim.World, _ *clock.Clock) error {
-		timeline.SetVisible(w, func(*sim.World, ecs.Entity) bool { return true })
-		timeline.SetChannels(w, func(_ *sim.World, body ecs.Entity) []timeline.Channel {
+	}, Install: func(w *gameworld.World, _ *clock.Clock) error {
+		timeline.SetVisible(w, func(*gameworld.World, ecs.Entity) bool { return true })
+		timeline.SetChannels(w, func(_ *gameworld.World, body ecs.Entity) []timeline.Channel {
 			channels := []timeline.Channel{{Entity: body, Tags: []string{"body"}}}
 			if body == fx.fighter {
 				for _, arm := range fx.arms {
@@ -166,7 +166,7 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 		if o.contentChoices {
 			return nil
 		}
-		err = actions.RegisterChoice(w, "type", func(*sim.World, ecs.Entity) []string {
+		err = actions.RegisterChoice(w, "type", func(*gameworld.World, ecs.Entity) []string {
 			return []string{"type.a", "type.b"}
 		})
 		if err != nil || !o.hooks {
@@ -181,14 +181,14 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 
 // addHooks registers a validator that refuses type.a and a modifier that makes type.b take 5 more
 // ticks to recover.
-func (fx *fixture) addHooks(w *sim.World) {
-	actions.AddValidator(w, func(_ *sim.World, in actions.Intent) (bool, api.Text) {
+func (fx *fixture) addHooks(w *gameworld.World) {
+	actions.AddValidator(w, func(_ *gameworld.World, in actions.Intent) (bool, api.Text) {
 		if in.Choices["type"] == "type.a" {
 			return false, api.Text{ID: "text.actions.requires"}
 		}
 		return true, api.Text{}
 	})
-	actions.AddModifier(w, func(_ *sim.World, in actions.Intent) actions.Modifier {
+	actions.AddModifier(w, func(_ *gameworld.World, in actions.Intent) actions.Modifier {
 		if in.Choices["type"] == "type.b" {
 			return actions.Modifier{Recovery: 5}
 		}
@@ -526,7 +526,7 @@ func TestStepOptionsAreTheSixDirections(t *testing.T) {
 
 func TestReplayOfRandomOptionsGivesTheSameHash(t *testing.T) {
 	played := newFixture(t, 7, opts{hooks: true})
-	pick := rng.New(99).Get("test")
+	pick := kernel.NewStreams(99).Get("test")
 	for range 50 {
 		var enabled []api.Option
 		for _, option := range played.view().Options {

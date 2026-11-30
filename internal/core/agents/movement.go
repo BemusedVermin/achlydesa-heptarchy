@@ -6,8 +6,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -23,7 +23,7 @@ const (
 	heldCellCost = 4
 )
 
-func installMovement(w *sim.World) error {
+func installMovement(w *gameworld.World) error {
 	if err := RegisterPicker(w, GoToPicker, goToPicker{}); err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func installMovement(w *sim.World) error {
 // finished once the agent is there, or within agents.near_radius of a landmark.
 type goToPicker struct{}
 
-func (goToPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (goToPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if step.Target == nil || w.Map == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
@@ -63,7 +63,7 @@ func (goToPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent
 	return actions.Intent{Dir: &dir}, true, nil
 }
 
-func (goToPicker) Finished(w *sim.World, body ecs.Entity, step Step) bool {
+func (goToPicker) Finished(w *gameworld.World, body ecs.Entity, step Step) bool {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if step.Target == nil || !positions.Has(body) {
 		return false
@@ -79,7 +79,7 @@ func (goToPicker) Finished(w *sim.World, body ecs.Entity, step Step) bool {
 // just left unless that is the only way.
 type wanderPicker struct{}
 
-func (wanderPicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
+func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if w.Map == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
@@ -117,7 +117,7 @@ func (wanderPicker) Pick(w *sim.World, body ecs.Entity, _ Step) (actions.Intent,
 }
 
 // cellsHeldByOthers lists the cells where a body other than self stands.
-func cellsHeldByOthers(w *sim.World, self ecs.Entity) map[api.Cell]bool {
+func cellsHeldByOthers(w *gameworld.World, self ecs.Entity) map[api.Cell]bool {
 	held := map[api.Cell]bool{}
 	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
 	for query.Next() {

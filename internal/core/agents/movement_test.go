@@ -13,9 +13,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -56,7 +56,7 @@ func walkingContent(b *content.Bundle) {
 type walkFixture struct {
 	t      *testing.T
 	g      *game.Game
-	w      *sim.World
+	w      *gameworld.World
 	walker api.UID
 }
 
@@ -65,10 +65,10 @@ func newWalkFixture(t *testing.T, seed uint64, plan agents.Planner, well *api.UI
 	t.Helper()
 	fx := &walkFixture{t: t}
 	fx.g, fx.w, _ = gametest.New(t, seed, walkingContent, func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			return agents.RegisterPlanner(w, walkerPlanner, plan)
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
 				if c.Depth > 0 {
 					return hexmap.Terrain{ID: "terrain.packed_clay", Solid: true}

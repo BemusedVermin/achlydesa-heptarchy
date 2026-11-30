@@ -11,9 +11,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -57,7 +57,7 @@ func chatContent(speaking, listening []content.LanguageSkill) func(*content.Bund
 
 type chatFixture struct {
 	g      *game.Game
-	w      *sim.World
+	w      *gameworld.World
 	hearer api.UID
 }
 
@@ -79,10 +79,10 @@ func newLanguageFixture(
 	t.Helper()
 	fx := &chatFixture{}
 	fx.g, fx.w, _ = gametest.New(t, 1, chatContent(speaking, listening), func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			return agents.RegisterPlanner(w, chatPlanner, noPlan{})
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
 				if c.Depth > 0 {
 					return hexmap.Terrain{ID: "terrain.packed_clay", Solid: true}

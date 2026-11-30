@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 const (
@@ -36,7 +36,7 @@ func thirstyBeasts(bundle *content.Bundle) {
 	bundle.Drives[string(water)] = drive
 }
 
-func spawnAt(tb testing.TB, w *sim.World, q int) ecs.Entity {
+func spawnAt(tb testing.TB, w *gameworld.World, q int) ecs.Entity {
 	tb.Helper()
 	e, err := w.Spawn(beast, &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q, R: 40}, Depth: 3}})
 	if err != nil {
@@ -45,11 +45,11 @@ func spawnAt(tb testing.TB, w *sim.World, q int) ecs.Entity {
 	return e
 }
 
-func drivesOf(w *sim.World, e ecs.Entity) comp.Drives {
+func drivesOf(w *gameworld.World, e ecs.Entity) comp.Drives {
 	return *ecs.NewMap[comp.Drives](w.ECS).Get(e)
 }
 
-func torso(tb testing.TB, w *sim.World, body ecs.Entity) int {
+func torso(tb testing.TB, w *gameworld.World, body ecs.Entity) int {
 	tb.Helper()
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	for _, part := range anatomy.Parts(w, body) {
@@ -61,9 +61,9 @@ func torso(tb testing.TB, w *sim.World, body ecs.Entity) int {
 	return 0
 }
 
-func phase(tb testing.TB, w *sim.World) {
+func phase(tb testing.TB, w *gameworld.World) {
 	tb.Helper()
-	if err := w.Systems.Run(w, sim.PerPhase); err != nil {
+	if err := w.Systems.Run(w, gameworld.PerPhase); err != nil {
 		tb.Fatal(err)
 	}
 }

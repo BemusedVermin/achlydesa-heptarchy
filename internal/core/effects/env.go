@@ -7,13 +7,13 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // BodyEnvOf is what a formula sees of a body and one of its parts: their records and facts. An entity that is
 // gone, zero or has no such component reads as an empty record.
-func BodyEnvOf(w *sim.World, body, part ecs.Entity) content.BodyEnv {
+func BodyEnvOf(w *gameworld.World, body, part ecs.Entity) content.BodyEnv {
 	env := content.BodyEnv{
 		Template: content.EmptyRecord(), Part: content.EmptyRecord(), Material: content.EmptyRecord(),
 	}
@@ -49,7 +49,7 @@ func BodyEnvOf(w *sim.World, body, part ecs.Entity) content.BodyEnv {
 
 // ChosenRecords reads each choice's value as the record it names. A value that names no record,
 // such as a direction, is a record with just that ID.
-func ChosenRecords(w *sim.World, choices map[string]string) map[string]content.Record {
+func ChosenRecords(w *gameworld.World, choices map[string]string) map[string]content.Record {
 	out := make(map[string]content.Record, len(choices))
 	for name, value := range choices {
 		out[name], _ = w.Content.Record(api.ContentID(value))

@@ -8,24 +8,24 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
-func installControl(w *sim.World) error {
+func installControl(w *gameworld.World) error {
 	if err := timeline.RegisterController(w, followController, follower{}); err != nil {
 		return err
 	}
-	if err := sim.Handle(w, handleControl); err != nil {
+	if err := gameworld.Handle(w, handleControl); err != nil {
 		return err
 	}
-	if err := sim.Handle(w, handleLead); err != nil {
+	if err := gameworld.Handle(w, handleLead); err != nil {
 		return err
 	}
 	err := w.Systems.Register(
-		sim.System{
+		gameworld.System{
 			Name:    "explore.party_control",
-			Cadence: sim.PerEntry,
+			Cadence: gameworld.PerEntry,
 			After:   []string{"combat.alert"},
 			Run:     partyControl,
 		},
@@ -33,13 +33,13 @@ func installControl(w *sim.World) error {
 	if err != nil {
 		return err
 	}
-	return w.Views.Register(sim.ViewBuilder{
+	return w.Views.Register(gameworld.ViewBuilder{
 		Name: "explore.control", After: []string{"timeline", "actions"}, Build: buildControlOptions,
 	})
 }
 
 // commandedParty returns the party the player commands when it has the UID.
-func commandedParty(w *sim.World, uid api.UID) (ecs.Entity, bool) {
+func commandedParty(w *gameworld.World, uid api.UID) (ecs.Entity, bool) {
 	party, ok := anatomy.ControlledParty(w)
 	if !ok || uid == 0 || w.UIDOf(party) != uid {
 		return ecs.Entity{}, false
@@ -49,7 +49,7 @@ func commandedParty(w *sim.World, uid api.UID) (ecs.Entity, bool) {
 
 // setControl changes the party's control mode and who chose it, publishing ControlChanged when the
 // mode itself changes.
-func setControl(w *sim.World, party ecs.Entity, mode, by string) {
+func setControl(w *gameworld.World, party ecs.Entity, mode, by string) {
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	changed := state.Control != mode
 	state.Control, state.ControlBy = mode, by
@@ -60,7 +60,7 @@ func setControl(w *sim.World, party ecs.Entity, mode, by string) {
 
 // handleControl is the explore.control command: the player picks the mode, which an alert's end
 // does not override.
-func handleControl(w *sim.World, cmd api.Control) (int64, error) {
+func handleControl(w *gameworld.World, cmd api.Control) (int64, error) {
 	party, ok := commandedParty(w, cmd.Party)
 	switch {
 	case !ok:
@@ -76,7 +76,7 @@ func handleControl(w *sim.World, cmd api.Control) (int64, error) {
 }
 
 // handleLead is the explore.lead command: the member moves to the front of the party order.
-func handleLead(w *sim.World, cmd api.Lead) (int64, error) {
+func handleLead(w *gameworld.World, cmd api.Lead) (int64, error) {
 	party, ok := commandedParty(w, cmd.Party)
 	if !ok {
 		w.Bus.Publish(api.Reject(cmd.CommandKind(), "text.explore.bad_party"))
@@ -103,7 +103,7 @@ func handleLead(w *sim.World, cmd api.Lead) (int64, error) {
 
 // partyControl is the explore.party_control system. When the alert changed since it last looked, it
 // switches the mode, then it sets every member's controller from the mode.
-func partyControl(w *sim.World) error {
+func partyControl(w *gameworld.World) error {
 	var parties []ecs.Entity
 	query := ecs.NewFilter1[comp.Party](w.ECS).Query()
 	for query.Next() {
@@ -132,7 +132,7 @@ func partyControl(w *sim.World) error {
 // player's in follow mode and the others follow; in individual mode every member is the player's.
 // A member the player was deciding for that is no longer the player's goes back on the timeline to
 // be decided for.
-func applyControllers(w *sim.World, party ecs.Entity) {
+func applyControllers(w *gameworld.World, party ecs.Entity) {
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	actors := ecs.NewMap[comp.Actor](w.ECS)
 	current, hasCurrent := timeline.Current(w)
@@ -157,7 +157,7 @@ func applyControllers(w *sim.World, party ecs.Entity) {
 }
 
 // playerDecides reports whether the body deciding now is one of members and the player controls it.
-func playerDecides(w *sim.World, members []ecs.Entity) bool {
+func playerDecides(w *gameworld.World, members []ecs.Entity) bool {
 	current, found := timeline.Current(w)
 	if !found || !slices.Contains(members, current) {
 		return false
@@ -168,7 +168,7 @@ func playerDecides(w *sim.World, members []ecs.Entity) bool {
 
 // buildControlOptions adds the options to switch control mode and to change the leader, while a
 // player-controlled member of the party is deciding.
-func buildControlOptions(w *sim.World, v *api.View) error {
+func buildControlOptions(w *gameworld.World, v *api.View) error {
 	party, members, _, ok := focusOf(w)
 	if !ok || !playerDecides(w, members) {
 		return nil

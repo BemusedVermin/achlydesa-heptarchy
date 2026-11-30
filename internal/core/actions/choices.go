@@ -10,8 +10,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -28,10 +28,10 @@ var dirNames = [api.DirCount]string{"e", "ne", "nw", "w", "sw", "se"}
 // ChoiceProvider offers the values a choice may take for an actor, in a stable order. Only choices
 // that are not records need one, such as the directions; the rest are content choices (see
 // content.ChoiceDef).
-type ChoiceProvider func(w *sim.World, actor ecs.Entity) []string
+type ChoiceProvider func(w *gameworld.World, actor ecs.Entity) []string
 
 // RegisterChoice makes a choice provider available to actions by name. Names are unique.
-func RegisterChoice(w *sim.World, name string, p ChoiceProvider) error {
+func RegisterChoice(w *gameworld.World, name string, p ChoiceProvider) error {
 	if name == "" || p == nil {
 		return errors.New("actions: a choice provider needs a name and a function")
 	}
@@ -93,7 +93,7 @@ func (ev *evaluator) offeredValues(name string, actor ecs.Entity) ([]string, err
 	return values, nil
 }
 
-func directionValues(*sim.World, ecs.Entity) []string { return dirNames[:] }
+func directionValues(*gameworld.World, ecs.Entity) []string { return dirNames[:] }
 
 func hasTag(c timeline.Channel, tag string) bool { return slices.Contains(c.Tags, tag) }
 
