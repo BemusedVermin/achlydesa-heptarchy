@@ -2,11 +2,11 @@ package explore
 
 import (
 	"cmp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"

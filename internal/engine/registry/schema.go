@@ -366,6 +366,7 @@ func collectNames(names map[string]bool, field Field, def FieldDef, record map[s
 				}
 			}
 		}
+	case KindNumber, KindInteger, KindFlag, KindString:
 	}
 }
 

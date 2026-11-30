@@ -1,6 +1,7 @@
 package gameworld
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -88,18 +89,8 @@ func (w *World) Links() []Link {
 	for uid, e := range w.byUID {
 		links = append(links, Link{UID: uid, Entity: e})
 	}
-	slices.SortFunc(links, func(a, b Link) int { return compareUIDs(a.UID, b.UID) })
+	slices.SortFunc(links, func(a, b Link) int { return cmp.Compare(a.UID, b.UID) })
 	return links
-}
-
-func compareUIDs(a, b api.UID) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	}
-	return 0
 }
 
 // Restore replaces the store with a saved one and relinks each UID to its saved Ark entity, which

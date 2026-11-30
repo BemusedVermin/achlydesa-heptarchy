@@ -1,12 +1,12 @@
 package inventory_test
 
 import (
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"maps"
 	"testing"
 
 	"github.com/mlange-42/ark/ecs"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"

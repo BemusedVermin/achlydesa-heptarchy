@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"iter"
@@ -248,15 +249,7 @@ func (s *Store) Counts(id kernel.UID, f registry.FieldID) []registry.Count {
 	return c.counts[r]
 }
 
-func compareKey(c registry.Count, key registry.ID) int {
-	switch {
-	case c.Key < key:
-		return -1
-	case c.Key > key:
-		return 1
-	}
-	return 0
-}
+func compareKey(c registry.Count, key registry.ID) int { return cmp.Compare(c.Key, key) }
 
 // writable finds the entity's row and the field's column, checking the field is of the kind.
 func (s *Store) writable(id kernel.UID, f registry.FieldID, kind registry.FieldKind) (*column, row, error) {
@@ -449,23 +442,8 @@ func (s *Store) Expire(now int64) []Expired {
 			}
 		}
 	}
-	slices.SortFunc(out, func(a, b Expired) int {
-		if a.ID != b.ID {
-			return compareUID(a.ID, b.ID)
-		}
-		return int(a.Tag) - int(b.Tag)
-	})
+	slices.SortFunc(out, func(a, b Expired) int { return cmp.Or(cmp.Compare(a.ID, b.ID), cmp.Compare(a.Tag, b.Tag)) })
 	return out
-}
-
-func compareUID(a, b kernel.UID) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	}
-	return 0
 }
 
 // rowsOf yields the rows a bitset marks, in row order.

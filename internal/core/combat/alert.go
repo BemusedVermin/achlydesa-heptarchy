@@ -2,8 +2,6 @@ package combat
 
 import (
 	"fmt"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
@@ -12,7 +10,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 )
 
 const alertSystem = "combat.alert"

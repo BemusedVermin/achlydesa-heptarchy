@@ -20,9 +20,11 @@ const MaxAITurns = 10_000
 // maxHandOffs is the most hand-offs between controllers in one decision.
 const maxHandOffs = 2
 
-// partOf is the one relation this game holds that content may name as the channel relation, until
-// the store holds the relations content declares.
-const partOf = "part_of"
+// partOf is the one relation content may name as the channel relation: the body code in anatomy
+// reads a body's parts through the library's part_of.
+//
+// TODO(C2-13.F2): take any declared relation once a body's parts are read through the declaration.
+const partOf = gameworld.RelationPartOf
 
 // The cadences systems run on.
 const (

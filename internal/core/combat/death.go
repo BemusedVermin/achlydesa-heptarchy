@@ -2,6 +2,7 @@ package combat
 
 import (
 	"fmt"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
