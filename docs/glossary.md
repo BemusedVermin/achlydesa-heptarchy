@@ -25,7 +25,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 - **chosen**: in an action's formulas, the records the player picked (`chosen.<x>.id`).
 - **params**: a trigger event's numbers, such as `cells` (`api.Params`).
 - **form**: one of the seven combat actions, tagged `form` in `forms.cue`. Not a separate record.
-- **world**: the one continuous, bounded space of cells everything stands in (`gameworld.World.Map`, `world.cue`). There is no **map** as a unit of the world: `hexmap.Map` is only the store of its cells, and the map the player sees is the plan view of it.
+- **world**: the one continuous, bounded space of cells everything stands in (`gameworld.World.Space`, `world.cue`). There is no **map** as a unit of the world: `space.Space` is only the store of its cells, and the map the player sees is the plan view of it.
 - **place**: a piece of the world set at a fixed position, either hand-made or built from pieces by the settlement stage, such as a town (`place.` IDs, `places/`).
 - **drive**: a need or a desire, a content record each agent weighs by its own weight. Personality is the set of weights.
 - **need**: a drive that can kill, rising with time (water, food, rest) or with what happens to the body (safety, raised by being hit or by a neighbour dying).

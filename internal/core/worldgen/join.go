@@ -9,8 +9,8 @@ import (
 	"slices"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // JoinStage is the name the join stage registers under.

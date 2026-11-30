@@ -14,8 +14,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 var verifyRules = space.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}

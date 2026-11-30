@@ -13,8 +13,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // focusOf returns the party the player commands, its members, and the member the view is centered

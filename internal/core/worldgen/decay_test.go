@@ -6,8 +6,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 func decayAt(tb testing.TB, exports uint64) *worldgen.Decay {

@@ -16,9 +16,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Save writes the whole game as one versioned document. Equal games write equal bytes.
@@ -166,23 +166,22 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 	return out
 }
 
-// applyEdits reapplies saved edits to the world, resolving each terrain from content.
 // loadBodyChunks loads the chunk under every body, which a played game has by having walked there:
 // a step from an unloaded chunk is refused.
 func loadBodyChunks(w *gameworld.World) error {
 	if w.Space() == nil {
 		return nil
 	}
+	var keys []space.ChunkKey
 	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		if _, err := w.Space().At(query.Get().At); err != nil {
-			query.Close()
-			return err
-		}
+		keys = append(keys, space.KeyOf(query.Get().At))
 	}
-	return nil
+	slices.SortFunc(keys, space.CompareKeys)
+	return w.Space().Prepare(slices.Compact(keys))
 }
 
+// applyEdits reapplies saved edits to the world, resolving each terrain from content.
 func applyEdits(w *gameworld.World, edits []save.Edit) error {
 	if len(edits) > 0 && w.Space() == nil {
 		return errors.New("saved edits but the world has no cells")

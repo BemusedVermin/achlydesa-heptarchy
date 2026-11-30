@@ -48,7 +48,7 @@ The game will change once it's played, so every place the game design already ex
 
 ### What stays concrete
 
-- **The hex grid.** Hexes are decided, so there's no square-grid option, though the hex library still stays behind `hexmap`.
+- **The hex grid.** Hexes are decided, so there's no square-grid option, though the hex library still stays behind `space`.
 - **Turn-based, with one writer.** No real-time loop. Only one goroutine changes the world; anything parallel is pure computation applied in a fixed order.
 - **Primitives in Go, behavior in Starlark, declarations in CUE.** Effects, triggers, pickers, scripted controllers and multi-step formulas are Starlark modules in content; one-expression formulas stay Expr. A new primitive is a deliberate code change.
 - **No mod loader and no networking.** The `core/game` boundary already allows an out-of-process frontend if one is ever built.
@@ -112,7 +112,6 @@ achlydesa-heptarchy/
 │   │   ├── anatomy/        # body and part queries
 │   │   ├── clock/          # ticks, day phases, calendar from content
 │   │   ├── timeline/       # channels, decisions, actions that land later
-│   │   ├── hexmap/         # 3D hex cells in chunks, topology, sight, A*
 │   │   ├── knowledge/      # fact store per knower
 │   │   ├── inventory/      # inventories of item stacks
 │   │   ├── effects/        # effect core, selectors, timing primitives, triggers
@@ -129,6 +128,7 @@ achlydesa-heptarchy/
 │   │   └── save/           # versioned snapshots and migrations
 │   ├── engine/             # the simulation core: imports nothing of the game
 │   │   ├── kernel/         # world handle, UIDs, named math/rand/v2 streams, event bus, plain types
+│   │   ├── space/          # the one owner of the cells: 3D hex chunks, edits, topology, move profiles, sight, A*
 │   │   └── registry/       # Go content structs, generated *_go_gen.cue schemas, loader, Expr compile, hot reload
 │   ├── content/            # the registry at the path the game imports (aliases)
 │   └── frontend/
@@ -144,7 +144,7 @@ achlydesa-heptarchy/
 
 - **One API boundary.** Frontends and the harness talk only to `core/game`: they send commands and receive events plus a read-only view.
 - **No package reaches sideways into another's internals.** Packages communicate through components and Ark events.
-- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `clock`, `timeline`, `hexmap`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
+- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `clock`, `timeline`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`, `space`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
 
 ## Core packages
 
@@ -159,12 +159,12 @@ Each package owns one part of the rules and leans on a library for everything el
 | `anatomy` | Queries over bodies and parts: attached parts, functioning parts, grants, party members, and whether two bodies are hostile by their factions | `comp` |
 | `clock` | Ticks, day phases and the calendar read from content; per-phase and per-day systems as the timeline crosses boundaries; export scheduling | The `gameworld` scheduler |
 | `timeline` | The shared timeline: channels (a body and each of its parts) and when they're free, decisions, actions that land later, controllers (player, follow, behaviors) and a hand-off from a body's own controller to a delegate and back, and playing time forward until the player is needed | Ark resources, `clock` |
-| `hexmap` | The world's 3D hex cells in chunks (endless, or bounded with solid edges; a uniform chunk stores no cells), the topology, stepping rules, 3D sight and pathing. Sight is line based and symmetric, not shadowcasting, so it differs slightly from the prototype's field of view around pillars | gravitton/hexagon, fzipp/astar |
+| `space` (`internal/engine/space`) | The world's 3D hex cells in chunks (endless, or bounded with solid edges; a uniform chunk stores no cells), and the only code that changes them: building, bounds, edits, regenerating on an export, preparing and unloading chunks. `gameworld.World` holds it behind the `Space()` accessor. Also the topology, move profiles and stepping, 3D sight and pathing. Sight is line based and symmetric, not shadowcasting, so it differs slightly from the prototype's field of view around pillars | gravitton/hexagon, fzipp/astar |
 | `knowledge` | Facts per knower: subject (or a cell, for a fact about a place such as its ground), claim, source, confidence. A knower outside the party keeps a capped number, forgetting the least sure, then the oldest. The journal is a view over the party's facts | Components only |
 | `inventory` | Inventories of item stacks: add, take, count; sources and their per-phase refill; moving items between entities next to each other | Components only |
 | `effects` | The effect core: the registry, selectors for parts and bodies, and the timing primitives (`lock`, `interrupt`, `delay`, `ready`); combat adds `damage`, `sever`, `add_status`, `attach_part`, `reveal` and more. Usable by any system, plus the trigger runner (on an event, if a condition holds, apply effects) | Expr for conditions |
 | `actions` | Content-defined actions: channel requirements, wind-up and recovery, targets, effects on start and on landing, choices served from content and what a chosen record changes, the generic do command and its options, and the registry of choosers that pick among intents | `timeline`, `effects` |
-| `explore` | The world built from placed content, stepping, lead and follow, remembered cells and the plan-view projection | `hexmap` |
+| `explore` | The world built from placed content, stepping, lead and follow, remembered cells and the plan-view projection | `space` |
 | `worldgen` | Foundation. A pipeline of named stages per geography: generating the deep around fixed towns and set pieces, and the guarantees on it. A pure function of seed, export count and content | opensimplex-go, fzipp/astar for the guarantees |
 | `procgen` | Reseeding the deep on exports and keeping the party's pocket; reads game state, so it is a feature | `worldgen` |
 | `combat` | The party's alert, combat primitives, the creature controller and the score chooser, death, graft autonomy. Forms × types is content | `effects`, Expr for content formulas |
