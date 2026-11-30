@@ -1,7 +1,7 @@
 ---
 id: C2-09
 title: Space owns the cells
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-08-kernel-and-registry]]"]
