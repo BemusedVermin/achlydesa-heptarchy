@@ -54,4 +54,5 @@ The options:
 ## Notes
 
 - The owner's answer was already in this file's Spec, the proposal's part 6 (choice 1) and the tech design's "Library choices" and "Saves and replays" (commit 6fdab1d, #271). This task ticked the criterion and fixed the one stale line left: the tech design's Saves row still named ark-serde.
+- The `save` package row in the tech design also named ark-serde; fixed too.
 - No follow-ups. Other `docs/` passages that describe Ark stay until C2-13 builds the store.

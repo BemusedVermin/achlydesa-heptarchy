@@ -173,7 +173,7 @@ Each package owns one part of the rules and leans on a library for everything el
 | `cast` | Wound scoring, relationships, plot-armor flags, the wish generator (wound → wish → curdle mode → price → form) | Content tables, Expr |
 | `rumor` | Facts carried between people and towns, drifting with each retelling | `knowledge`, `text/template` for the words |
 | `investigation` | Turning clues (people, places, bodies, dreams) into facts about parts and weaknesses | `knowledge` |
-| `save` | Whole-world snapshots with a version header, and the migration chain | ark-serde, plus RNG states |
+| `save` | Whole-world snapshots with a version header, and the migration chain | the store's columns as plain slices, plus RNG states |
 
 ## Content pipeline
 
