@@ -198,9 +198,9 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-02](C2-cleanup/C2-02-embed-content.md) | One binary: embed the production content | done | feature | M | C2-01 |
 | [C2-03](C2-cleanup/C2-03-pin-behavior-and-benchmark.md) | Pin every behavior with a game-level test, and benchmark the slow paths | done | debt | L | C2-02 |
 | [C2-04](C2-cleanup/C2-04-map-and-propose.md) | Map the core as it is, and propose the simulation core | done | debt | L | C2-02 |
-| [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | proposed | question | S | C2-04 |
-| [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | proposed | question | S | C2-04 |
-| [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | proposed | question | S | C2-04 |
+| [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | todo | question | S | C2-04 |
+| [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | todo | question | S | C2-04 |
+| [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | todo | question | S | C2-04 |
 | [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | proposed | debt | L | C2-03, C2-04 |
 | [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | proposed | debt | L | C2-08 |
 | [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | proposed | debt | L | C2-09 |
@@ -255,7 +255,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
-| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
+| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | todo | question | M6 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | proposed | seam | M6 | M6-24 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
 | [C1-17.F2](followups/C1-17.F2-tui-line-cuts-the-tick.md) | The actor panel cuts a line's last digit when the target's name is long | obsolete | bug | C1 | C1-17 |

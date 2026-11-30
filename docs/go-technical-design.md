@@ -50,7 +50,7 @@ The game will change once it's played, so every place the game design already ex
 
 - **The hex grid.** Hexes are decided, so there's no square-grid option, though the hex library still stays behind `hexmap`.
 - **Turn-based, with one writer.** No real-time loop. Only one goroutine changes the world; anything parallel is pure computation applied in a fixed order.
-- **Primitives in Go, compositions in data.** No embedded scripting language beyond Expr formulas; a new primitive is a deliberate code change.
+- **Primitives in Go, behavior in Starlark, declarations in CUE.** Effects, triggers, pickers, scripted controllers and multi-step formulas are Starlark modules in content; one-expression formulas stay Expr. A new primitive is a deliberate code change.
 - **No mod loader and no networking.** The `core/game` boundary already allows an out-of-process frontend if one is ever built.
 - **A seam needs a feature.** No abstraction goes in unless the game design names something that needs it.
 - **Outcomes emerge.** Behavior comes from individual agents with needs choosing actions. No system, timer or event exists to make an outcome happen or to announce it (a migration, a desertion, a town emptying, a respawn); a new outcome means new needs, behaviors and content. Events say what an agent did. The harness measures outcomes from state.
@@ -67,9 +67,10 @@ Every subsystem below reuses a library; the last column is all that's left to wr
 | --- | --- | --- | --- |
 | Terminal UI | [Bubble Tea v2](https://github.com/charmbracelet/bubbletea), Bubbles, Lip Gloss ([v2 out of beta Feb 2026](https://charm.land/blog/v2/)) | Elm-style update loop suits turn-based play; ready-made lists, tables, viewports and layout | The game's screens |
 | Later graphics | [Ebitengine](https://ebitengine.org/) | Pure-Go 2D in a real window; can draw sprites or an ASCII bitmap font | A second frontend, later |
-| Entities and events | [Ark](https://mlange-42.github.io/ark) ECS | Archetype ECS with zero dependencies, entity relations, an event system, and world serialization via ark-serde | Component structs and queries |
+| Entities and events | An own column store, ECS in shape | The shape of what content declares is fixed at run time, which Ark's compile-time components cannot hold. One dense column per declared field, rows recycled through a free list, a UID-to-row map at the boundary, and queries over the rows that have a field or tag. Saves are plain slices. Replaces Ark and ark-serde | The store, its queries and events (about 600 lines) |
 | Content and validation | [CUE](https://cuelang.org/docs/integration/go/) | Schemas, defaults, cross-references and validation in one language; loads straight into Go structs | One load-and-decode function |
 | Formulas in content | [Expr](https://github.com/expr-lang/expr) | Type-checked, sandboxed expressions that always terminate, compiled to bytecode | The variables each formula can see |
+| Behavior in content | [Starlark](https://github.com/google/starlark-go) (`go.starlark.net`) | Deterministic, sandboxed scripts that always terminate, with modules (`load`) and name errors at load with the file and line; CUE declares, Starlark says what happens | The engine vocabulary the scripts call, and a load-time check of their names |
 | Hex math | [gravitton/hexagon](https://pkg.go.dev/github.com/gravitton/hexagon) | Axial and offset coordinates, including double-width, which is exactly the ASCII layout | Chunked 3D storage and sight lines with depth |
 | Pathfinding | [fzipp/astar](https://github.com/fzipp/astar) | Generic A\*: supply neighbours and costs | Hex neighbour and cost functions |
 | Procgen noise | opensimplex-go | Seeded 3D noise for caves, and for depth and material fields | The generation rules |
@@ -199,7 +200,7 @@ One goroutine changes the world, in a fixed order, so the same seed and the same
 
 Systems register with the scheduler in `sim`, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
 
-1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions by UID.
+1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions. Every body ready at that tick observes the same state and decides, on a worker pool, as pure computation; then their actions start in UID order. An action an earlier one has made illegal (the cell is now taken) is rejected, and that body decides again, in turn.
 2. A deciding body's controller picks actions: the player for party members (only the leader while no hostile is in sight), a follow controller for the rest of the party, and behaviors for everyone else. Each action occupies the channels it needs (a step the body, a swing one or more arms) for its wind-up and recovery; legs, terrain and climbing set how long a step takes.
 3. After every entry, per-entry systems run: statuses expire and the party's alert updates.
 4. Agents far from the party take their decisions on a coarser schedule and travel a coarse graph of the world; near the party, they act through the timeline like everyone else.
@@ -224,7 +225,7 @@ Systems register with the scheduler in `sim`, each declaring a cadence and what 
 
 ### Saves and replays
 
-- **A save** is one JSON document: an ark-serde snapshot of the entities (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. ark-serde's output is canonicalized (entities sorted by ECS ID, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
+- **A save** is one JSON document: the entity store's columns as plain slices (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. The store's output is canonical (rows in UID order, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
 - **A replay** is the world seed plus the player's command log. The harness uses replays to reproduce any bug or odd emergent run.
 - **Versioned.** Every save header carries a save version and a content hash, and migration functions upgrade older saves one version at a time. Until v1.0.0, saves are disposable: a change bumps the save version without a migration, and older saves stop loading.
 

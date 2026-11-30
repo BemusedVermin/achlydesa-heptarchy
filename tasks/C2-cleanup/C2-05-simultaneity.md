@@ -1,7 +1,7 @@
 ---
 id: C2-05
 title: "When several agents are ready on one tick, does each see the ones before it?"
-status: proposed
+status: todo
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -43,9 +43,11 @@ The options:
 
 **Recommendation:** option 3 for C2, so the refactor changes no outcome, with option 2 behind a content switch (`timeline.simultaneous: true`) to try with the harness after C2.
 
+**Decided by the owner:** All together (option 2). Every agent ready on one tick observes the same state and decides; then their actions start in UID order, and an action that has become illegal by then is rejected and its agent decides again, in turn. This changes outcomes, so every replay golden changes once and the C2-03 tests that pin who moves first get new expectations. C2-21 builds it, with percepts and decisions on a worker pool.
+
 ## Acceptance criteria
 
-- [ ] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
+- [x] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
 
 ## Out of scope
 
