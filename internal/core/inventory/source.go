@@ -63,7 +63,7 @@ const (
 	OutOfReach
 	// Short: the giver is a source of the item, or holds some, but has fewer than the count.
 	Short
-	// Full: a source of the item would go over its Max.
+	// Full: a source of the item would go over its Max, or a container over its capacity.
 	Full
 	// Absent: the giver holds none of the item and is no source of it.
 	Absent
@@ -145,6 +145,11 @@ func CheckTransfer(w *sim.World, from, to, by ecs.Entity, item api.ContentID, co
 	}
 	if receiver := sourceOf(sources, to, item); receiver != nil && receiver.Stock+count > receiver.Max {
 		return Full
+	}
+	if inventories := ecs.NewMap[comp.Inventory](w.ECS); sourceOf(sources, to, item) == nil && inventories.Has(to) {
+		if held := inventories.Get(to); held.Capacity > 0 && total(held)+count > held.Capacity {
+			return Full
+		}
 	}
 	return None
 }

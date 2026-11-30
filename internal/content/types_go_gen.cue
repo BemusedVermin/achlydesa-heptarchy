@@ -174,6 +174,10 @@ import (
 	// Item is an item tag. A source or container that gives this affordance is seen to give it only
 	// while it holds an item with the tag, so an empty cistern stops giving water.
 	item?: string @go(Item)
+
+	// Room makes the affordance seen only while the thing has room for one more item: a container
+	// under its capacity, or a source under its max. A full store stops giving it.
+	room?: bool @go(Room)
 }
 
 // Origin is where a fact came from, such as a sweep.
@@ -440,6 +444,10 @@ import (
 	// Container gives the entity an inventory from the moment it spawns, even an empty one, so it is
 	// a container before anyone puts something in it.
 	container?: bool @go(Container)
+
+	// Capacity is the most items, counted across stacks, that a container holds; 0 means no limit.
+	// Only a container has one.
+	capacity?: int @go(Capacity)
 
 	// Source makes the entity a source of one item, which it starts full of.
 	source?: null | #SourceDef @go(Source,*SourceDef)

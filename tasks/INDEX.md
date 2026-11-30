@@ -255,7 +255,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
-| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | todo | question | M6 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
 | [C1-17.F2](followups/C1-17.F2-tui-line-cuts-the-tick.md) | The actor panel cuts a line's last digit when the target's name is long | obsolete | bug | C1 | C1-17 |
@@ -368,6 +367,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [M6-21.F1.F1](followups/M6-21.F1.F1-beast-food.md) | Decide how a beast meets its hunger | done | question | M6 | M6-21.F1 |
 | [M6-22.F1](followups/M6-22.F1-geography-landmarks.md) | Let the geography place landmark pieces in the deep | done | seam | M6 | M6-22 |
 | [M6-22.F2](followups/M6-22.F2-street-growth-cap.md) | Tune how a settlement lays pieces when a landmark is lacking | done | debt | M6 | M6-22 |
+| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | done | question | M6 | M6-23 |
 | [M6-25.F1](followups/M6-25.F1-hire-price-in-menu.md) | Show what a hire and a payment cost in the action menu | done | feature | M6 | M6-25 |
 | [M6-25.F2](followups/M6-25.F2-recruit-needs.md) | Question: do recruits eat, drink and rest as party members? | done | question | M6 | M6-25 |
 | [M6-28.F1](followups/M6-28.F1-populated-world-phase-cost.md) | Bring a phase of the populated real world under the budget | obsolete | bug | M6 | M6-28 |

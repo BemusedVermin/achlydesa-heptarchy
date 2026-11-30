@@ -13,6 +13,8 @@ type ItemStack struct {
 // package's Add, Take and Count rather than changing the slice.
 type Inventory struct {
 	Stacks []ItemStack `json:"stacks"`
+	// Capacity is the most items the inventory holds across its stacks; 0 means no limit.
+	Capacity int `json:"capacity,omitempty"`
 }
 
 // Source is a stock of one item that refills each phase, such as a well. It is taken from like a

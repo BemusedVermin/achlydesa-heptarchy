@@ -58,17 +58,20 @@ drives: {
 		rise: "0.25"
 		urge: "min(level / 20, 1)"
 	}
-	// The pull of a role's work. It does not rise or fall: a role's weight on it sets how it ranks
-	// against the needs, which outrank it once they press.
+	// A hauler's want of stock in a store. It rises while the hauler has not stowed lately, up to a
+	// cap, and each stowing meets some of it, so hauling stops when the want is met or the store has
+	// no room. First values, for tuning.
 	"drive.haul_water": {
 		name: "text.drive.haul_water"
 		kind: "desire"
-		urge: "1"
+		rise: "level < 8 ? 4 : 0"
+		urge: "min(level / 8, 1)"
 	}
 	"drive.haul_food": {
 		name: "text.drive.haul_food"
 		kind: "desire"
-		urge: "1"
+		rise: "level < 8 ? 4 : 0"
+		urge: "min(level / 8, 1)"
 	}
 	"drive.work": {
 		name: "text.drive.work"
