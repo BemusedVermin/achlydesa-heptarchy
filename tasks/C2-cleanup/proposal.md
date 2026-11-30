@@ -497,7 +497,7 @@ When several agents are ready on the same tick, two answers change outcomes:
 - **In turn:** each decides and resolves in UID order, and sees the ones before it. This is what the code does today.
 - **Together:** all of them observe the same state and decide, and then their actions start in UID order. Their percepts and decisions can then run in parallel.
 
-This is filed as [C2-05](C2-05-simultaneity.md), with what each costs and allows. The architecture works either way: the timeline gives a **batch** of agents ready at one tick, and the session either decides them one by one or observes and decides the batch from one state, then resolves in UID order.
+**Decided by the owner ([C2-05](C2-05-simultaneity.md)): together.** Every agent ready on one tick observes the same state and decides, then their actions start in UID order; an action made illegal by an earlier one is rejected and that agent decides again, in turn. The rest of this part says what each answer costs and allows. The architecture works either way: the timeline gives a **batch** of agents ready at one tick, and the session either decides them one by one or observes and decides the batch from one state, then resolves in UID order.
 
 ---
 
@@ -1135,7 +1135,7 @@ Each big choice: the options, what each costs, and a recommendation. The ones th
    - (b) An own column store: one dense column per declared field, indexed by a dense entity row, with a free list and UID map. Fastest reads (one array index), simplest saves (columns are plain slices), no reflection. Costs writing and testing the store (about 600 lines) and dropping ark-serde.
    - (c) Ark with one generated Go component per declared field (code generated from content at build time). Fast, but content changes need a rebuild, which breaks hot reload and the "content is data" promise.
    - **Recommendation:** (b). The hot paths read a few numbers per entity, and a column store makes that an array index with no map lookups or reflection. Saves get simpler, not harder.
-2. **Who decides when agents are ready on one tick:** filed as [C2-05](C2-05-simultaneity.md) (3.8).
+2. **Who decides when agents are ready on one tick:** decided as **together** ([C2-05](C2-05-simultaneity.md), 3.8).
 3. **The rule language:** filed as [C2-06](C2-06-rule-language.md) (part 7).
 4. **Where the engine lives.**
    - (a) `internal/engine`, with `internal/core` left as the game's shell. The C2-03 tests import `game`, `api`, `content` and `harness` and stay unchanged, and the depguard check is a path prefix.

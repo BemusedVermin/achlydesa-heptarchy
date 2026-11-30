@@ -198,7 +198,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-02](C2-cleanup/C2-02-embed-content.md) | One binary: embed the production content | done | feature | M | C2-01 |
 | [C2-03](C2-cleanup/C2-03-pin-behavior-and-benchmark.md) | Pin every behavior with a game-level test, and benchmark the slow paths | done | debt | L | C2-02 |
 | [C2-04](C2-cleanup/C2-04-map-and-propose.md) | Map the core as it is, and propose the simulation core | done | debt | L | C2-02 |
-| [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | proposed | question | S | C2-04 |
+| [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | todo | question | S | C2-04 |
 | [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | proposed | question | S | C2-04 |
 | [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | proposed | question | S | C2-04 |
 | [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | proposed | debt | L | C2-03, C2-04 |

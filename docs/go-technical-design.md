@@ -199,7 +199,7 @@ One goroutine changes the world, in a fixed order, so the same seed and the same
 
 Systems register with the scheduler in `sim`, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
 
-1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions by UID.
+1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions. Every body ready at that tick observes the same state and decides, on a worker pool, as pure computation; then their actions start in UID order. An action an earlier one has made illegal (the cell is now taken) is rejected, and that body decides again, in turn.
 2. A deciding body's controller picks actions: the player for party members (only the leader while no hostile is in sight), a follow controller for the rest of the party, and behaviors for everyone else. Each action occupies the channels it needs (a step the body, a swing one or more arms) for its wind-up and recovery; legs, terrain and climbing set how long a step takes.
 3. After every entry, per-entry systems run: statuses expire and the party's alert updates.
 4. Agents far from the party take their decisions on a coarser schedule and travel a coarse graph of the world; near the party, they act through the timeline like everyone else.
