@@ -155,8 +155,6 @@ func TestAGreedyRecruitRobsThePartyAndALoyalOneStaysLonger(t *testing.T) {
 func TestAGraftedDeserterTakesThePieceWithIt(t *testing.T) {
 	s := hiring(t, "template.person.guard", []content.StackDef{
 		{Item: "item.lees", Count: 2}, {Item: "item.serilmen_arm", Count: 1},
-	}, func(b *content.Bundle) {
-		contenttest.Edit(b.Items, "item.serilmen_arm", func(item *content.Item) { item.Triggers = nil })
 	})
 	guard := s.body("A guard").UID
 	s.hire(guard)

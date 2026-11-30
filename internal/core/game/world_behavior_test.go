@@ -16,9 +16,6 @@ func smallDeep(bundle *content.Bundle) {
 	bundle.World.Cols, bundle.World.Rows, bundle.World.MaxDepth = 96, 48, 23
 }
 
-// withoutDescent leaves out the test descent, whose openings break an export.
-func withoutDescent(bundle *content.Bundle) { delete(bundle.Places, "place.test.descent") }
-
 func TestTheSameSeedGeneratesAndPopulatesTheSameWorld(t *testing.T) {
 	a, b, c := newScene(t, 1, smallDeep), newScene(t, 1, smallDeep), newScene(t, 2, smallDeep)
 	if a.hash() != b.hash() {
@@ -57,37 +54,38 @@ func TestTheDeepIsPopulatedAndAgentsFarFromThePartyLiveOn(t *testing.T) {
 }
 
 func TestAnExportRegeneratesTheDeepAroundTheParty(t *testing.T) {
-	s := newScene(t, 1, smallDeep, withoutDescent, func(b *content.Bundle) { b.Calendar.Exports.FirstDay = 1 })
-	before := s.view()
-	exported := func() bool { return has(s.events, anyEvent[api.ExportBegan]) }
-	for range 12 {
-		if exported() {
-			break
-		}
-		s.choose(api.OptionWaitPhase)
+	for _, tt := range []struct {
+		name  string
+		start api.ContentID
+	}{
+		{"the den's pocket walls in the descent's east opening", "place.test.den"},
+		{"the hall's pocket walls in its west opening", "place.test.hall"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newScene(t, 1, smallDeep, func(b *content.Bundle) {
+				b.Calendar.Exports.FirstDay = 1
+				b.Start.Place = tt.start
+			})
+			before := s.view()
+			exported := func() bool { return has(s.events, anyEvent[api.ExportBegan]) }
+			for range 12 {
+				if exported() {
+					break
+				}
+				s.choose(api.OptionWaitPhase)
+			}
+			if !exported() {
+				t.Fatal("no export began on the first export day")
+			}
+			after := s.view()
+			if len(after.Party.Members) != len(before.Party.Members) || s.g.Current() == 0 {
+				t.Errorf("party = %+v after the export, want every member, still deciding", after.Party)
+			}
+			if before.Party.Hex != after.Party.Hex {
+				t.Errorf("the party moved from %v to %v in its pocket", before.Party.Hex, after.Party.Hex)
+			}
+		})
 	}
-	if !exported() {
-		t.Fatal("no export began on the first export day")
-	}
-	after := s.view()
-	if len(after.Party.Members) != len(before.Party.Members) || s.g.Current() == 0 {
-		t.Errorf("party = %+v after the export, want every member, still deciding", after.Party)
-	}
-	if before.Party.Hex != after.Party.Hex {
-		t.Errorf("the party moved from %v to %v in its pocket", before.Party.Hex, after.Party.Hex)
-	}
-}
-
-// TestAnExportWithTheTestDescentInTheDeepBreaksTheGame pins that regenerating the deep fails at the
-// descent's soop openings, which leaves the game unusable.
-func TestAnExportWithTheTestDescentInTheDeepBreaksTheGame(t *testing.T) {
-	s := newScene(t, 1, smallDeep, func(b *content.Bundle) { b.Calendar.Exports.FirstDay = 1 })
-	for range 12 {
-		if _, err := s.g.Apply(api.Wait{Source: s.g.Current(), Until: api.WaitPhase}); err != nil {
-			return
-		}
-	}
-	t.Error("the export succeeded")
 }
 
 // townPlanners counts the agents that planned in the first phase standing within the radius of a

@@ -178,9 +178,7 @@ func (s *scene) readyTo(member api.UID) {
 	s.tb.Fatalf("member %d never decided with both arms free: %v", member, s.events)
 }
 
-// TestAGraftNeedsAPieceFitsAGraftableAllyAndActsOnItsOwnEvenAtAnAlly pins that a graft acting on
-// its own picks the host's ally first, though an enemy stands beside it.
-func TestAGraftNeedsAPieceFitsAGraftableAllyAndActsOnItsOwnEvenAtAnAlly(t *testing.T) {
+func TestAGraftNeedsAPieceFitsAGraftableAllyAndActsOnItsOwnAtAFoe(t *testing.T) {
 	s, _, _ := duo(t, "template.creature.moving_clay", still("template.creature.moving_clay"))
 	if slices.ContainsFunc(
 		s.view().Options,
@@ -202,8 +200,8 @@ func TestAGraftNeedsAPieceFitsAGraftableAllyAndActsOnItsOwnEvenAtAnAlly(t *testi
 	}
 	for _, started := range all[api.ActionStarted](s.events) {
 		if started.Autonomous {
-			if started.Target != salken {
-				t.Errorf("the graft's first swing went at %d, want the ally %d", started.Target, salken)
+			if clay := s.body("Moving clay").UID; started.Target != clay {
+				t.Errorf("the graft's first swing went at %d, want the clay %d", started.Target, clay)
 			}
 			break
 		}

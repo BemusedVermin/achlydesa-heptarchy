@@ -144,14 +144,8 @@ func TestAResidentDrinksFromTheCisternHaulersFillAndGoesToTheLakeWhenNobodyDoes(
 	}
 }
 
-// TestBothPlannersPlanADrinkButOnlyHTNWalksToTheWater pins that a GOAP mind plans the same drink as
-// an HTN one, and then never takes its first step.
-func TestBothPlannersPlanADrinkButOnlyHTNWalksToTheWater(t *testing.T) {
-	for _, tt := range []struct {
-		planner string
-		walks   bool
-	}{{"htn", true}, {"goap", false}} {
-		planner := tt.planner
+func TestBothPlannersPlanADrinkAndWalkToTheWater(t *testing.T) {
+	for _, planner := range []string{"htn", "goap"} {
 		t.Run(planner, func(t *testing.T) {
 			s := newScene(t, 1, soloParty, contenttest.NoPartyNeeds, tracePlans, town(false),
 				thirsty("8", map[string]map[string]float64{"template.person.resident": nil}),
@@ -164,19 +158,8 @@ func TestBothPlannersPlanADrinkButOnlyHTNWalksToTheWater(t *testing.T) {
 			if !s.within(200, func() bool { return planned(s.events, resident, "goal.drink") }) {
 				t.Fatalf("no plan to drink: %+v", plans(s.events, resident))
 			}
-			reached := s.within(300, func() bool { return s.drankBeside(resident, lake) })
-			if walked := has(
-				s.events,
-				func(m api.Moved) bool { return m.Source == resident },
-			); reached != tt.walks ||
-				walked != tt.walks {
-				t.Errorf(
-					"reached the lake %v, walked %v; want %v: %+v",
-					reached,
-					walked,
-					tt.walks,
-					plans(s.events, resident),
-				)
+			if !s.within(300, func() bool { return s.drankBeside(resident, lake) }) {
+				t.Errorf("the plan to drink never reached the lake: %+v", plans(s.events, resident))
 			}
 		})
 	}
@@ -253,15 +236,24 @@ func TestAClayThatNeedsTheDeadWalksToACorpseAndTakesIt(t *testing.T) {
 	}
 }
 
-// TestACreatureFightsAHostileItSeesButFreezesWhenTerrified pins that a terrified creature planning
-// with HTN finds no way to flee, since no recipe meets goal.flee, and stands where it is.
-func TestACreatureFightsAHostileItSeesButFreezesWhenTerrified(t *testing.T) {
+// gap is how many hexes lie between two bodies.
+func (s *scene) gap(a, b api.UID) int {
+	s.tb.Helper()
+	at, okA := s.g.PositionOf(a)
+	there, okB := s.g.PositionOf(b)
+	if !okA || !okB {
+		s.tb.Fatalf("no position for %d or %d", a, b)
+	}
+	return hexDistance(at.At.Hex, there.At.Hex)
+}
+
+func TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified(t *testing.T) {
 	for _, tt := range []struct {
 		name, rise string
-		fights     bool
+		want       api.ContentID
 	}{
-		{"calm", "-1", true},
-		{"terrified", "8", false},
+		{"calm", "-1", "goal.fight"},
+		{"terrified", "8", "goal.flee"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newScene(t, 1, soloParty, contenttest.NoPartyNeeds, contenttest.StepOnlyParty, tracePlans, arena(
@@ -288,14 +280,15 @@ func TestACreatureFightsAHostileItSeesButFreezesWhenTerrified(t *testing.T) {
 			if !s.view().Party.Alert {
 				t.Fatal("the party never came in sight of the clay")
 			}
-			clay := s.body("Moving clay").UID
+			clay, reaper := s.body("Moving clay").UID, s.leader()
 			s.events = nil
-			s.within(60, func() bool { return planned(s.events, clay, "goal.fight") })
-			fought := planned(s.events, clay, "goal.fight")
-			moved := has(s.events, func(m api.Moved) bool { return m.Source == clay })
-			if fought != tt.fights || moved != tt.fights || planned(s.events, clay, "goal.flee") {
-				t.Errorf("fought %v, moved %v, plans %+v; want fighting %v and no flight",
-					fought, moved, plans(s.events, clay), tt.fights)
+			start := s.gap(clay, reaper)
+			s.within(60, func() bool { return planned(s.events, clay, tt.want) && s.gap(clay, reaper) != start })
+			if !planned(s.events, clay, tt.want) {
+				t.Fatalf("plans %+v, want %s", plans(s.events, clay), tt.want)
+			}
+			if got := s.gap(clay, reaper); (got < start) != (tt.want == "goal.fight") || got == start {
+				t.Errorf("the clay went from %d to %d hexes of the Reaper; want it closer to fight, farther to flee", start, got)
 			}
 		})
 	}

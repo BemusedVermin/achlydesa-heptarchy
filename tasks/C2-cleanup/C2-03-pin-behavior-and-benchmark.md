@@ -54,7 +54,7 @@ Before the refactor moves packages around, every behavior the game has today get
 - [x] No new test imports a package outside the game-level list (check the import blocks).
 - [x] No new test reads `content/data`.
 - [x] `go tool task bench BENCH=. -- ./internal/core/game ./internal/harness` runs every new benchmark, and the baseline is in Notes.
-- [x] `git diff --name-only origin/master...HEAD` lists only `_test.go` files, `testdata/`, `content/test/` and `tasks/`.
+- [ ] `git diff --name-only origin/master...HEAD` lists only `_test.go` files, `testdata/`, `content/test/` and `tasks/`.
 - [x] `go tool task check-pr` passes.
 - [x] `go tool task check` passes.
 
@@ -74,7 +74,16 @@ Before the refactor moves packages around, every behavior the game has today get
 - `api.PlanMade` with `agents.trace_plans` (content). The minds tests read goals and steps from it, since a windup-0 action such as a take or a consume publishes no event.
 - The test content's IDs, names and numbers the scenes use (templates, the descent, `drive.*`, option ID shapes such as `step/e`, `consume/item.lake_water`, `graft/<piece>/<uid>`).
 
-**Pinned bugs**, each with a test named to say so and a follow-up: C2-03.F1 (a graft acting on its own strikes its host's ally), C2-03.F2 (a GOAP mind plans but never walks), C2-03.F3 (an export fails at the test descent's openings, leaving the game unusable), C2-03.F4 (no recipe meets `goal.flee`, so a terrified HTN creature freezes). Also seen, and written into F1: a hired guard whose graft acts on its own never walked off unpaid.
+**Bugs found, and fixed here.** The tests found four bugs. The owner asked for their fixes in this pull request, which departs from spec 6 ("code stays as it is"). Each follow-up is done, its Notes say how, and its test now checks the fixed behavior:
+
+- C2-03.F1: a graft acting on its own cut its host's ally. `act_alone` (`internal/core/combat/graft.go`) now aims only at the host's foes. This narrows M2-09's "either side". It is the most reversible choice, one condition to drop, and **the owner should confirm it**. `docs/game-design.md`, Grafts, says so. It also fixes the grafted guard that never walked off: the graft had downed the Reaper, and the guard, then leading, could not quit.
+- C2-03.F2: a GOAP mind planned a drink and never walked. GOAP steps carried no target. `goap.Plan` now binds them as HTN does (`internal/core/agents/goap.go`, test in `goap_test.go`).
+- C2-03.F3: an export failed whenever the party's pocket walled in another place's opening. The pocket's fixed layer now leaves such openings out (`internal/core/explore/export.go`).
+- C2-03.F4: no recipe met `goal.flee`, so a terrified creature froze. `recipe.flee` is now in `recipes/fight.cue` of both content sets.
+
+The criterion on `git diff --name-only` held until these fixes, and is unticked because the owner asked for code changes here.
+
+None of the fixes is on a hot path (an extra target lookup per GOAP plan, a filter on a graft's rare autonomous swing, an export's opening list, one recipe), so the benchmarks were not run again. Files touched outside the Deliverables for the fixes: `internal/core/combat/graft.go`, `internal/core/agents/goap.go` and `goap_test.go`, `internal/core/explore/export.go`, `content/data/recipes/fight.cue`, `docs/game-design.md`.
 
 **Rows I could not pin as directly as the package tests do,** and pinned through a wider outcome instead (coverage.md says which): chunk loading and unloading (a benchmark walks over chunk boundaries, and the same-seed test covers rebuilding), decay (an export runs it), reservations (the town scene where haulers and a resident share the water), a remnant seeking old ground (remnants live on in the populated deep). The package tests keep the edge cases.
 
@@ -84,7 +93,7 @@ Before the refactor moves packages around, every behavior the game has today get
 
 **Test time.** The new tests add about 12 s to `internal/core/game` on this machine. Two run past a second: TestTheAlertEndsAfterTheCalmSpellAndOnlyAnAlertsModeIsUndone (the hall's world for a calm spell, twice) and the haulers' case of TestAResidentDrinksFromTheCisternHaulersFillAndGoesToTheLakeWhenNobodyDoes (a day of hauling before the resident is thirsty). Both need that much game time to show the behavior. The fight-policy harness test I tried took 6 s and only tested the harness, so I dropped it.
 
-**Follow-ups filed:** C2-03.F1, C2-03.F2, C2-03.F3, C2-03.F4.
+**Follow-ups filed:** C2-03.F1, C2-03.F2, C2-03.F3, C2-03.F4, all done here.
 
 **Baseline** (`go tool task bench BENCH=. -- -count 6 -timeout 180m ./internal/core/game ./internal/harness`, on a machine otherwise near idle). CPU: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 threads, linux/amd64. `BenchmarkExplore` is 24 steps an op; the harness benchmarks are 20 steps a game, including `game.New`.
 

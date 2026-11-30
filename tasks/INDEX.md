@@ -232,10 +232,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
-| [C2-03.F1](followups/C2-03.F1-graft-strikes-ally.md) | A graft acting on its own strikes its host's ally | proposed | bug | unplanned | C2-03 |
-| [C2-03.F2](followups/C2-03.F2-goap-never-walks.md) | A GOAP mind plans a walk but never takes its first step | proposed | bug | unplanned | C2-03 |
-| [C2-03.F3](followups/C2-03.F3-export-fails-at-descent.md) | An export fails at the test descent's soop openings | proposed | bug | unplanned | C2-03 |
-| [C2-03.F4](followups/C2-03.F4-no-flee-recipe.md) | Fleeing: no recipe meets goal.flee, so a terrified creature freezes | proposed | content | unplanned | C2-03 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
@@ -255,6 +251,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-01.F2](followups/C2-01.F2-production-effect-params.md) | Check the production content's effect params when it loads | done | seam | C2 | C2-01 |
 | [C2-01.F3](followups/C2-01.F3-affected-test-content.md) | Make check-ci test the packages that play the test content when it changes | done | debt | C2 | C2-01 |
 | [C2-01.F4](followups/C2-01.F4-protected-wording.md) | Say test content in AGENTS.md and the rules files | done | debt | C2 | C2-01 |
+| [C2-03.F1](followups/C2-03.F1-graft-strikes-ally.md) | A graft acting on its own strikes its host's ally | done | bug | C2 | C2-03 |
+| [C2-03.F2](followups/C2-03.F2-goap-never-walks.md) | A GOAP mind plans a walk but never takes its first step | done | bug | C2 | C2-03 |
+| [C2-03.F3](followups/C2-03.F3-export-fails-at-descent.md) | An export fails at the test descent's soop openings | done | bug | C2 | C2-03 |
+| [C2-03.F4](followups/C2-03.F4-no-flee-recipe.md) | Fleeing: no recipe meets goal.flee, so a terrified creature freezes | done | content | C2 | C2-03 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |
