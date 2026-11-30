@@ -125,7 +125,7 @@ func Usable(w *gameworld.World, body, target ecs.Entity) map[string]int {
 
 // HasRoom says whether the thing can take one more item: a source below its max, a container below
 // its capacity, or anything else, which has no limit.
-func HasRoom(w *sim.World, thing ecs.Entity) bool {
+func HasRoom(w *gameworld.World, thing ecs.Entity) bool {
 	if sources := ecs.NewMap[comp.Source](w.ECS); sources.Has(thing) {
 		source := sources.Get(thing)
 		return source.Stock < source.Max
