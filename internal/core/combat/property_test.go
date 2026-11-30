@@ -16,11 +16,11 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -90,7 +90,7 @@ func (f *fight) fail(format string, args ...any) {
 func newFight(t *testing.T, reg *content.Registry, seed uint64) (*fight, game.Config) {
 	t.Helper()
 	f := &fight{}
-	cfg := game.Config{Seed: seed, Content: reg, Install: func(w *gameworld.World, _ *clock.Clock) error {
+	cfg := game.Config{Seed: seed, Content: reg, Install: func(w *gameworld.World) error {
 		w.Bus.SubscribeAll("test.property", func(w *gameworld.World, e api.Event) { f.observe(w, e) })
 		return nil
 	}}
@@ -173,9 +173,11 @@ func (f *fight) check() {
 
 	used := map[api.UID]api.UID{}
 	pendings := 0
-	pending := ecs.NewFilter2[comp.Pending, comp.Landing](w.ECS).Query()
-	for pending.Next() {
-		p, landing := pending.Get()
+	for _, id := range w.Time.All() {
+		p, landing, _ := timeline.Get(w, id)
+		if landing == nil {
+			continue
+		}
 		pendings++
 		actor, ok := w.ByUID(p.Actor)
 		if !ok {
@@ -232,7 +234,7 @@ func TestRandomFightsKeepTheInvariants(t *testing.T) {
 		f, cfg := newFight(t, reg, seed)
 		var trail []string
 		for _, pick := range picks {
-			if f.w.Now >= propertyTicks {
+			if f.w.Now() >= propertyTicks {
 				break
 			}
 			view, err := f.g.View()
@@ -256,7 +258,7 @@ func TestRandomFightsKeepTheInvariants(t *testing.T) {
 			}
 			f.check()
 			if len(f.problems) > 0 {
-				rt.Fatalf("after %q at tick %d: %v (trail %v)", chosen.ID, f.w.Now, f.problems, trail)
+				rt.Fatalf("after %q at tick %d: %v (trail %v)", chosen.ID, f.w.Now(), f.problems, trail)
 			}
 		}
 		if !replay {

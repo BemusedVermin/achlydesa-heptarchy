@@ -12,7 +12,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -39,7 +38,7 @@ func newRig(t *testing.T, mutate func(*content.Bundle)) *rig {
 	r := &rig{}
 	r.cfg = game.Config{
 		Seed: 1, Content: reg,
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			var err error
 			r.party, err = w.Spawn("template.party.main", nil)
 			return err

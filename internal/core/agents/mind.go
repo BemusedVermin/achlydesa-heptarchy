@@ -335,11 +335,11 @@ func planInput(w *gameworld.World, body ecs.Entity) (Planner, Snapshot, error) {
 	uid := w.UIDOf(body)
 	return planner, Snapshot{
 		Agent:   uid,
-		Tick:    w.Now,
+		Tick:    w.Now(),
 		Beliefs: beliefs,
 		Nearest: nearest,
 		Content: w.Content,
-		Rand:    w.RNG.Derived(planStream, planSalt(uid, w.Now)),
+		Rand:    w.RNG.Derived(planStream, planSalt(uid, w.Now())),
 	}, nil
 }
 
@@ -360,7 +360,7 @@ func adopt(w *gameworld.World, body ecs.Entity, plan Plan, found bool) (bool, er
 		for i, step := range plan.Steps {
 			steps[i] = step.Operator
 		}
-		w.Bus.Publish(api.PlanMade{Agent: w.UIDOf(body), Goal: plan.Goal, Steps: steps, Tick: w.Now})
+		w.Bus.Publish(api.PlanMade{Agent: w.UIDOf(body), Goal: plan.Goal, Steps: steps, Tick: w.Now()})
 	}
 	return true, nil
 }

@@ -5,12 +5,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
+
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 )
 
 func TestViewsBuildInSortedOrder(t *testing.T) {
 	w := NewWorld(1)
-	w.Now = 42
+	if err := w.Time.Import(timeline.Saved{Now: 42}); err != nil {
+		t.Fatal(err)
+	}
 	appendLabel := func(label string) func(*World, *api.View) error {
 		return func(_ *World, v *api.View) error {
 			v.Options = append(v.Options, api.Option{ID: label})

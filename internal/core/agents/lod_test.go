@@ -9,13 +9,13 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -129,14 +129,14 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 	tb.Helper()
 	fx := &farFixture{tb: tb}
 	fx.g, fx.w, fx.cfg = gametest.New(tb, seed, farContent, func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			setGround(w, floorGround())
 			if err := agents.RegisterPlanner(w, farPlanner, drinkPlanner{well: &fx.well}); err != nil {
 				return err
 			}
 			return agents.RegisterPlanner(w, carryPlanner, drinkPlanner{well: &fx.well, carry: true})
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			placeParty(w, partyAt)
 			well, err := w.Spawn("template.source.well", &comp.Pos{At: farWell})
 			if err != nil {
@@ -249,7 +249,7 @@ func TestAFarAgentTravelsTheGraphToAWellItKnowsAndDrinks(t *testing.T) {
 	if _, ok := knowledge.Best(fx.w, fx.body(), fx.farOther, fx.w.Content.Agents().GivesClaim); !ok {
 		t.Error("agent reached the well's chunk without learning of the other well there")
 	}
-	if !ecs.NewMap[comp.Parked](fx.w.ECS).Has(fx.body()) {
+	if !timeline.Parked(fx.w, fx.body()) {
 		t.Error("a far agent is on the timeline")
 	}
 }
@@ -297,7 +297,7 @@ func TestAFarAgentThePartyComesNearStandsOnGroundAndDecidesAsABody(t *testing.T)
 	if ok, err := fx.w.Space().Standable(at); err != nil || !ok {
 		t.Fatalf("promoted agent stands at %v, standable %v, err %v", at, ok, err)
 	}
-	if ecs.NewMap[comp.Far](fx.w.ECS).Has(body) || ecs.NewMap[comp.Parked](fx.w.ECS).Has(body) {
+	if ecs.NewMap[comp.Far](fx.w.ECS).Has(body) || timeline.Parked(fx.w, body) {
 		t.Error("a promoted agent is still far or off the timeline")
 	}
 	if !agents.Near(fx.w, body) {
@@ -332,7 +332,7 @@ func TestAFarAgentTakesWaterFromTheWellItReachedAndDrinksIt(t *testing.T) {
 	if got := inventory.Count(fx.w, fx.body(), waterItem, 0); got != 0 {
 		t.Errorf("agent still carries %d water, want it drunk", got)
 	}
-	if !ecs.NewMap[comp.Parked](fx.w.ECS).Has(fx.body()) {
+	if !timeline.Parked(fx.w, fx.body()) {
 		t.Error("the agent drank on the timeline, not far")
 	}
 }

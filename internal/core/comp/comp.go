@@ -61,13 +61,6 @@ type MemberOf struct {
 	ecs.RelationMarker `json:"-"`
 }
 
-// Busy marks a channel (a body or one of its parts) busy until a tick. No component means free.
-type Busy struct {
-	Until int64 `json:"until"`
-	// Locked is true when a lock effect, not the channel's own action, is holding it busy.
-	Locked bool `json:"locked,omitempty"`
-}
-
 // Actor puts a body on the timeline.
 type Actor struct {
 	// "player", "follow", "idle", ...
@@ -76,43 +69,10 @@ type Actor struct {
 	WaitUntil int64 `json:"wait_until"`
 }
 
-// Parked takes a body with an Actor off the timeline until it is removed. Use timeline.Park and
-// timeline.Unpark rather than changing it.
-type Parked struct{}
-
 // Delegate is the controller deciding for a body in place of its Actor's own until the timeline's
 // Resume. Use timeline.DelegateTo and timeline.Resume rather than changing it.
 type Delegate struct {
 	Controller string `json:"controller"`
-}
-
-// Pending is an action in flight, on an entity of its own: one per action. Whatever the action
-// needs beyond this lives in a kind-specific component on the same entity.
-type Pending struct {
-	// The resolver's name, e.g. "actions.land"
-	Kind  string  `json:"kind"`
-	Actor api.UID `json:"actor"`
-	// The channel it uses (an arm), or the body
-	Channel api.UID `json:"channel"`
-	// The body it is aimed at, or 0
-	Target  api.UID `json:"target"`
-	Started int64   `json:"started"`
-	Lands   int64   `json:"lands"`
-	// Scheduling order, for ties
-	Seq uint64 `json:"seq"`
-}
-
-// Landing is what an action from content needs to land, on the same entity as its Pending. It
-// names every channel the action occupies, so a lock on any of them cancels it.
-type Landing struct {
-	Action api.ContentID `json:"action"`
-	// The channels it occupies, in UID order
-	Channels []api.UID `json:"channels"`
-	// The part aimed at, or 0
-	TargetPart api.UID           `json:"target_part"`
-	HasDir     bool              `json:"has_dir"`
-	Dir        api.Dir           `json:"dir"`
-	Choices    map[string]string `json:"choices,omitempty"`
 }
 
 // RestPlace is the cell a party last rested at, on the party entity. A party that is wiped out wakes
@@ -224,10 +184,7 @@ func Register(world *ecs.World) {
 	ecs.ComponentID[Party](world)
 	ecs.ComponentID[Trail](world)
 	ecs.ComponentID[MemberOf](world)
-	ecs.ComponentID[Busy](world)
 	ecs.ComponentID[Actor](world)
-	ecs.ComponentID[Pending](world)
-	ecs.ComponentID[Landing](world)
 	ecs.ComponentID[Controlled](world)
 	ecs.ComponentID[RestPlace](world)
 	ecs.ComponentID[Seen](world)
@@ -252,6 +209,5 @@ func Register(world *ecs.World) {
 	ecs.ComponentID[Mind](world)
 	ecs.ComponentID[Languages](world)
 	ecs.ComponentID[Claims](world)
-	ecs.ComponentID[Parked](world)
 	ecs.ComponentID[Far](world)
 }

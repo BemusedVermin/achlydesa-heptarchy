@@ -75,7 +75,7 @@ const (
 
 // ActionLanded reports that a pending action has landed and been resolved.
 type ActionLanded struct {
-	// The resolver's name
+	// The lander's name
 	Kind   string `json:"kind"`
 	Source UID    `json:"source"`
 	Target UID    `json:"target"`

@@ -6,10 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
@@ -37,18 +34,17 @@ func registerTiming(w *gameworld.World) error {
 }
 
 // WindingUp lists the pending actions that use the channel, so taking the channel away can cancel them.
-func WindingUp(w *gameworld.World, c timeline.Channel) []ecs.Entity {
-	pendings := ecs.NewMap[comp.Pending](w.ECS)
-	landings := ecs.NewMap[comp.Landing](w.ECS)
+func WindingUp(w *gameworld.World, c timeline.Channel) []timeline.PendingID {
 	uid := w.UIDOf(c.Entity)
 	body := c.Body
 	if body.IsZero() {
 		body = c.Entity
 	}
-	var out []ecs.Entity
-	for _, e := range timeline.PendingOf(w, w.UIDOf(body)) {
-		if pendings.Get(e).Channel == uid || (landings.Has(e) && slices.Contains(landings.Get(e).Channels, uid)) {
-			out = append(out, e)
+	var out []timeline.PendingID
+	for _, id := range timeline.PendingOf(w, w.UIDOf(body)) {
+		p, landing, _ := timeline.Get(w, id)
+		if p.Channel == uid || (landing != nil && slices.Contains(landing.Channels, uid)) {
+			out = append(out, id)
 		}
 	}
 	return out
@@ -84,7 +80,7 @@ func applyLock(ctx *Context, p Params) error {
 		}
 	}
 	if len(channels) > 0 {
-		w.Bus.Publish(api.ChannelsLocked{Channels: timeline.UIDs(w, channels), Ticks: ticks, Tick: w.Now})
+		w.Bus.Publish(api.ChannelsLocked{Channels: timeline.UIDs(w, channels), Ticks: ticks, Tick: w.Now()})
 	}
 	return nil
 }
@@ -109,7 +105,7 @@ func applyInterrupt(ctx *Context, p Params) error {
 		}
 	}
 	w := ctx.World
-	var pendings []ecs.Entity
+	var pendings []timeline.PendingID
 	switch {
 	case p.Has("bodies") && !p.Has("channels"):
 		bodies, err := p.Bodies("bodies")
@@ -130,16 +126,16 @@ func applyInterrupt(ctx *Context, p Params) error {
 	default:
 		return errors.New("give exactly one of bodies or channels")
 	}
-	pendingOf := ecs.NewMap[comp.Pending](w.ECS)
 	actors := map[api.UID]bool{}
-	for _, e := range pendings {
-		actors[pendingOf.Get(e).Actor] = true
+	for _, id := range pendings {
+		p, _, _ := timeline.Get(w, id)
+		actors[p.Actor] = true
 	}
 	for _, e := range pendings {
 		timeline.Cancel(w, e, interrupted)
 	}
 	if len(actors) > 0 {
-		w.Bus.Publish(api.ActionsInterrupted{Actors: slices.Sorted(maps.Keys(actors)), Tick: w.Now})
+		w.Bus.Publish(api.ActionsInterrupted{Actors: slices.Sorted(maps.Keys(actors)), Tick: w.Now()})
 	}
 	return nil
 }
@@ -160,7 +156,7 @@ func applyDelay(ctx *Context, p Params) error {
 		}
 	}
 	if len(channels) > 0 {
-		w.Bus.Publish(api.ChannelsDelayed{Channels: timeline.UIDs(w, channels), Ticks: ticks, Tick: w.Now})
+		w.Bus.Publish(api.ChannelsDelayed{Channels: timeline.UIDs(w, channels), Ticks: ticks, Tick: w.Now()})
 	}
 	return nil
 }
@@ -192,7 +188,7 @@ func applyReady(ctx *Context, p Params) error {
 		freed = append(freed, c)
 	}
 	if len(freed) > 0 {
-		w.Bus.Publish(api.ChannelsReadied{Channels: timeline.UIDs(w, freed), Tick: w.Now})
+		w.Bus.Publish(api.ChannelsReadied{Channels: timeline.UIDs(w, freed), Tick: w.Now()})
 	}
 	return nil
 }

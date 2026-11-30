@@ -482,19 +482,20 @@ func (ev *evaluator) start(p *plan, autonomous bool) error {
 		return ev.land(p)
 	}
 	uids := timeline.UIDs(w, p.channels)
-	pending, err := timeline.Schedule(w, comp.Pending{
-		Kind: landKind, Actor: w.UIDOf(p.actor), Channel: uids[0], Target: w.UIDOf(p.target), Lands: w.Now + p.windup,
+	pending, err := timeline.Start(w, timeline.Pending{
+		Kind: landKind, Actor: w.UIDOf(p.actor), Channel: uids[0], Target: w.UIDOf(p.target),
+		Lands: timeline.Tick(w.Now() + p.windup),
 	})
 	if err != nil {
 		return fmt.Errorf("actions: %s: %w", p.id, err)
 	}
-	landing := &comp.Landing{Action: p.id, Channels: uids, TargetPart: w.UIDOf(p.part), Choices: p.choices}
+	landing := timeline.Landing{Action: p.id, Channels: uids, TargetPart: w.UIDOf(p.part), Choices: p.choices}
 	if p.dir != nil {
 		landing.HasDir, landing.Dir = true, *p.dir
 	}
-	ecs.NewMap[comp.Landing](w.ECS).Add(pending, landing)
+	timeline.SetLanding(w, pending, landing)
 	w.Bus.Publish(api.ActionStarted{
-		Source: w.UIDOf(p.actor), Action: p.id, Target: w.UIDOf(p.target), Tick: w.Now, Lands: w.Now + p.windup,
+		Source: w.UIDOf(p.actor), Action: p.id, Target: w.UIDOf(p.target), Tick: w.Now(), Lands: w.Now() + p.windup,
 		Autonomous: autonomous, Line: ev.startLine(p),
 	})
 	return nil
@@ -507,7 +508,7 @@ func (ev *evaluator) startLine(p *plan) api.Text {
 		return api.Text{}
 	}
 	args := map[string]string{
-		"actor": ev.nameOf(p.actor), "action": w.ActionName(p.id), "tick": strconv.FormatInt(w.Now+p.windup, 10),
+		"actor": ev.nameOf(p.actor), "action": w.ActionName(p.id), "tick": strconv.FormatInt(w.Now()+p.windup, 10),
 	}
 	if p.target.IsZero() || p.target == p.actor {
 		return api.Text{ID: "text.actions.started_alone", Args: args}
@@ -574,7 +575,7 @@ func (ev *evaluator) missed(actor ecs.Entity, source, target api.UID, action api
 		line = api.Text{ID: "text.actions.missed", Args: ev.landArgs(actor, action)}
 	}
 	ev.w.Bus.Publish(
-		api.ActionMissed{Source: source, Action: action, Target: target, Tick: ev.w.Now, Reason: reason, Line: line},
+		api.ActionMissed{Source: source, Action: action, Target: target, Tick: ev.w.Now(), Reason: reason, Line: line},
 	)
 }
 
@@ -590,10 +591,9 @@ func (ev *evaluator) nameOf(e ecs.Entity) string {
 }
 
 // landingPlan rebuilds the plan of a pending action. The reason is set when a channel it used is gone.
-func (ev *evaluator) landingPlan(pending ecs.Entity) (*plan, api.Text, error) {
+func (ev *evaluator) landingPlan(pending timeline.PendingID) (*plan, api.Text, error) {
 	w := ev.w
-	pend := ecs.NewMap[comp.Pending](w.ECS).Get(pending)
-	landing := ecs.NewMap[comp.Landing](w.ECS).Get(pending)
+	pend, landing, _ := timeline.Get(w, pending)
 	def, ok := w.Content.Action(landing.Action)
 	actor, actorOK := w.ByUID(pend.Actor)
 	if !ok || !actorOK {
@@ -626,15 +626,14 @@ func (ev *evaluator) landingPlan(pending ecs.Entity) (*plan, api.Text, error) {
 }
 
 // resolveLanding lands a pending action, or publishes its miss when a channel it used is gone.
-func resolveLanding(w *gameworld.World, pending ecs.Entity) error {
+func resolveLanding(w *gameworld.World, pending timeline.PendingID) error {
 	ev := newEvaluator(w)
 	p, reason, err := ev.landingPlan(pending)
 	if err != nil {
 		return err
 	}
 	if p == nil {
-		pend := ecs.NewMap[comp.Pending](w.ECS).Get(pending)
-		landing := ecs.NewMap[comp.Landing](w.ECS).Get(pending)
+		pend, landing, _ := timeline.Get(w, pending)
 		actor, _ := w.ByUID(pend.Actor)
 		ev.missed(actor, pend.Actor, pend.Target, landing.Action, reason)
 		return nil
@@ -643,10 +642,9 @@ func resolveLanding(w *gameworld.World, pending ecs.Entity) error {
 }
 
 // labelLanding describes a pending action for the timeline view.
-func labelLanding(w *gameworld.World, pending ecs.Entity) string {
+func labelLanding(w *gameworld.World, pending timeline.PendingID) string {
 	ev := newEvaluator(w)
-	pend := ecs.NewMap[comp.Pending](w.ECS).Get(pending)
-	landing := ecs.NewMap[comp.Landing](w.ECS).Get(pending)
+	pend, landing, _ := timeline.Get(w, pending)
 	actor, _ := w.ByUID(pend.Actor)
 	args := ev.landArgs(actor, landing.Action)
 	id := api.ContentID("text.actions.lands")

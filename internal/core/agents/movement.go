@@ -112,7 +112,7 @@ func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 	if len(open) == 0 {
 		return actions.Intent{}, false, nil
 	}
-	dir := open[w.RNG.Derived(wanderStream, planSalt(w.UIDOf(body), w.Now)).IntN(len(open))]
+	dir := open[w.RNG.Derived(wanderStream, planSalt(w.UIDOf(body), w.Now())).IntN(len(open))]
 	return actions.Intent{Dir: &dir}, true, nil
 }
 

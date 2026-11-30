@@ -9,18 +9,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
-// Channel tags; grantTag prefixes a grant's kind.
-const (
-	bodyTag  = "body"
-	partTag  = "part"
-	grantTag = "grant:"
-)
-
-// Install registers the body and protected spawners and the timeline's channel and speed hooks.
-// It must run after timeline.Install, and before any entity with a body is spawned.
+// Install registers the body and protected spawners. It must run before timeline.Install, and
+// before any entity with a body is spawned.
 func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("anatomy: install: world has no content")
@@ -31,8 +23,6 @@ func Install(w *gameworld.World) error {
 	if err := w.RegisterSpawner(gameworld.Spawner{Name: "protected", Apply: spawnProtected}); err != nil {
 		return err
 	}
-	timeline.SetChannels(w, channelsOf)
-	timeline.SetSpeed(w, speedOf)
 	return nil
 }
 
@@ -67,7 +57,6 @@ func spawnBody(w *gameworld.World, body ecs.Entity, t content.Template) error {
 		})
 		partOf.Add(part, &comp.PartOf{}, body)
 	}
-	timeline.Reschedule(w, body)
 	return nil
 }
 
@@ -77,34 +66,4 @@ func spawnProtected(w *gameworld.World, e ecs.Entity, t content.Template) error 
 		ecs.NewMap[comp.Protected](w.ECS).Add(e, &comp.Protected{})
 	}
 	return nil
-}
-
-// channelsOf is the timeline's channel hook: the body, then one channel per attached part, tagged
-// "part", its slot and "grant:<kind>" for each grant. An entity with no body has just its own channel.
-func channelsOf(w *gameworld.World, body ecs.Entity) []timeline.Channel {
-	channels := []timeline.Channel{{Entity: body, Tags: []string{bodyTag}}}
-	parts := ecs.NewMap[comp.Part](w.ECS)
-	for _, part := range Parts(w, body) {
-		data := parts.Get(part)
-		tags := []string{partTag, data.Slot}
-		for _, grant := range data.Grants {
-			tags = append(tags, grantTag+grant.Kind)
-		}
-		channels = append(channels, timeline.Channel{Entity: part, Body: body, Tags: tags})
-	}
-	return channels
-}
-
-// speedOf is the timeline's speed hook: the configured speed formula over the grants of the
-// functioning parts. An entity with no body keeps the configured default speed. A formula that
-// fails is a content bug, returned as an error.
-func speedOf(w *gameworld.World, body ecs.Entity) (int, error) {
-	if !ecs.NewMap[comp.Body](w.ECS).Has(body) {
-		return w.Content.Timeline().DefaultSpeed, nil
-	}
-	speed, err := w.Content.Speed(content.GrantEnv{Grant: GrantTotals(w, body)})
-	if err != nil {
-		return 0, fmt.Errorf("anatomy: speed of %d: %w", w.UIDOf(body), err)
-	}
-	return speed, nil
 }

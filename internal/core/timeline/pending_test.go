@@ -7,13 +7,12 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
-// swing is a resolver that logs each landing as "<tick>:<seq>".
+// swing is a lander that logs each landing as "<tick>:<seq>".
 type swing struct {
 	log    []string
 	events []api.Event
@@ -25,13 +24,13 @@ func pendingFixture(t *testing.T) (*fixture, ecs.Entity, *swing) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
 	log := &swing{}
-	err := timeline.RegisterResolver(fx.w, "test.swing", timeline.Resolver{
-		Resolve: func(w *gameworld.World, e ecs.Entity) error {
-			p := ecs.NewMap[comp.Pending](w.ECS).Get(e)
-			log.log = append(log.log, tickSeq(w.Now, p.Seq))
+	err := timeline.RegisterLander(fx.w, "test.swing", timeline.Lander{
+		Land: func(w *gameworld.World, id timeline.PendingID) error {
+			p, _, _ := timeline.Get(w, id)
+			log.log = append(log.log, tickSeq(w.Now(), p.Seq))
 			return nil
 		},
-		Label: func(*gameworld.World, ecs.Entity) string { return "a swing" },
+		Label: func(*gameworld.World, timeline.PendingID) string { return "a swing" },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -46,8 +45,8 @@ func pendingFixture(t *testing.T) (*fixture, ecs.Entity, *swing) {
 		"test.canceled",
 		func(_ *gameworld.World, e api.ActionCanceled) { log.events = append(log.events, e) },
 	)
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 0 {
-		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 0 {
+		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now(), err)
 	}
 	return fx, player, log
 }
@@ -56,11 +55,11 @@ func tickSeq(tick int64, seq uint64) string {
 	return string(rune('0'+tick/10)) + string(rune('0'+tick%10)) + ":" + string(rune('0'+seq))
 }
 
-func schedule(t *testing.T, fx *fixture, actor, target api.UID, lands int64) ecs.Entity {
+func schedule(t *testing.T, fx *fixture, actor, target api.UID, lands int64) timeline.PendingID {
 	t.Helper()
-	e, err := timeline.Schedule(
+	e, err := timeline.Start(
 		fx.w,
-		comp.Pending{Kind: "test.swing", Actor: actor, Channel: actor, Target: target, Lands: lands},
+		timeline.Pending{Kind: "test.swing", Actor: actor, Channel: actor, Target: target, Lands: timeline.Tick(lands)},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -76,8 +75,8 @@ func TestLandingsComeBeforeDecisionsAndGoBySeq(t *testing.T) {
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 12); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 12 {
-		t.Fatalf("Run: now = %d, err = %v; want the player at 12", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 12 {
+		t.Fatalf("Run: now = %d, err = %v; want the player at 12", fx.w.Now(), err)
 	}
 	if want := []string{"12:1", "12:2"}; !reflect.DeepEqual(log.log, want) {
 		t.Errorf("landings = %v, want %v (both before the decision at 12)", log.log, want)
@@ -93,16 +92,19 @@ func TestLandingsComeBeforeDecisionsAndGoBySeq(t *testing.T) {
 func TestScheduleRejectsBadInput(t *testing.T) {
 	fx, player, _ := pendingFixture(t)
 	uid := fx.w.UIDOf(player)
-	if _, err := timeline.Schedule(fx.w, comp.Pending{Kind: "nope", Actor: uid, Lands: 5}); err == nil {
+	if _, err := timeline.Start(fx.w, timeline.Pending{Kind: "nope", Actor: uid, Lands: timeline.Tick(5)}); err == nil {
 		t.Error("a kind without a resolver should fail")
 	}
-	if _, err := timeline.Schedule(fx.w, comp.Pending{Kind: "test.swing", Actor: uid, Lands: 0}); err == nil {
+	if _, err := timeline.Start(
+		fx.w,
+		timeline.Pending{Kind: "test.swing", Actor: uid, Lands: timeline.Tick(0)},
+	); err == nil {
 		t.Error("landing now should fail")
 	}
-	err := timeline.RegisterResolver(
+	err := timeline.RegisterLander(
 		fx.w,
 		"test.swing",
-		timeline.Resolver{Resolve: func(*gameworld.World, ecs.Entity) error { return nil }},
+		timeline.Lander{Land: func(*gameworld.World, timeline.PendingID) error { return nil }},
 	)
 	if err == nil {
 		t.Error("a duplicate resolver should fail")
@@ -129,8 +131,8 @@ func TestCancelNeverResolves(t *testing.T) {
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 8); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 8 || len(log.log) != 0 {
-		t.Errorf("now = %d, landings = %v, err = %v; want 8 and none", fx.w.Now, log.log, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 8 || len(log.log) != 0 {
+		t.Errorf("now = %d, landings = %v, err = %v; want 8 and none", fx.w.Now(), log.log, err)
 	}
 }
 
@@ -143,8 +145,8 @@ func TestDespawnedActorCancelsWithGone(t *testing.T) {
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 8); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 8 {
-		t.Fatalf("Run: now = %d, err = %v", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 8 {
+		t.Fatalf("Run: now = %d, err = %v", fx.w.Now(), err)
 	}
 	if len(log.log) != 0 {
 		t.Errorf("landings = %v, want none", log.log)
@@ -180,7 +182,7 @@ func TestViewShowsLandsUntilTheyLand(t *testing.T) {
 	if n, label := countLands(); n != 1 || label != "a swing" {
 		t.Errorf("lands entries = %d (%q), want one labelled by its resolver", n, label)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil {
+	if _, err := timeline.Run(fx.w); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := countLands(); n != 0 {
@@ -193,26 +195,24 @@ func TestSeqResumesAfterRestore(t *testing.T) {
 	uid := fx.w.UIDOf(player)
 	schedule(t, fx, uid, 0, 9)
 	schedule(t, fx, uid, 0, 7)
-	restored, restoredPlayer, log := pendingFixture(t)
-	for _, e := range timeline.PendingOf(fx.w, uid) {
-		p := *ecs.NewMap[comp.Pending](fx.w.ECS).Get(e)
-		ecs.NewMap[comp.Pending](restored.w.ECS).NewEntity(&p)
+	restored, restoredPlayer, _ := pendingFixture(t)
+	if err := timeline.Import(restored.w, timeline.Export(fx.w)); err != nil {
+		t.Fatal(err)
 	}
 	if got, want := pendingTicks(restored, restoredPlayer), []int64{7, 9}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("restored landings = %v, want %v", got, want)
 	}
 	fresh := schedule(t, restored, restored.w.UIDOf(restoredPlayer), 0, 11)
-	if seq := ecs.NewMap[comp.Pending](restored.w.ECS).Get(fresh).Seq; seq != 3 {
-		t.Errorf("new Seq = %d, want 3 (above the restored 1 and 2)", seq)
+	if p, _, _ := timeline.Get(restored.w, fresh); p.Seq != 3 {
+		t.Errorf("new Seq = %d, want 3 (above the restored 1 and 2)", p.Seq)
 	}
-	_ = log
 }
 
 func pendingTicks(fx *fixture, body ecs.Entity) []int64 {
 	var ticks []int64
-	pendings := ecs.NewMap[comp.Pending](fx.w.ECS)
-	for _, e := range timeline.PendingOf(fx.w, fx.w.UIDOf(body)) {
-		ticks = append(ticks, pendings.Get(e).Lands)
+	for _, id := range timeline.PendingOf(fx.w, fx.w.UIDOf(body)) {
+		p, _, _ := timeline.Get(fx.w, id)
+		ticks = append(ticks, int64(p.Lands))
 	}
 	return ticks
 }
@@ -267,7 +267,7 @@ func TestLockedTellsALockFromOwnRecovery(t *testing.T) {
 	if err := timeline.Lock(fx.w, channel, 2); err != nil {
 		t.Fatal(err)
 	}
-	fx.w.Now += 5
+	fx.w.Warp(fx.w.Now() + 5)
 	if timeline.Locked(fx.w, channel) {
 		t.Error("an ended lock is not a lock")
 	}

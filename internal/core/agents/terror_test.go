@@ -22,8 +22,8 @@ func TestSeeingADeathRaisesTerror(t *testing.T) {
 		t.Fatal(err)
 	}
 	ecs.NewMap[comp.Actor](w.ECS).Remove(victim)
-	ecs.NewMap[comp.Dead](w.ECS).Add(victim, &comp.Dead{Tick: w.Now})
-	w.Bus.Publish(api.BodyDied{Body: w.UIDOf(victim), Tick: w.Now})
+	ecs.NewMap[comp.Dead](w.ECS).Add(victim, &comp.Dead{Tick: w.Now()})
+	w.Bus.Publish(api.BodyDied{Body: w.UIDOf(victim), Tick: w.Now()})
 	if _, err := w.Bus.Drain(w); err != nil {
 		t.Fatal(err)
 	}

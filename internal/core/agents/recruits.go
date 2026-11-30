@@ -62,7 +62,7 @@ func installRecruits(w *gameworld.World) error {
 			return err
 		}
 	}
-	return w.Systems.Register(gameworld.System{Name: recruitSystem, Cadence: gameworld.PerEntry, Run: runRecruits})
+	return w.Systems.Register(gameworld.System{Name: recruitSystem, Cadence: timeline.EachStep, Run: runRecruits})
 }
 
 // recruitOf is the recruit definition of the body's template.

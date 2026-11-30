@@ -54,7 +54,7 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 		gameworld.Put(w, part, *positions.Get(body))
 	}
 	w.Bus.Publish(api.PartSevered{
-		Body: w.UIDOf(body), Part: w.UIDOf(part), Cause: cause, Source: w.UIDOf(source), Tick: w.Now,
+		Body: w.UIDOf(body), Part: w.UIDOf(part), Cause: cause, Source: w.UIDOf(source), Tick: w.Now(),
 		Line: partLine(w, "text.combat.part_severed", source, body, part, nil),
 	})
 	timeline.Reschedule(w, body)
@@ -84,7 +84,7 @@ func applyDamage(ctx *effects.Context, p effects.Params) error {
 		part.Integrity -= lost
 		w.Bus.Publish(api.PartDamaged{
 			Body: w.UIDOf(body), Part: w.UIDOf(c.Entity), Amount: lost, Integrity: part.Integrity,
-			Chosen: maps.Clone(ctx.Choices), Source: w.UIDOf(ctx.Source), Tick: w.Now,
+			Chosen: maps.Clone(ctx.Choices), Source: w.UIDOf(ctx.Source), Tick: w.Now(),
 			Line: damageLine(ctx, body, c.Entity, lost, part.Integrity),
 		})
 		if part.Integrity == 0 {
@@ -182,7 +182,7 @@ func applyAddStatus(ctx *effects.Context, p effects.Params) error {
 		return fmt.Errorf("ticks must be at least 1, got %d", ticks)
 	}
 	statuses := ecs.NewMap[comp.Statuses](w.ECS)
-	until := w.Now + int64(ticks)
+	until := w.Now() + int64(ticks)
 	for _, body := range bodies {
 		if !statuses.Has(body) {
 			statuses.Add(body, &comp.Statuses{})
@@ -204,7 +204,7 @@ func applyAddStatus(ctx *effects.Context, p effects.Params) error {
 				Status: entry.Status,
 				Until:  entry.Until,
 				Source: w.UIDOf(ctx.Source),
-				Tick:   w.Now,
+				Tick:   w.Now(),
 				Line:   statusLine(w, body, entry),
 			},
 		)
@@ -222,7 +222,7 @@ func expireStatuses(w *gameworld.World) error {
 	}
 	for _, holder := range holders {
 		active := statuses.Get(holder)
-		active.Active = slices.DeleteFunc(active.Active, func(e comp.StatusEntry) bool { return e.Until <= w.Now })
+		active.Active = slices.DeleteFunc(active.Active, func(e comp.StatusEntry) bool { return e.Until <= w.Now() })
 		if len(active.Active) == 0 {
 			statuses.Remove(holder)
 		}
@@ -362,7 +362,7 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 			Part:   w.UIDOf(part),
 			From:   from,
 			Source: w.UIDOf(ctx.Source),
-			Tick:   w.Now,
+			Tick:   w.Now(),
 		},
 	)
 	timeline.Reschedule(w, body)

@@ -13,6 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
 
 const (
@@ -60,7 +61,7 @@ func Install(w *gameworld.World) error {
 	if err != nil {
 		return err
 	}
-	return w.Systems.Register(gameworld.System{Name: driveSystem, Cadence: gameworld.PerPhase, Run: tickDrives})
+	return w.Systems.Register(gameworld.System{Name: driveSystem, Cadence: timeline.EachPhase, Run: tickDrives})
 }
 
 // spawnDrives gives a body the drives its template lists, each with a weight of its own drawn

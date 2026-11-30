@@ -769,6 +769,21 @@ type TimelineConfig struct {
 	DefaultSpeed int `json:"default_speed"`
 	// WindowTicks is how far ahead the timeline view looks.
 	WindowTicks int64 `json:"window_ticks"`
+	// Channels says what can be busy besides an agent itself.
+	Channels ChannelsDef `json:"channels"`
+}
+
+// ChannelsDef declares an agent's channels: the agent, then each entity related to it by Relation,
+// in UID order. Actions pick channels by these tags.
+type ChannelsDef struct {
+	// Relation names the link from a channel to the agent it belongs to, such as "part_of".
+	Relation string `json:"relation"`
+	// Agent is the tag of the agent's own channel.
+	Agent string `json:"agent"`
+	// Related is the tag every related channel carries, beside its own tags.
+	Related string `json:"related"`
+	// GrantPrefix prefixes each kind a related channel grants, so "grant:" tags an arm "grant:action".
+	GrantPrefix string `json:"grant_prefix"`
 }
 
 // ActorDef puts a template's entities on the timeline.

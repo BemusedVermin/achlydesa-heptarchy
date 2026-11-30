@@ -25,7 +25,7 @@ func installControl(w *gameworld.World) error {
 	err := w.Systems.Register(
 		gameworld.System{
 			Name:    "explore.party_control",
-			Cadence: gameworld.PerEntry,
+			Cadence: timeline.EachStep,
 			After:   []string{"combat.alert"},
 			Run:     partyControl,
 		},

@@ -7,7 +7,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -79,10 +78,10 @@ func newLanguageFixture(
 	t.Helper()
 	fx := &chatFixture{}
 	fx.g, fx.w, _ = gametest.New(t, 1, chatContent(speaking, listening), func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			return agents.RegisterPlanner(w, chatPlanner, noPlan{})
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
 				if c.Depth > 0 {
 					return space.Terrain{ID: "terrain.packed_clay", Solid: true}

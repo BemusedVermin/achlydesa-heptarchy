@@ -93,6 +93,7 @@ type (
 	Terrain           = registry.Terrain
 	Threshold         = registry.Threshold
 	TimelineConfig    = registry.TimelineConfig
+	ChannelsDef       = registry.ChannelsDef
 	Trigger           = registry.Trigger
 	TriggerRole       = registry.TriggerRole
 	TriggerSite       = registry.TriggerSite

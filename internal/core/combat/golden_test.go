@@ -200,11 +200,11 @@ func TestGoldenADodgeStepsOutOfReachBeforeTheSwingLands(t *testing.T) {
 		}
 		swing, _ := f.started(uid)
 		f.until(10, func() bool { return f.view().Timeline.Current == swing.Target })
-		if f.view().Timeline.Current != swing.Target || f.w.Now >= swing.Lands {
+		if f.view().Timeline.Current != swing.Target || f.w.Now() >= swing.Lands {
 			t.Fatal("the target had no turn before the swing landed")
 		}
 		f.option("step/w")
-		f.until(20, func() bool { return f.w.Now > swing.Lands })
+		f.until(20, func() bool { return f.w.Now() > swing.Lands })
 		if !has(f.events, func(e api.ActionMissed) bool { return e.Source == uid && e.Tick == swing.Lands }) {
 			t.Error("the swing did not miss the dodging target")
 		}

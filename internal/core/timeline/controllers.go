@@ -62,7 +62,7 @@ func DelegateTo(w *gameworld.World, body ecs.Entity, name string) error {
 	} else {
 		st.delegates.Add(body, &comp.Delegate{Controller: name})
 	}
-	st.schedule(w, body)
+	w.Time.Schedule(w.UIDOf(body))
 	return nil
 }
 
@@ -75,7 +75,7 @@ func Resume(w *gameworld.World, body ecs.Entity) {
 	}
 	st.delegates.Remove(body)
 	if st.actors.Has(body) {
-		st.schedule(w, body)
+		w.Time.Schedule(w.UIDOf(body))
 	}
 }
 
@@ -87,12 +87,6 @@ func (st *state) controllerOf(body ecs.Entity) string {
 		return st.delegates.Get(body).Controller
 	}
 	return st.actors.Get(body).Controller
-}
-
-// SetChannels replaces how a body's channels are found. The default is one channel, the body
-// itself, tagged "body"; anatomy adds one per attached part.
-func SetChannels(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity) []Channel) {
-	stateOf(w).channels = fn
 }
 
 // SetUsable replaces the test for whether a channel can be used at all. The default is that every
@@ -108,11 +102,6 @@ func SetUsable(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity, 
 // with what a per-channel test would say. A later [SetUsable] replaces it.
 func SetUsableChannels(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity, channels []Channel) []bool) {
 	stateOf(w).usableAll = fn
-}
-
-// SetSpeed replaces how a body's speed is found. The default is default_speed; errors from fn propagate.
-func SetSpeed(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity) (int, error)) {
-	stateOf(w).speed = fn
 }
 
 // SetVisible replaces which bodies the player may see on the timeline. The default is party members.

@@ -74,7 +74,6 @@ func TestRelicIsOfferedOnlyToABodyWithAGraft(t *testing.T) {
 		t.Fatalf("a body with no graft is offered Relic: %v", got)
 	}
 	arm := fx.arms[0]
-	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(arm, &comp.PartOf{}, fx.fighter)
 	ecs.NewMap[comp.Graft](fx.w.ECS).Add(arm, &comp.Graft{})
 	if got := fx.loadIDs(); !slices.Contains(got, "load/type.relic") {
 		t.Fatalf("a body with a graft is not offered Relic: %v", got)
@@ -151,8 +150,8 @@ func TestChosenRecordsChangeTheAction(t *testing.T) {
 	if want := []string{"start", "own", "mod"}; !slices.Equal(log, want) {
 		t.Errorf("effects = %v, want the type's start, then the landing of the action's own, then the type's", log)
 	}
-	if fx.w.Now != 5 {
-		t.Errorf("the next decision came at tick %d, want 5 (wind-up 2, recovery 3)", fx.w.Now)
+	if fx.w.Now() != 5 {
+		t.Errorf("the next decision came at tick %d, want 5 (wind-up 2, recovery 3)", fx.w.Now())
 	}
 }
 

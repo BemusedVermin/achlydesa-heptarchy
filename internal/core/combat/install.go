@@ -36,7 +36,7 @@ func Install(w *gameworld.World) error {
 	if err := installSides(w); err != nil {
 		return err
 	}
-	return w.Systems.Register(gameworld.System{Name: expireSystem, Cadence: gameworld.PerEntry, Run: expireStatuses})
+	return w.Systems.Register(gameworld.System{Name: expireSystem, Cadence: timeline.EachStep, Run: expireStatuses})
 }
 
 func primitives() []effects.Primitive {
@@ -121,5 +121,5 @@ func installSides(w *gameworld.World) error {
 	timeline.SetHalt(w, PartyWiped)
 	kernel.Subscribe(w.Bus, "combat.death", onPartDamaged)
 	kernel.Subscribe(w.Bus, "combat.death_severed", onPartSevered)
-	return w.Systems.Register(gameworld.System{Name: alertSystem, Cadence: gameworld.PerEntry, Run: alert})
+	return w.Systems.Register(gameworld.System{Name: alertSystem, Cadence: timeline.EachStep, Run: alert})
 }

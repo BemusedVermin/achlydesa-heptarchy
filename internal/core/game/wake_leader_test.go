@@ -8,7 +8,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -20,7 +19,7 @@ func TestWakeWithADeadLeaderHandsTheLeadOverAndReordersTheParty(t *testing.T) {
 	g, world, _ := gametest.Start(t, game.Config{
 		Seed:    1,
 		Content: reg,
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				party := controlledParty(w)
 				leader := ecs.NewMap[comp.Party](w.ECS).Get(party).Leader

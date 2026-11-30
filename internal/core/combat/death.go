@@ -64,11 +64,11 @@ func checkBody(w *gameworld.World, uid api.UID) {
 	leaveTimeline(w, body)
 	if ecs.NewMap[comp.Protected](w.ECS).Has(body) {
 		ecs.NewMap[comp.Downed](w.ECS).Add(body, &comp.Downed{})
-		w.Bus.Publish(api.BodyDowned{Body: uid, Name: nameOf(w, body), Tick: w.Now})
+		w.Bus.Publish(api.BodyDowned{Body: uid, Name: nameOf(w, body), Tick: w.Now()})
 	} else {
-		ecs.NewMap[comp.Dead](w.ECS).Add(body, &comp.Dead{Tick: w.Now})
+		ecs.NewMap[comp.Dead](w.ECS).Add(body, &comp.Dead{Tick: w.Now()})
 		makeCorpse(w, body)
-		w.Bus.Publish(api.BodyDied{Body: uid, Name: nameOf(w, body), Tick: w.Now})
+		w.Bus.Publish(api.BodyDied{Body: uid, Name: nameOf(w, body), Tick: w.Now()})
 	}
 	handOverLead(w, body)
 	checkPartyWiped(w, body)
@@ -120,7 +120,7 @@ func checkPartyWiped(w *gameworld.World, body ecs.Entity) {
 	if !ecs.NewMap[comp.Controlled](w.ECS).Has(party) || len(livingMembers(w, party)) > 0 {
 		return
 	}
-	w.Bus.Publish(api.PartyWiped{Party: w.UIDOf(party), Tick: w.Now})
+	w.Bus.Publish(api.PartyWiped{Party: w.UIDOf(party), Tick: w.Now()})
 }
 
 // PartyWiped reports whether the controlled party has members and all of them are dead or downed.

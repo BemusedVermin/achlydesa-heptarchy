@@ -8,7 +8,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -26,7 +25,7 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 	g, world, _ := gametest.Start(t, game.Config{
 		Seed:    1,
 		Content: reg,
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				for _, member := range anatomy.Members(w, controlledParty(w)) {
 					for _, part := range anatomy.Parts(w, member) {
@@ -42,12 +41,12 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 	})
 	party := controlledParty(world)
 	place := *ecs.NewMap[comp.RestPlace](world.ECS).Get(party)
-	start := world.Now
+	start := world.Now()
 	if _, err := g.Apply(downCommand{}); err != nil {
 		t.Fatal(err)
 	}
-	if world.Now >= start+reg.Party().WakeTicks {
-		t.Errorf("clock = %d: the party woke without being told to", world.Now)
+	if world.Now() >= start+reg.Party().WakeTicks {
+		t.Errorf("clock = %d: the party woke without being told to", world.Now())
 	}
 	events, err := g.Apply(wakeCommand(t, g))
 	if err != nil {
@@ -62,8 +61,8 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 	if !woke {
 		t.Fatalf("events = %v, want a PartyWoke", events)
 	}
-	if want := start + reg.Party().WakeTicks; world.Now < want {
-		t.Errorf("clock = %d, want at least %d", world.Now, want)
+	if want := start + reg.Party().WakeTicks; world.Now() < want {
+		t.Errorf("clock = %d, want at least %d", world.Now(), want)
 	}
 	for _, member := range anatomy.Members(world, party) {
 		if ecs.NewMap[comp.Downed](world.ECS).Has(member) || !ecs.NewMap[comp.Actor](world.ECS).Has(member) {
@@ -109,7 +108,7 @@ func TestAGameSavedWhileWipedLoadsOntoTheWipeScreenAndWakesTheSame(t *testing.T)
 	g, _, cfg := gametest.Start(t, game.Config{
 		Seed:    1,
 		Content: contenttest.Sample(t),
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				for _, member := range anatomy.Members(w, controlledParty(w)) {
 					ecs.NewMap[comp.Actor](w.ECS).Remove(member)

@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
@@ -25,19 +24,18 @@ type Config struct {
 	Seed uint64
 	// Content is required.
 	Content *content.Registry
-	// Install, when set, runs after the standard packages are installed and before the scheduler
+	// Install, when set, runs after the standard packages are installed and before the systems
 	// freezes. Tests and the harness use it to register hooks. It runs in New and in Load, so it
 	// must not spawn entities.
-	Install func(w *gameworld.World, clk *clock.Clock) error
+	Install func(w *gameworld.World) error
 	// Spawn, when set, runs after Install and adds the entities a scenario needs, such as a test
 	// actor. New runs it; Load skips it, because the save holds the entities.
-	Spawn func(w *gameworld.World, clk *clock.Clock) error
+	Spawn func(w *gameworld.World) error
 }
 
 // Game is one running game. It is not safe for concurrent use.
 type Game struct {
 	world   *gameworld.World
-	clock   *clock.Clock
 	history []api.Command
 	// events are those delivered since the last Apply returned.
 	events []api.Event
@@ -61,7 +59,7 @@ func New(cfg Config) (*Game, error) {
 	if _, err := g.world.Bus.Drain(g.world); err != nil {
 		return nil, fmt.Errorf("game: setup events: %w", err)
 	}
-	if _, err := timeline.Run(g.world, g.clock); err != nil {
+	if _, err := timeline.Run(g.world); err != nil {
 		return nil, fmt.Errorf("game: first decision: %w", err)
 	}
 	if _, err := g.world.Bus.Drain(g.world); err != nil {
@@ -72,16 +70,16 @@ func New(cfg Config) (*Game, error) {
 }
 
 // build is the path New and Load share: an empty world with every package installed, the content
-// checked and the scheduler frozen. scenario fills the world with its first entities and maps.
+// checked and the systems frozen. scenario fills the world with its first entities and maps.
 func build(
 	cfg Config,
 	scenario func(w *gameworld.World) error,
-	spawn func(*gameworld.World, *clock.Clock) error,
+	spawn func(*gameworld.World) error,
 ) (*Game, error) {
 	if cfg.Content == nil {
 		return nil, errors.New("game: no content")
 	}
-	g := &Game{world: gameworld.NewWorld(cfg.Seed), clock: clock.New(cfg.Content.Calendar())}
+	g := &Game{world: gameworld.NewWorld(cfg.Seed)}
 	g.world.Content = cfg.Content
 	if err := g.installLog(); err != nil {
 		return nil, fmt.Errorf("game: %w", err)
@@ -89,22 +87,22 @@ func build(
 	if err := installLabels(g.world); err != nil {
 		return nil, fmt.Errorf("game: %w", err)
 	}
-	if err := installWipe(g.world, g.clock); err != nil {
+	if err := installWipe(g.world); err != nil {
 		return nil, fmt.Errorf("game: %w", err)
 	}
-	if err := installAll(g.world, g.clock); err != nil {
+	if err := installAll(g.world); err != nil {
 		return nil, fmt.Errorf("game: install: %w", err)
 	}
 	if err := scenario(g.world); err != nil {
 		return nil, err
 	}
 	if cfg.Install != nil {
-		if err := cfg.Install(g.world, g.clock); err != nil {
+		if err := cfg.Install(g.world); err != nil {
 			return nil, fmt.Errorf("game: install hook: %w", err)
 		}
 	}
 	if spawn != nil {
-		if err := spawn(g.world, g.clock); err != nil {
+		if err := spawn(g.world); err != nil {
 			return nil, fmt.Errorf("game: spawn: %w", err)
 		}
 	}
@@ -155,8 +153,10 @@ func (g *Game) SwapContent(reg *content.Registry) error {
 		g.world.Content = old
 		return fmt.Errorf("game: swap content: %w", err)
 	}
-	g.clock.Reset(reg.Calendar())
-	timeline.Reload(g.world)
+	if err := timeline.Reload(g.world); err != nil {
+		g.world.Content = old
+		return fmt.Errorf("game: swap content: %w", err)
+	}
 	g.NoteText(api.Text{ID: "text.game.content_reloaded"})
 	return nil
 }
@@ -196,7 +196,7 @@ func (g *Game) Apply(cmd api.Command) ([]api.Event, error) {
 	if _, err := g.world.Commands.Dispatch(g.world, cmd); err != nil {
 		return nil, g.fail(err)
 	}
-	if _, err := timeline.Run(g.world, g.clock); err != nil {
+	if _, err := timeline.Run(g.world); err != nil {
 		return nil, g.fail(err)
 	}
 	if _, err := g.world.Bus.Drain(g.world); err != nil {

@@ -28,7 +28,7 @@ func TestLearnTwiceKeepsOneFactWithTheNewerValue(t *testing.T) {
 		Confidence: 0.5,
 	}
 	knowledge.Learn(w, knower, fact)
-	w.Now = 40
+	w.Warp(40)
 	fact.Value = "material.flesh"
 	knowledge.Learn(w, knower, fact)
 
@@ -94,9 +94,9 @@ func TestBestTieBreaks(t *testing.T) {
 			knower := newKnower(w)
 			for i, f := range test.facts {
 				f.Subject, f.Claim = 1, "claim.material"
-				w.Now = int64(i * 10)
+				w.Warp(int64(i * 10))
 				if test.name == "source ID on equal confidence and tick" {
-					w.Now = 5
+					w.Warp(5)
 				}
 				knowledge.Learn(w, knower, f)
 			}
@@ -194,7 +194,7 @@ func TestLearnPastTheCapForgetsTheLeastSureThenTheOldest(t *testing.T) {
 			knower,
 			api.Fact{Subject: subject, Claim: "claim.at", Origin: "origin.seen", Confidence: confidence},
 		)
-		w.Now++
+		w.Warp(w.Now() + 1)
 	}
 	learn(1, 0.5)
 	learn(2, 0.9)
@@ -266,7 +266,7 @@ func TestLearnPublishesOnlyWhatTheKnowerDidNotHold(t *testing.T) {
 		{"the new value again", surer, 0},
 	} {
 		learned = 0
-		w.Now++
+		w.Warp(w.Now() + 1)
 		knowledge.Learn(w, knower, test.fact)
 		if _, err := w.Bus.Drain(w); err != nil {
 			t.Fatal(err)
@@ -275,8 +275,8 @@ func TestLearnPublishesOnlyWhatTheKnowerDidNotHold(t *testing.T) {
 			t.Errorf("%s: %d FactLearned, want %d", test.name, learned, test.want)
 		}
 	}
-	if got := knowledge.About(w, knower, 2); got[1].Tick != w.Now {
-		t.Errorf("a known fact learned again kept tick %d, want %d", got[1].Tick, w.Now)
+	if got := knowledge.About(w, knower, 2); got[1].Tick != w.Now() {
+		t.Errorf("a known fact learned again kept tick %d, want %d", got[1].Tick, w.Now())
 	}
 }
 

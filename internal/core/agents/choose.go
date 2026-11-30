@@ -108,7 +108,7 @@ func Choose(w *gameworld.World, body ecs.Entity) (api.ContentID, error) {
 // think chooses the body's goal when it has none or agents.think_ticks have passed since it last did.
 func think(w *gameworld.World, body ecs.Entity) error {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
-	if mind.Goal != "" && w.Now-mind.Thought < int64(w.Content.Agents().ThinkTicks) {
+	if mind.Goal != "" && w.Now()-mind.Thought < int64(w.Content.Agents().ThinkTicks) {
 		return nil
 	}
 	if err := sense(w, body); err != nil {
@@ -118,7 +118,7 @@ func think(w *gameworld.World, body ecs.Entity) error {
 	if err != nil {
 		return err
 	}
-	mind.Goal, mind.Thought = goal, w.Now
+	mind.Goal, mind.Thought = goal, w.Now()
 	return nil
 }
 

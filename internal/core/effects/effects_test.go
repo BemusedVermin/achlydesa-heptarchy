@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -25,7 +24,6 @@ import (
 //	H (5,0) hidden behind the wall, F (10,0) beyond sight.
 type fixture struct {
 	w               *gameworld.World
-	clk             *clock.Clock
 	s, a, b, h, f   ecs.Entity
 	arm1, arm2, leg ecs.Entity
 	events          []api.Event
@@ -40,10 +38,8 @@ func newFixture(t *testing.T) *fixture {
 		w: gameworld.NewWorld(1), parts: map[ecs.Entity][]ecs.Entity{}, partTags: map[ecs.Entity][]string{},
 	}
 	fx.w.Content = reg
-	fx.clk = clock.New(reg.Calendar())
 	for _, step := range []func() error{
-		func() error { return clock.Install(fx.w, fx.clk) },
-		func() error { return timeline.Install(fx.w, fx.clk) },
+		func() error { return timeline.Install(fx.w) },
 		func() error { return effects.Install(fx.w) },
 	} {
 		if err := step(); err != nil {
@@ -51,7 +47,6 @@ func newFixture(t *testing.T) *fixture {
 		}
 	}
 	timeline.SetVisible(fx.w, func(*gameworld.World, ecs.Entity) bool { return true })
-	timeline.SetChannels(fx.w, fx.channelsOf)
 	fx.w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
 		return space.Terrain{ID: "terrain.air", Opaque: c.Hex == api.Hex{Q: 3, R: 0} && c.Depth == 0}
 	}), space.Prisms{})
@@ -65,8 +60,8 @@ func newFixture(t *testing.T) *fixture {
 	fx.leg = fx.part(t, fx.a, "leg")
 	effects.SetHostile(fx.w, func(w *gameworld.World, from, to ecs.Entity) bool { return from == fx.s && to == fx.b })
 	fx.w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { fx.events = append(fx.events, e) })
-	err := timeline.RegisterResolver(fx.w, "test.swing", timeline.Resolver{
-		Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
+	err := timeline.RegisterLander(fx.w, "test.swing", timeline.Lander{
+		Land: func(*gameworld.World, timeline.PendingID) error { return nil },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +82,7 @@ func (fx *fixture) spawn(t *testing.T, controller string, q int) ecs.Entity {
 	return e
 }
 
-// part makes an entity that is a channel of body, tagged tag.
+// part makes an entity that is a part of body, in slot tag.
 func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 	t.Helper()
 	e, err := fx.w.Spawn("template.person.reaper", nil)
@@ -95,17 +90,11 @@ func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 		t.Fatal(err)
 	}
 	ecs.NewMap[comp.Actor](fx.w.ECS).Remove(e)
+	ecs.NewMap[comp.Part](fx.w.ECS).Add(e, &comp.Part{Slot: tag, Integrity: 1, MaxIntegrity: 1})
+	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(e, &comp.PartOf{}, body)
 	fx.parts[body] = append(fx.parts[body], e)
 	fx.partTags[e] = []string{tag}
 	return e
-}
-
-func (fx *fixture) channelsOf(_ *gameworld.World, body ecs.Entity) []timeline.Channel {
-	channels := []timeline.Channel{{Entity: body, Tags: []string{"body"}}}
-	for _, part := range fx.parts[body] {
-		channels = append(channels, timeline.Channel{Entity: part, Body: body, Tags: fx.partTags[part]})
-	}
-	return channels
 }
 
 func (fx *fixture) channel(e ecs.Entity) timeline.Channel {
@@ -120,8 +109,8 @@ func (fx *fixture) channel(e ecs.Entity) timeline.Channel {
 // swing starts a pending action by actor that uses part and lands at tick.
 func (fx *fixture) swing(t *testing.T, actor, part ecs.Entity, lands int64) {
 	t.Helper()
-	_, err := timeline.Schedule(fx.w, comp.Pending{
-		Kind: "test.swing", Actor: fx.w.UIDOf(actor), Channel: fx.w.UIDOf(part), Lands: lands,
+	_, err := timeline.Start(fx.w, timeline.Pending{
+		Kind: "test.swing", Actor: fx.w.UIDOf(actor), Channel: fx.w.UIDOf(part), Lands: timeline.Tick(lands),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -279,8 +268,8 @@ func TestBodySelectorNarrowsByTemplateTag(t *testing.T) {
 
 func TestLockCancelsWindUpsAndDelaysDecision(t *testing.T) {
 	fx := newFixture(t)
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 0 {
-		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 0 {
+		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now(), err)
 	}
 	fx.swing(t, fx.a, fx.arm1, 5)
 	fx.swing(t, fx.a, fx.arm2, 6)
@@ -308,8 +297,8 @@ func TestLockCancelsWindUpsAndDelaysDecision(t *testing.T) {
 		!reflect.DeepEqual(locked.Channels, fx.uids(fx.a, fx.arm1, fx.arm2, fx.leg)) {
 		t.Errorf("ChannelsLocked = %+v", locked)
 	}
-	if body, err := timeline.Run(fx.w, fx.clk); err != nil || body != fx.a || fx.w.Now != 8 {
-		t.Errorf("Run = (%v, %v) at tick %d; want the locked body at tick 8", body, err, fx.w.Now)
+	if body, err := timeline.Run(fx.w); err != nil || body != fx.a || fx.w.Now() != 8 {
+		t.Errorf("Run = (%v, %v) at tick %d; want the locked body at tick 8", body, err, fx.w.Now())
 	}
 }
 

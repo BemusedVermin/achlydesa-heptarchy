@@ -12,7 +12,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -33,15 +32,13 @@ type decision struct {
 	UID  api.UID
 }
 
-// fixture is a world with the clock and timeline installed, and a controller "record" that logs
-// every decision it takes, occupies the body for one step and stops the run once the clock passes
+// fixture is a world with the timeline installed, and a controller "record" that logs every
+// decision it takes, occupies the body's channels for one step and stops the run once time passes
 // stopAfter.
 type fixture struct {
 	w         *gameworld.World
-	clk       *clock.Clock
 	taken     []decision
 	stopAfter int64
-	speeds    map[api.UID]int
 	phases    []int64
 	perEntry  int
 	after     func(w *gameworld.World, body ecs.Entity)
@@ -50,28 +47,18 @@ type fixture struct {
 func newFixture(t tester, seed uint64) *fixture {
 	t.Helper()
 	reg := contenttest.Sample(t)
-	fx := &fixture{w: gameworld.NewWorld(seed), speeds: map[api.UID]int{}, stopAfter: 1 << 60}
+	fx := &fixture{w: gameworld.NewWorld(seed), stopAfter: 1 << 60}
 	fx.w.Content = reg
-	fx.clk = clock.New(reg.Calendar())
-	if err := clock.Install(fx.w, fx.clk); err != nil {
+	if err := timeline.Install(fx.w); err != nil {
 		t.Fatal(err)
 	}
-	if err := timeline.Install(fx.w, fx.clk); err != nil {
-		t.Fatal(err)
-	}
-	timeline.SetSpeed(fx.w, func(w *gameworld.World, e ecs.Entity) (int, error) {
-		if speed, ok := fx.speeds[w.UIDOf(e)]; ok {
-			return speed, nil
-		}
-		return reg.Timeline().DefaultSpeed, nil
-	})
 	timeline.SetVisible(fx.w, func(*gameworld.World, ecs.Entity) bool { return true })
 	if err := timeline.RegisterController(fx.w, "record", recorder{fx}); err != nil {
 		t.Fatal(err)
 	}
 	err := fx.w.Systems.Register(
-		gameworld.System{Name: "test.phase", Cadence: gameworld.PerPhase, Run: func(w *gameworld.World) error {
-			fx.phases = append(fx.phases, w.Now)
+		gameworld.System{Name: "test.phase", Cadence: timeline.EachPhase, Run: func(w *gameworld.World) error {
+			fx.phases = append(fx.phases, w.Now())
 			return nil
 		}},
 	)
@@ -79,7 +66,7 @@ func newFixture(t tester, seed uint64) *fixture {
 		t.Fatal(err)
 	}
 	err = fx.w.Systems.Register(
-		gameworld.System{Name: "test.turn", Cadence: gameworld.PerEntry, Run: func(*gameworld.World) error {
+		gameworld.System{Name: "test.turn", Cadence: timeline.EachStep, Run: func(*gameworld.World) error {
 			fx.perEntry++
 			return nil
 		}},
@@ -101,16 +88,18 @@ func (idleController) Decide(*gameworld.World, ecs.Entity) error { return nil }
 type recorder struct{ fx *fixture }
 
 func (r recorder) Decide(w *gameworld.World, body ecs.Entity) error {
-	if w.Now > r.fx.stopAfter {
+	if w.Now() > r.fx.stopAfter {
 		return errStop
 	}
-	r.fx.taken = append(r.fx.taken, decision{w.Now, w.UIDOf(body)})
+	r.fx.taken = append(r.fx.taken, decision{w.Now(), w.UIDOf(body)})
 	ticks, err := timeline.StepTicks(w, body)
 	if err != nil {
 		return err
 	}
-	if err := timeline.Occupy(w, timeline.Channels(w, body)[0], ticks); err != nil {
-		return err
+	for _, channel := range timeline.Channels(w, body) {
+		if err := timeline.Occupy(w, channel, ticks); err != nil {
+			return err
+		}
 	}
 	if r.fx.after != nil {
 		r.fx.after(w, body)
@@ -118,16 +107,30 @@ func (r recorder) Decide(w *gameworld.World, body ecs.Entity) error {
 	return nil
 }
 
-// spawn adds a member template and switches it to the controller, returning its entity.
+// spawn adds a member template and switches it to the controller, returning its entity. A speed
+// other than the default comes from a body with one part that grants it.
 func (fx *fixture) spawn(t tester, controller string, speed int) ecs.Entity {
 	t.Helper()
-	fx.speeds[fx.w.NextUID()] = speed
 	e, err := fx.w.Spawn("template.person.reaper", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ecs.NewMap[comp.Actor](fx.w.ECS).Get(e).Controller = controller
+	if speed != fx.w.Content.Timeline().DefaultSpeed {
+		ecs.NewMap[comp.Body](fx.w.ECS).Add(e, &comp.Body{})
+		if speed > 0 {
+			fx.part(e, "leg", comp.Grant{Kind: "speed", Value: speed})
+		}
+		timeline.Reschedule(fx.w, e)
+	}
 	return e
+}
+
+// part attaches a new part in slot to body.
+func (fx *fixture) part(body ecs.Entity, slot string, grants ...comp.Grant) {
+	part := fx.w.NewIdentified("part.test")
+	ecs.NewMap[comp.Part](fx.w.ECS).Add(part, &comp.Part{Slot: slot, Integrity: 1, MaxIntegrity: 1, Grants: grants})
+	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(part, &comp.PartOf{}, body)
 }
 
 func (fx *fixture) stepTicks(t tester, speed int) int64 {
@@ -142,7 +145,7 @@ func (fx *fixture) stepTicks(t tester, speed int) int64 {
 // run runs until the stop controller fires, which is the expected end of every AI-only test.
 func (fx *fixture) run(t tester) {
 	t.Helper()
-	if _, err := timeline.Run(fx.w, fx.clk); !errors.Is(err, errStop) {
+	if _, err := timeline.Run(fx.w); !errors.Is(err, errStop) {
 		t.Fatalf("Run error = %v, want the test stop", err)
 	}
 }
@@ -177,8 +180,8 @@ func reference(steps map[api.UID]int64, until int64) []decision {
 func TestOccupyAndExtendMoveTheNextDecision(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 0 {
-		t.Fatalf("first Run: now = %d, err = %v; want a decision at tick 0", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 0 {
+		t.Fatalf("first Run: now = %d, err = %v; want a decision at tick 0", fx.w.Now(), err)
 	}
 	channel := fx.bodyChannel(player)
 	if err := timeline.Occupy(fx.w, channel, 6); err != nil {
@@ -196,46 +199,40 @@ func TestOccupyAndExtendMoveTheNextDecision(t *testing.T) {
 	if err := timeline.Occupy(fx.w, channel, 0); err == nil {
 		t.Error("occupying for no ticks should fail")
 	}
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 8 {
-		t.Errorf("Run = %v, %v at tick %d; want the player at tick 8", current, err, fx.w.Now)
+	if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 8 {
+		t.Errorf("Run = %v, %v at tick %d; want the player at tick 8", current, err, fx.w.Now())
 	}
 	if err := timeline.Extend(fx.w, channel, 5); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 13 {
-		t.Errorf("after extending a free channel: now = %d, err = %v; want 13", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 13 {
+		t.Errorf("after extending a free channel: now = %d, err = %v; want 13", fx.w.Now(), err)
 	}
 }
 
-// twoChannels gives every body a second channel, on a part entity.
-func twoChannels(t tester, fx *fixture, body ecs.Entity) timeline.Channel {
-	t.Helper()
-	part := ecs.NewMap[comp.Appearance](fx.w.ECS).NewEntity(&comp.Appearance{})
-	timeline.SetChannels(fx.w, func(_ *gameworld.World, b ecs.Entity) []timeline.Channel {
-		return []timeline.Channel{
-			{Entity: part, Body: b, Tags: []string{"arm"}},
-			{Entity: b, Tags: []string{"body"}},
-		}
-	})
+// twoChannels gives the body a second channel, an arm.
+func twoChannels(fx *fixture, body ecs.Entity) timeline.Channel {
+	fx.part(body, "arm")
+	timeline.Reschedule(fx.w, body)
 	return timeline.Channels(fx.w, body)[1]
 }
 
 func TestSecondChannelLetsTheBodyDecideAgain(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	arm := twoChannels(t, fx, player)
+	arm := twoChannels(fx, player)
 	if channels := timeline.Channels(fx.w, player); channels[0].Entity != player || channels[1].Entity != arm.Entity {
 		t.Fatalf("channels = %+v; want the body first, then the arm", channels)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil {
+	if _, err := timeline.Run(fx.w); err != nil {
 		t.Fatal(err)
 	}
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 6); err != nil {
 		t.Fatal(err)
 	}
-	current, err := timeline.Run(fx.w, fx.clk)
-	if err != nil || current != player || fx.w.Now != 0 {
-		t.Fatalf("Run = %v, %v at tick %d; want the same body at tick 0", current, err, fx.w.Now)
+	current, err := timeline.Run(fx.w)
+	if err != nil || current != player || fx.w.Now() != 0 {
+		t.Fatalf("Run = %v, %v at tick %d; want the same body at tick 0", current, err, fx.w.Now())
 	}
 	if !timeline.Free(fx.w, arm) || timeline.Free(fx.w, fx.bodyChannel(player)) {
 		t.Error("the arm should be free and the body busy")
@@ -243,15 +240,15 @@ func TestSecondChannelLetsTheBodyDecideAgain(t *testing.T) {
 	if err := timeline.Occupy(fx.w, arm, 4); err != nil {
 		t.Fatal(err)
 	}
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 4 {
-		t.Errorf("Run = %v, %v at tick %d; want the player at tick 4", current, err, fx.w.Now)
+	if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 4 {
+		t.Errorf("Run = %v, %v at tick %d; want the player at tick 4", current, err, fx.w.Now())
 	}
 }
 
 func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 	fx := newFixture(t, 1)
 	ai := fx.spawn(t, timeline.IdleController, 2)
-	arm := twoChannels(t, fx, ai)
+	arm := twoChannels(fx, ai)
 	timeline.SetUsable(
 		fx.w,
 		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity == arm.Entity },
@@ -290,19 +287,19 @@ func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 func TestUnusableChannelsDoNotMakeABodyDecide(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	arm := twoChannels(t, fx, player)
+	arm := twoChannels(fx, player)
 	timeline.SetUsable(
 		fx.w,
 		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity != arm.Entity },
 	)
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil {
+	if _, err := timeline.Run(fx.w); err != nil {
 		t.Fatal(err)
 	}
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 6); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 6 {
-		t.Errorf("now = %d, err = %v; want tick 6", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 6 {
+		t.Errorf("now = %d, err = %v; want tick 6", fx.w.Now(), err)
 	}
 	timeline.SetUsable(fx.w, func(*gameworld.World, ecs.Entity, timeline.Channel) bool { return false })
 	if err := timeline.Occupy(fx.w, fx.bodyChannel(player), 9); err != nil {
@@ -311,8 +308,8 @@ func TestUnusableChannelsDoNotMakeABodyDecide(t *testing.T) {
 	if err := timeline.Occupy(fx.w, arm, 5); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 11 {
-		t.Errorf("now = %d, err = %v; want tick 11", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 11 {
+		t.Errorf("now = %d, err = %v; want tick 11", fx.w.Now(), err)
 	}
 }
 
@@ -334,8 +331,8 @@ func TestWaitUntilSomethingHappens(t *testing.T) {
 	fx := newFixture(t, 1)
 	ai := fx.spawn(t, "record", 2)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 0 {
-		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now)
+	if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 0 {
+		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now())
 	}
 	view, commands := fx.view(t)
 	var labels []string
@@ -348,8 +345,8 @@ func TestWaitUntilSomethingHappens(t *testing.T) {
 	if _, err := fx.w.Commands.Dispatch(fx.w, commands["wait/event"]); err != nil {
 		t.Fatal(err)
 	}
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 10 {
-		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 10", current, err, fx.w.Now)
+	if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 10 {
+		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 10", current, err, fx.w.Now())
 	}
 	want := []decision{{0, fx.w.UIDOf(ai)}, {10, fx.w.UIDOf(ai)}}
 	if !reflect.DeepEqual(fx.taken, want) {
@@ -360,7 +357,7 @@ func TestWaitUntilSomethingHappens(t *testing.T) {
 func TestWaitUntilThePhaseChanges(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil {
+	if _, err := timeline.Run(fx.w); err != nil {
 		t.Fatal(err)
 	}
 	_, commands := fx.view(t)
@@ -370,11 +367,11 @@ func TestWaitUntilThePhaseChanges(t *testing.T) {
 	if len(fx.phases) != 0 {
 		t.Fatalf("phase systems ran before the clock moved: %v", fx.phases)
 	}
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player {
+	if current, err := timeline.Run(fx.w); err != nil || current != player {
 		t.Fatal(current, err)
 	}
-	if fx.w.Now != 20 || !reflect.DeepEqual(fx.phases, []int64{20}) {
-		t.Errorf("now = %d, phase systems ran at %v; want 20 and [20]", fx.w.Now, fx.phases)
+	if fx.w.Now() != 20 || !reflect.DeepEqual(fx.phases, []int64{20}) {
+		t.Errorf("now = %d, phase systems ran at %v; want 20 and [20]", fx.w.Now(), fx.phases)
 	}
 	if _, err := fx.w.Commands.Dispatch(
 		fx.w,
@@ -382,8 +379,8 @@ func TestWaitUntilThePhaseChanges(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 27 {
-		t.Errorf("after a 7-tick wait: now = %d, err = %v; want 27", fx.w.Now, err)
+	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 27 {
+		t.Errorf("after a 7-tick wait: now = %d, err = %v; want 27", fx.w.Now(), err)
 	}
 }
 
@@ -391,7 +388,7 @@ func TestWaitCommandsRejected(t *testing.T) {
 	fx := newFixture(t, 1)
 	first := fx.spawn(t, timeline.PlayerController, 2)
 	second := fx.spawn(t, timeline.PlayerController, 2)
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != first {
+	if current, err := timeline.Run(fx.w); err != nil || current != first {
 		t.Fatal("the first player body should be current", current, err)
 	}
 	secondUID, firstUID := fx.w.UIDOf(second), fx.w.UIDOf(first)
@@ -422,8 +419,8 @@ func TestControllerThatDoesNothingIsMadeToWait(t *testing.T) {
 	fx := newFixture(t, 1)
 	idler := fx.spawn(t, timeline.IdleController, 2)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 0 {
-		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now)
+	if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 0 {
+		t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now())
 	}
 	if wait := ecs.NewMap[comp.Actor](fx.w.ECS).Get(idler).WaitUntil; wait != 1 {
 		t.Errorf("the idle body waits until %d, want 1", wait)
@@ -433,7 +430,7 @@ func TestControllerThatDoesNothingIsMadeToWait(t *testing.T) {
 func TestRunWithoutPlayerGivesUp(t *testing.T) {
 	fx := newFixture(t, 1)
 	idler := fx.spawn(t, timeline.IdleController, 2)
-	if _, err := timeline.Run(fx.w, fx.clk); err == nil {
+	if _, err := timeline.Run(fx.w); err == nil {
 		t.Fatal("expected an error")
 	}
 	if got, want := ecs.NewMap[comp.Actor](fx.w.ECS).Get(idler).WaitUntil, int64(timeline.MaxAITurns); got != want {
@@ -443,7 +440,7 @@ func TestRunWithoutPlayerGivesUp(t *testing.T) {
 
 func TestRunWithNobody(t *testing.T) {
 	fx := newFixture(t, 1)
-	if _, err := timeline.Run(fx.w, fx.clk); err == nil {
+	if _, err := timeline.Run(fx.w); err == nil {
 		t.Error("an empty timeline should be an error")
 	}
 }
@@ -457,7 +454,7 @@ func TestControllerRegistration(t *testing.T) {
 		t.Error("a duplicate controller name should fail")
 	}
 	e := fx.spawn(t, "nobody", 2)
-	if _, err := timeline.Run(fx.w, fx.clk); err == nil {
+	if _, err := timeline.Run(fx.w); err == nil {
 		t.Errorf("entity %v has an unregistered controller; Run should fail", e)
 	}
 }
@@ -500,11 +497,7 @@ func TestDefaultVisibilityIsTheParty(t *testing.T) {
 	reg := contenttest.Sample(t)
 	w := gameworld.NewWorld(1)
 	w.Content = reg
-	clk := clock.New(reg.Calendar())
-	if err := clock.Install(w, clk); err != nil {
-		t.Fatal(err)
-	}
-	if err := timeline.Install(w, clk); err != nil {
+	if err := timeline.Install(w); err != nil {
 		t.Fatal(err)
 	}
 	if err := timeline.RegisterController(w, "follow", idleController{}); err != nil {
@@ -600,7 +593,7 @@ func TestUsableChannelsHookDecidesWhichChannelsCount(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fx := newFixture(t, 1)
 			ai := fx.spawn(t, timeline.IdleController, 2)
-			arm := twoChannels(t, fx, ai)
+			arm := twoChannels(fx, ai)
 			timeline.SetUsableChannels(fx.w, func(_ *gameworld.World, _ ecs.Entity, cs []timeline.Channel) []bool {
 				return tc.hook(cs, arm.Entity)
 			})

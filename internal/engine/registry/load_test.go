@@ -42,7 +42,7 @@ actions: "action.step": {
 party: {slots: 4, sight_radius: 6, follow_action: "action.step", move: "move.walk"}
 moves: "move.walk": {max_step_up: 1, max_step_down: 1, max_drop: 8}
 combat: {ai_score: "1.0", aims: "true", attack_tag: "attack", step_action: "action.step"}
-timeline: {step_ticks: "speed >= 2 ? 10 : 20", speed: "grant.speed", default_speed: 2, window_ticks: 30}
+timeline: {step_ticks: "speed >= 2 ? 10 : 20", speed: "grant.speed", default_speed: 2, window_ticks: 30, channels: {relation: "part_of", agent: "body", related: "part", grant_prefix: "grant:"}}
 knowledge: cap: 64
 agents: {sight_radius: 8, sight_depth: 6, seen_confidence: 1}
 calendar: {

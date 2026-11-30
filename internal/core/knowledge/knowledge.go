@@ -49,7 +49,7 @@ func boolInt(b bool) int {
 // publishes [api.FactNoticed] when the knower is the controlled party or one of its members, even
 // when it was already known, so that the player hears a repeated finding.
 func Learn(w *gameworld.World, knower ecs.Entity, f api.Fact) {
-	f.Tick = w.Now
+	f.Tick = w.Now()
 	known := ecs.NewMap[comp.Knowledge](w.ECS)
 	if !known.Has(knower) {
 		known.Add(knower, &comp.Knowledge{})

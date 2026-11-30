@@ -13,6 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
 
 // Install registers the spawners that give templates their starting inventory and their source, and
@@ -27,7 +28,7 @@ func Install(w *gameworld.World) error {
 	if err := w.RegisterSpawner(gameworld.Spawner{Name: "source", Apply: spawnSource}); err != nil {
 		return err
 	}
-	return w.Systems.Register(gameworld.System{Name: RefillSystem, Cadence: gameworld.PerPhase, Run: refill})
+	return w.Systems.Register(gameworld.System{Name: RefillSystem, Cadence: timeline.EachPhase, Run: refill})
 }
 
 func spawnInventory(w *gameworld.World, holder ecs.Entity, t content.Template) error {

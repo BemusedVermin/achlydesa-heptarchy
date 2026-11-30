@@ -17,7 +17,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -112,7 +111,7 @@ func TestSaveThenLoadWithASpawnedActorHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			_, err := w.Spawn("template.person.reaper", nil)
 			return err
 		},
@@ -137,7 +136,7 @@ func TestSaveThenLoadWithThePartyAndAFactHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			var err error
 			party, err = w.Spawn("template.party.main", nil)
 			return err
@@ -411,30 +410,11 @@ func TestAMigrationRunsOnAnOlderDocument(t *testing.T) {
 		})
 		return nil
 	}
-	got, err := save.ReadWith(
-		bytes.NewReader(old),
-		save.CurrentVersion,
-		map[int]save.Migration{
-			0:  renameSeed,
-			1:  noMigration,
-			2:  noMigration,
-			3:  noMigration,
-			4:  noMigration,
-			5:  noMigration,
-			6:  noMigration,
-			7:  noMigration,
-			8:  noMigration,
-			9:  noMigration,
-			10: noMigration,
-			11: noMigration,
-			12: noMigration,
-			13: noMigration,
-			14: noMigration,
-			15: noMigration,
-			16: noMigration,
-			17: noMigration,
-		},
-	)
+	chain := map[int]save.Migration{0: renameSeed}
+	for version := 1; version < save.CurrentVersion; version++ {
+		chain[version] = noMigration
+	}
+	got, err := save.ReadWith(bytes.NewReader(old), save.CurrentVersion, chain)
 	if err != nil {
 		t.Fatal(err)
 	}

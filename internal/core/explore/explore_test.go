@@ -15,6 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // fixture is a running game started in one of the test places.
@@ -350,10 +351,10 @@ func TestAStepUpCostsMoreThanTheSameStepDown(t *testing.T) {
 	}
 	stepBusy := func(dir string) ([]api.Event, int64) {
 		fx.toLeader()
-		start := fx.w.Now
+		start := fx.w.Now()
 		events := fx.step(dir)
 		e, _ := fx.w.ByUID(leader)
-		return events, ecs.NewMap[comp.Busy](fx.w.ECS).Get(e).Until - start
+		return events, timeline.BusyUntil(fx.w, timeline.Channel{Entity: e}) - start
 	}
 	events, up := stepBusy("w")
 	if moved, _ := find[api.Moved](events); moved.Kind != api.MoveUp {

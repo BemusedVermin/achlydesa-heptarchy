@@ -2,20 +2,19 @@ package game
 
 import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // installWipe registers the wake command and the builder of the wipe screen.
-func installWipe(w *gameworld.World, clk *clock.Clock) error {
+func installWipe(w *gameworld.World) error {
 	err := gameworld.Handle(w, func(w *gameworld.World, _ api.Wake) (int64, error) {
 		if !combat.PartyWiped(w) || !explore.CanWake(w) {
 			w.Bus.Publish(api.Reject(api.WakeKind, "text.game.cannot_wake"))
 			return 0, nil
 		}
-		if err := clk.Advance(w, max(w.Content.Party().WakeTicks, 0)); err != nil {
+		if err := w.Advance(max(w.Content.Party().WakeTicks, 0)); err != nil {
 			return 0, err
 		}
 		return 0, explore.Wake(w)

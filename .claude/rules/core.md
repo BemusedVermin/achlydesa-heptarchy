@@ -11,9 +11,9 @@ Every rule in AGENTS.md applies here. This is how they play out in the code. Nam
 
 - Draw randomness from `rng.Streams.Get("<subsystem>")`: one stream per subsystem, so that a new draw in one system never shifts another system's sequence. Procgen uses `Derived("procgen", exportCount)`. depguard rejects `math/rand` everywhere else in the core.
 - Before you act on a map's contents, collect its keys and sort them by `comp.UID` or content ID. Results from goroutines get the same treatment.
-- At a single tick, landings go first, then decisions in UID order. A new system takes its place in that order through the scheduler's cadence and run-after, never through the order of calls.
+- At a single tick, landings go first, then decisions in UID order. A new system takes its place in that order through its cadence (`timeline.EachStep`, `EachPhase`, `EachDay`) and run-after, never through the order of calls.
 - Work on another goroutine only computes and returns. Only the world's goroutine applies the results, in a fixed order.
-- Time is `World.Now`, in ticks. forbidigo rejects `time.Now` and `time.Since` in the core.
+- Time is the engine timeline's `Now` (`World.Now()`), in ticks. forbidigo rejects `time.Now` and `time.Since` in the core.
 
 ## Components and content (rules 4 and 5)
 
@@ -27,7 +27,7 @@ Every rule in AGENTS.md applies here. This is how they play out in the code. Nam
 - Commands, events and views in `api` are plain, serializable data with no behavior.
 - Player-facing text leaves the core as an `api.Text` (a text ID plus arguments), or in the view as a string the core rendered from one. Never write English for the player in Go.
 - An invalid player command emits `api.Rejected` with a text reason. It isn't an error.
-- A content bug met at run time, such as a failing speed formula, returns an error up the call chain (`timeline.SetSpeed` hooks return `(int, error)`). Never turn it into 0 or a default.
+- A content bug met at run time, such as a failing speed formula, returns an error up the call chain (`timeline.Speed` returns `(int, error)`). Never turn it into 0 or a default.
 - Valid moves, menus and their order are worked out here and served in the view's `Options`.
 
 ## Layers (rule 2)

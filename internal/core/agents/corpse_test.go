@@ -29,10 +29,10 @@ func TestACorpseGivesTheDeadFromTheTickItDies(t *testing.T) {
 		t.Fatal(err)
 	}
 	dead := ecs.NewMap[comp.Dead](w.ECS)
-	if !dead.Has(body) || dead.Get(body).Tick != w.Now {
+	if !dead.Has(body) || dead.Get(body).Tick != w.Now() {
 		t.Fatal("the beast did not die this tick")
 	}
 	if !affordances.Has(body) || !slices.Equal(affordances.Get(body).Tags, []api.ContentID{"affordance.the_dead"}) {
-		t.Errorf("the corpse does not give the dead at tick %d", w.Now)
+		t.Errorf("the corpse does not give the dead at tick %d", w.Now())
 	}
 }

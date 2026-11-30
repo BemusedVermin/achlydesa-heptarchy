@@ -1,3 +1,4 @@
-// Package timeline owns the shared timeline: busy channels (a body and its parts), when each body
-// next decides, controllers, and playing time forward until the player is needed.
+// Package timeline is the game's side of the engine timeline: a body's channels as entities, its
+// speed, when it next decides, landers, controllers, and playing time forward until the player is
+// needed.
 package timeline

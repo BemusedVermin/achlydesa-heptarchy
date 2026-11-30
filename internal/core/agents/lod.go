@@ -48,7 +48,7 @@ func lodOf(w *gameworld.World) *lod {
 }
 
 func installLOD(w *gameworld.World) error {
-	return w.Systems.Register(gameworld.System{Name: farSystem, Cadence: gameworld.PerEntry, Run: runFar})
+	return w.Systems.Register(gameworld.System{Name: farSystem, Cadence: timeline.EachStep, Run: runFar})
 }
 
 // Near reports whether the body is within world.near_chunks chunks of a party member, by the chunk it
@@ -83,7 +83,7 @@ func memberChunks(w *gameworld.World) []space.ChunkKey {
 // which a far decision makes again at goal level at once.
 func demote(w *gameworld.World, body ecs.Entity) {
 	drop(w, body)
-	gameworld.Put(w, body, comp.Far{Decides: w.Now})
+	gameworld.Put(w, body, comp.Far{Decides: w.Now()})
 	timeline.Park(w, body)
 	lodOf(w).dueKnown = false
 }
@@ -152,14 +152,14 @@ func runFar(w *gameworld.World) error {
 		}
 		st.dueKnown = false
 	}
-	if st.dueKnown && w.Now < st.due {
+	if st.dueKnown && w.Now() < st.due {
 		return nil
 	}
 	bodies := farBodies(w)
 	fars := ecs.NewMap[comp.Far](w.ECS)
 	var due []ecs.Entity
 	for _, body := range bodies {
-		if fars.Get(body).Decides <= w.Now {
+		if fars.Get(body).Decides <= w.Now() {
 			due = append(due, body)
 		}
 	}
@@ -205,7 +205,7 @@ func decideFar(w *gameworld.World, due []ecs.Entity, members []space.ChunkKey) e
 	minds := ecs.NewMap[comp.Mind](w.ECS)
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	marks := landmarkIndex(w)
-	next := w.Now + int64(w.Content.Agents().FarTicks)
+	next := w.Now() + int64(w.Content.Agents().FarTicks)
 	var deciding []ecs.Entity
 	var jobs []planJob
 	for _, body := range due {
@@ -306,7 +306,7 @@ func arrive(
 	uid := w.UIDOf(body)
 	for {
 		far := ecs.NewMap[comp.Far](w.ECS).Get(body)
-		if len(far.Hops) == 0 || far.Hops[0].Arrive > w.Now {
+		if len(far.Hops) == 0 || far.Hops[0].Arrive > w.Now() {
 			return false, nil
 		}
 		at := far.Hops[0].At
@@ -399,7 +399,7 @@ func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 	}
 	var hops []comp.FarHop
 	if space.KeyOf(from) == space.KeyOf(goal) {
-		hops = []comp.FarHop{{At: goal, Arrive: w.Now + ticks*int64(max(1, space.CellDistance(from, goal)))}}
+		hops = []comp.FarHop{{At: goal, Arrive: w.Now() + ticks*int64(max(1, space.CellDistance(from, goal)))}}
 	} else {
 		route, found, err := graph.RouteFrom(from, space.KeyOf(goal), farRouteNodes)
 		if err != nil || !found {
@@ -411,7 +411,7 @@ func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 			if int64(i+1) == legs {
 				at = goal
 			}
-			hops = append(hops, comp.FarHop{At: at, Arrive: w.Now + ticks*int64(route.Cost)*int64(i+1)/legs})
+			hops = append(hops, comp.FarHop{At: at, Arrive: w.Now() + ticks*int64(route.Cost)*int64(i+1)/legs})
 		}
 	}
 	ecs.NewMap[comp.Far](w.ECS).Get(body).Hops = hops
@@ -434,8 +434,8 @@ func wanderFar(w *gameworld.World, body ecs.Entity) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	link := links[w.RNG.Derived(wanderStream, planSalt(w.UIDOf(body), w.Now)).IntN(len(links))]
-	hop := comp.FarHop{At: worldgen.Center(link.To), Arrive: w.Now + ticks*int64(link.Cost)}
+	link := links[w.RNG.Derived(wanderStream, planSalt(w.UIDOf(body), w.Now())).IntN(len(links))]
+	hop := comp.FarHop{At: worldgen.Center(link.To), Arrive: w.Now() + ticks*int64(link.Cost)}
 	ecs.NewMap[comp.Far](w.ECS).Get(body).Hops = []comp.FarHop{hop}
 	return true, nil
 }
