@@ -4,6 +4,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
 // Pos is where an entity is.
@@ -146,12 +147,7 @@ type Knowledge struct {
 }
 
 // Grant is something a part gives its body: the ability to act, to aim, or speed.
-type Grant struct {
-	// "action" | "targeting" | "speed"
-	Kind string `json:"kind"`
-	// Speed amount; ignored for the others
-	Value int `json:"value,omitempty"`
-}
+type Grant = registry.Grant
 
 // Body marks an entity as a body made of parts.
 type Body struct {

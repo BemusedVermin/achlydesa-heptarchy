@@ -4,7 +4,7 @@
 
 package comp
 
-import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // Languages are the languages a body knows, each with a level from 1 up.
 #Languages: {
@@ -13,6 +13,6 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 // LanguageLevel is how well a body knows one language ("language." ID).
 #LanguageLevel: {
-	language: api.#ContentID @go(Language)
-	level:    int            @go(Level)
+	language: kernel.#ContentID @go(Language,api.ContentID)
+	level:    int               @go(Level)
 }

@@ -107,12 +107,11 @@ achlydesa-heptarchy/
 │   ├── core/               # pure engine: no UI imports (depguard)
 │   │   ├── game/           # public API: command router, view assembly
 │   │   ├── api/            # plain-data commands, events and view types
-│   │   ├── sim/            # Ark world, event bus, system scheduler, registries
+│   │   ├── gameworld/      # the game's world: Ark world, system scheduler, registries, spawning
 │   │   ├── comp/           # Ark component structs and relations
 │   │   ├── anatomy/        # body and part queries
 │   │   ├── clock/          # ticks, day phases, calendar from content
 │   │   ├── timeline/       # channels, decisions, actions that land later
-│   │   ├── rng/            # named math/rand/v2 streams
 │   │   ├── hexmap/         # 3D hex cells in chunks, topology, sight, A*
 │   │   ├── knowledge/      # fact store per knower
 │   │   ├── inventory/      # inventories of item stacks
@@ -128,7 +127,10 @@ achlydesa-heptarchy/
 │   │   ├── rumor/          # rumor spread and drift (writes facts)
 │   │   ├── investigation/  # clues into facts about parts and weaknesses
 │   │   └── save/           # versioned snapshots and migrations
-│   ├── content/            # Go content structs, generated *_go_gen.cue schemas, loader, Expr compile, hot reload
+│   ├── engine/             # the simulation core: imports nothing of the game
+│   │   ├── kernel/         # world handle, UIDs, named math/rand/v2 streams, event bus, plain types
+│   │   └── registry/       # Go content structs, generated *_go_gen.cue schemas, loader, Expr compile, hot reload
+│   ├── content/            # the registry at the path the game imports (aliases)
 │   └── frontend/
 │       ├── tui/            # Bubble Tea screens
 │       └── gui/            # Ebitengine, later
@@ -142,7 +144,7 @@ achlydesa-heptarchy/
 
 - **One API boundary.** Frontends and the harness talk only to `core/game`: they send commands and receive events plus a read-only view.
 - **No package reaches sideways into another's internals.** Packages communicate through components and Ark events.
-- **Two layers.** Foundation packages (`api`, `sim`, `comp`, `anatomy`, `rng`, `clock`, `timeline`, `hexmap`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it.
+- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `clock`, `timeline`, `hexmap`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
 
 ## Core packages
 
@@ -150,14 +152,13 @@ Each package owns one part of the rules and leans on a library for everything el
 
 | Package | Owns | Reuses |
 | --- | --- | --- |
-| `game` | The public API: `Apply(cmd) []Event`, `View() Snapshot`, new game, load, save. Routes each command to the handler its package registered, and assembles the view from each package's section | `sim` and everything below |
+| `game` | The public API: `Apply(cmd) []Event`, `View() Snapshot`, new game, load, save. Routes each command to the handler its package registered, and assembles the view from each package's section | `gameworld` and everything below |
 | `api` | Plain-data commands, events and view types: the boundary that frontends, the harness and replay logs share | The standard library only |
-| `sim` | The Ark world, the event bus, the system scheduler (cadence plus run-after ordering), and the command, event and view registries | Ark |
+| `gameworld` | The game's world: the kernel's handle plus the Ark world, the system scheduler (cadence plus run-after ordering), the command and view registries, and spawning | Ark, `kernel` |
 | `comp` | Plain component structs and relations: `Pos{At}`, `Identity` (UID), `Body`, `Part` and `PartOf`, `Needs`, `Memory`, `Relationships`, `Seat`, `Graft`, `Appearance`, `Triggers` | Ark stores and queries them |
 | `anatomy` | Queries over bodies and parts: attached parts, functioning parts, grants, party members, and whether two bodies are hostile by their factions | `comp` |
-| `clock` | Ticks, day phases and the calendar read from content; per-phase and per-day systems as the timeline crosses boundaries; export scheduling | The `sim` scheduler |
+| `clock` | Ticks, day phases and the calendar read from content; per-phase and per-day systems as the timeline crosses boundaries; export scheduling | The `gameworld` scheduler |
 | `timeline` | The shared timeline: channels (a body and each of its parts) and when they're free, decisions, actions that land later, controllers (player, follow, behaviors) and a hand-off from a body's own controller to a delegate and back, and playing time forward until the player is needed | Ark resources, `clock` |
-| `rng` | One named PCG stream per subsystem, seeded from the world seed (plus the export count for procgen) | `math/rand/v2` |
 | `hexmap` | The world's 3D hex cells in chunks (endless, or bounded with solid edges; a uniform chunk stores no cells), the topology, stepping rules, 3D sight and pathing. Sight is line based and symmetric, not shadowcasting, so it differs slightly from the prototype's field of view around pillars | gravitton/hexagon, fzipp/astar |
 | `knowledge` | Facts per knower: subject (or a cell, for a fact about a place such as its ground), claim, source, confidence. A knower outside the party keeps a capped number, forgetting the least sure, then the oldest. The journal is a view over the party's facts | Components only |
 | `inventory` | Inventories of item stacks: add, take, count; sources and their per-phase refill; moving items between entities next to each other | Components only |
@@ -168,7 +169,7 @@ Each package owns one part of the rules and leans on a library for everything el
 | `procgen` | Reseeding the deep on exports and keeping the party's pocket; reads game state, so it is a feature | `worldgen` |
 | `combat` | The party's alert, combat primitives, the creature controller and the score chooser, death, graft autonomy. Forms × types is content | `effects`, Expr for content formulas |
 | `agents` | Drives and goal choice, the operator and belief model, the GOAP and HTN planners, the `mind` controller with its reservations, and level of detail for every agent; every creature and person an individual, deciding less often and travelling coarsely far from the party | Expr for drive curves and scoring, Ark relations for grudges and relationships |
-| `seats` | The seven seat state machines, stage events, seat passing, the piece's region-plus-progression readings | Ark events, `rng` |
+| `seats` | The seven seat state machines, stage events, seat passing, the piece's region-plus-progression readings | Ark events, `kernel` streams |
 | `cast` | Wound scoring, relationships, plot-armor flags, the wish generator (wound → wish → curdle mode → price → form) | Content tables, Expr |
 | `rumor` | Facts carried between people and towns, drifting with each retelling | `knowledge`, `text/template` for the words |
 | `investigation` | Turning clues (people, places, bodies, dreams) into facts about parts and weaknesses | `knowledge` |
@@ -179,7 +180,7 @@ Each package owns one part of the rules and leans on a library for everything el
 Content goes from Go structs to CUE schemas to validated data, and almost none of that path is custom code.
 
 1. **Go structs define the shapes.** Components (in `comp`) and content records (`Material`, `ActionDef`, `Template`, `CurdleMode`...) are plain structs. A template is a bag of optional components, so a creature, a person, a town and a candidate are all templates rather than separate types.
-2. **`cue get go --local` generates the schemas** as `*_go_gen.cue` files beside the Go structs in `internal/content`, so schema and code never drift.
+2. **`cue get go --local` generates the schemas** as `*_go_gen.cue` files beside the Go structs in `internal/engine/registry`, so schema and code never drift.
 3. **Authors write data in CUE** under `content/data`, the production content; the tests have their own test content under `content/test`, on the same schemas. CUE fills defaults and checks references (a form naming an unknown primitive, a creature using an unknown material).
 4. **`cue vet` runs in CI** through `go tool task check`, alongside the tests, so content errors fail before the game starts.
 5. **The loader decodes into Go structs** with `cue/load` and `Value.Decode`, then compiles every Expr formula against a typed environment, with named rules inlined. A formula that references an unknown variable or rule fails at load, not mid-fight. One loader, `content.LoadFS`, reads from any `fs.FS`; `content.Load(dir)` serves a folder through it, rooted at the nearest `cue.mod`.
@@ -198,7 +199,7 @@ One goroutine changes the world, in a fixed order, so the same seed and the same
 
 ### Tick order
 
-Systems register with the scheduler in `sim`, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
+Systems register with the scheduler in `gameworld`, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
 
 1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions. Every body ready at that tick observes the same state and decides, on a worker pool, as pure computation; then their actions start in UID order. An action an earlier one has made illegal (the cell is now taken) is rejected, and that body decides again, in turn.
 2. A deciding body's controller picks actions: the player for party members (only the leader while no hostile is in sight), a follow controller for the rest of the party, and behaviors for everyone else. Each action occupies the channels it needs (a step the body, a swing one or more arms) for its wind-up and recovery; legs, terrain and climbing set how long a step takes.
@@ -220,7 +221,7 @@ Systems register with the scheduler in `sim`, each declaring a cadence and what 
 
 - **Named streams.** Every subsystem draws from its own PCG stream, so adding a feature in combat never changes procgen.
 - **No hidden order.** Never let Go map iteration order or goroutines decide an outcome; sort by entity ID where order matters.
-- **Parallel, then in order.** Work may run on other goroutines only as pure computation: it reads its inputs and returns results without touching the world. The world's goroutine then applies the results in a fixed order (by chunk key, UID or seed). Procgen chunks, harness games and far agents' plans fit this. The `sim` registries are safe for concurrent use; the ECS world, `World.Now` and the RNG streams are not.
+- **Parallel, then in order.** Work may run on other goroutines only as pure computation: it reads its inputs and returns results without touching the world. The world's goroutine then applies the results in a fixed order (by chunk key, UID or seed). Procgen chunks, harness games and far agents' plans fit this. The `gameworld` registries and the `kernel` bus are safe for concurrent use; the ECS world, `World.Now` and the RNG streams are not.
 - **Procgen seeds** come from the world seed plus the export count, so any export's layout can be regenerated exactly.
 
 ### Saves and replays

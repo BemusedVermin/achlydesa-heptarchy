@@ -4,11 +4,13 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 // Command is a request from the player or the harness. Implementations are plain structs.
 #Command: _
 
 // Event is something that happened. Implementations are plain structs.
-#Event: _
+#Event: kernel.#Event
 
 // Loggable events produce a line in the player's message log.
 #Loggable: _
@@ -17,29 +19,23 @@ package api
 #Pausing: _
 
 // UID is the stable identity of an individual; 0 means none.
-#UID: uint64
+#UID: kernel.#UID
 
 // ContentID is a namespaced content ID such as "material.clay".
-#ContentID: string
+#ContentID: kernel.#ContentID
 
 // Hex is an axial hex coordinate, independent of the hex library.
-#Hex: {
-	q: int @go(Q)
-	r: int @go(R)
-}
+#Hex: kernel.#Hex
 
 // Text refers to player-facing text: a content text ID plus named arguments.
-#Text: {
-	id: #ContentID @go(ID)
-	args?: {[string]: string} @go(Args,map[string]string)
-}
+#Text: kernel.#Text
 
 #RejectedKind: "core.rejected"
 
 // Rejected reports a command the core refused.
 #Rejected: {
-	command: string @go(Command)
-	reason:  #Text  @go(Reason)
+	command: string       @go(Command)
+	reason:  kernel.#Text @go(Reason,Text)
 }
 
 #SubjectSource: "source"
@@ -52,4 +48,4 @@ package api
 
 // Params events carry named values for the formulas of the triggers they fire: the choices of the
 // action that caused them, such as "type": "type.burn", or numbers such as the cells fallen.
-#Params: _
+#Params: kernel.#Params

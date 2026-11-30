@@ -4,8 +4,319 @@
 
 package content
 
-// EffectSite is a place in content that holds effects, named by its path for error messages.
-#EffectSite: {
-	path: string @go(Path)
-	refs: [...#EffectRef] @go(Refs,[]EffectRef)
-}
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ActionDef: registry.#ActionDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ActionEnv: registry.#ActionEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ActorDef: registry.#ActorDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Affordance: registry.#Affordance
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#AgentsConfig: registry.#AgentsConfig
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Appearance: registry.#Appearance
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#BeliefEnv: registry.#BeliefEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#BodyEnv: registry.#BodyEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#BodyPlan: registry.#BodyPlan
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Bundle: registry.#Bundle
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Calendar: registry.#Calendar
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ChoiceDef: registry.#ChoiceDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Claim: registry.#Claim
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Collection: registry.#Collection
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#CombatConfig: registry.#CombatConfig
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Condition: registry.#Condition
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Data: registry.#Data
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#DecayDef: registry.#DecayDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#DecayEnv: registry.#DecayEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Does: registry.#Does
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Drive: registry.#Drive
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#DriveEnv: registry.#DriveEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#DriveKind: registry.#DriveKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#EffectEnv: registry.#EffectEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#EffectRef: registry.#EffectRef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#EffectSite: registry.#EffectSite
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ExportSchedule: registry.#ExportSchedule
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#FactKind: registry.#FactKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Faction: registry.#Faction
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#GeographyDef: registry.#GeographyDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#GeographyLandmark: registry.#GeographyLandmark
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#GeographySpawn: registry.#GeographySpawn
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Goal: registry.#Goal
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#GoalEnv: registry.#GoalEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Grant: registry.#Grant
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#GrantEnv: registry.#GrantEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Item: registry.#Item
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#KnowledgeConfig: registry.#KnowledgeConfig
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Language: registry.#Language
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#LanguageSkill: registry.#LanguageSkill
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#LayerDef: registry.#LayerDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Layout: registry.#Layout
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Material: registry.#Material
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#MindDef: registry.#MindDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Mods: registry.#Mods
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#MoveEnv: registry.#MoveEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#OfferEnv: registry.#OfferEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Operator: registry.#Operator
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Origin: registry.#Origin
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PartTemplate: registry.#PartTemplate
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PartyConfig: registry.#PartyConfig
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PartyDef: registry.#PartyDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Phase: registry.#Phase
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PieceDef: registry.#PieceDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PlaceAt: registry.#PlaceAt
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PlaceDef: registry.#PlaceDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PlanGlyphs: registry.#PlanGlyphs
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PlanPart: registry.#PlanPart
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PlanRise: registry.#PlanRise
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Recipe: registry.#Recipe
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#RecipeStep: registry.#RecipeStep
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Record: registry.#Record
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#RecruitDef: registry.#RecruitDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#RefillEnv: registry.#RefillEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Requirement: registry.#Requirement
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ScoreEnv: registry.#ScoreEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SettlementAt: registry.#SettlementAt
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SettlementDef: registry.#SettlementDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SettlementPiece: registry.#SettlementPiece
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SourceDef: registry.#SourceDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SpawnMind: registry.#SpawnMind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SpeedEnv: registry.#SpeedEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#StackDef: registry.#StackDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#StageDef: registry.#StageDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Start: registry.#Start
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Status: registry.#Status
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#TargetFilter: registry.#TargetFilter
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#TargetKind: registry.#TargetKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Template: registry.#Template
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Terrain: registry.#Terrain
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Threshold: registry.#Threshold
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#TimelineConfig: registry.#TimelineConfig
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Trigger: registry.#Trigger
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#TriggerRole: registry.#TriggerRole
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#TriggerSite: registry.#TriggerSite
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Type: registry.#Type
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#ValueKind: registry.#ValueKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#Vocabulary: registry.#Vocabulary
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#WantDef: registry.#WantDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#WeightEnv: registry.#WeightEnv
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#WorldDef: registry.#WorldDef
+
+#CollectionActions:     registry.#Collection & "actions"
+#CollectionAffordances: registry.#Collection & "affordances"
+#CollectionBodies:      registry.#Collection & "bodies"
+#CollectionClaims:      registry.#Collection & "claims"
+#CollectionDrives:      registry.#Collection & "drives"
+#CollectionFactions:    registry.#Collection & "factions"
+#CollectionItems:       registry.#Collection & "items"
+#CollectionLanguages:   registry.#Collection & "languages"
+#CollectionMaterials:   registry.#Collection & "materials"
+#CollectionOrigins:     registry.#Collection & "origins"
+#CollectionParts:       registry.#Collection & "parts"
+#CollectionPieces:      registry.#Collection & "pieces"
+#CollectionPlaces:      registry.#Collection & "places"
+#CollectionStatuses:    registry.#Collection & "statuses"
+#CollectionTemplates:   registry.#Collection & "templates"
+#CollectionTerrains:    registry.#Collection & "terrains"
+#CollectionText:        registry.#Collection & "text"
+#CollectionTypes:       registry.#Collection & "types"
+#DriveDesire:           registry.#DriveKind & "desire"
+#DriveNeed:             registry.#DriveKind & "need"
+#FactDriveMet:          registry.#FactKind & "drive_met"
+#FactHas:               registry.#FactKind & "has"
+#FactKnown:             registry.#FactKind & "known"
+#FactNear:              registry.#FactKind & "near"
+#OwnerItem:             "item"
+#OwnerMaterial:         "material"
+#OwnerStatus:           "status"
+#OwnerTemplate:         "template"
+#RoleAny:               registry.#TriggerRole & "any"
+#RolePart:              registry.#TriggerRole & "part"
+#RoleSource:            registry.#TriggerRole & "source"
+#RoleTarget:            registry.#TriggerRole & "target"
+#TargetAlly:            registry.#TargetKind & "ally"
+#TargetBody:            registry.#TargetKind & "body"
+#TargetCell:            registry.#TargetKind & "cell"
+#TargetDirection:       registry.#TargetKind & "direction"
+#TargetNone:            registry.#TargetKind & "none"
+#TargetPart:            registry.#TargetKind & "part"
+#TargetSelf:            registry.#TargetKind & "self"
+#ValueMaterial:         registry.#ValueKind & "material"
+#ValueText:             registry.#ValueKind & "text"

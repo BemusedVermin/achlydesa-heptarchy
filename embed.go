@@ -15,6 +15,7 @@ const ContentDir = "content/data"
 //
 //go:embed cue.mod/module.cue content/data
 //go:embed internal/content/*_go_gen.cue internal/core/api/*_go_gen.cue internal/core/comp/*_go_gen.cue
+//go:embed internal/engine/kernel/*_go_gen.cue internal/engine/registry/*_go_gen.cue
 var files embed.FS
 
 // Content returns the embedded file system, with the production content at [ContentDir].

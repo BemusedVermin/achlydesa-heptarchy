@@ -4,17 +4,20 @@
 
 package comp
 
-import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
+import (
+	"github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
+)
 
 // Pos is where an entity is.
 #Pos: {
-	at: api.#Cell @go(At)
+	at: kernel.#Cell @go(At,api.Cell)
 }
 
 // Identity is what makes an entity an individual.
 #Identity: {
-	uid:      api.#UID       @go(UID)
-	template: api.#ContentID @go(Template)
+	uid:      kernel.#UID       @go(UID,api.UID)
+	template: kernel.#ContentID @go(Template,api.ContentID)
 }
 
 // Appearance is how an entity is drawn.
@@ -31,11 +34,11 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 	slots: int @go(Slots)
 
 	// The member who leads; always first in Order
-	leader: api.#UID @go(Leader)
+	leader: kernel.#UID @go(Leader,api.UID)
 
 	// Order is the party order: the leader first, then the rest. Each follower follows the member
 	// just before it. Spawning fills it from the party template.
-	order: [...api.#UID] @go(Order,[]api.UID)
+	order: [...kernel.#UID] @go(Order,[]api.UID)
 
 	// Alert is set by the combat package while a hostile is in sight, and cleared after a calm spell.
 	alert: bool @go(Alert)
@@ -58,7 +61,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // Trail is the cell a party member left on its most recent step, which the member behind it steps
 // into.
 #Trail: {
-	last: api.#Cell @go(Last)
+	last: kernel.#Cell @go(Last,api.Cell)
 }
 
 // MemberOf is the Ark relation from a party member to its party entity.
@@ -95,16 +98,16 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // needs beyond this lives in a kind-specific component on the same entity.
 #Pending: {
 	// The resolver's name, e.g. "actions.land"
-	kind:  string   @go(Kind)
-	actor: api.#UID @go(Actor)
+	kind:  string      @go(Kind)
+	actor: kernel.#UID @go(Actor,api.UID)
 
 	// The channel it uses (an arm), or the body
-	channel: api.#UID @go(Channel)
+	channel: kernel.#UID @go(Channel,api.UID)
 
 	// The body it is aimed at, or 0
-	target:  api.#UID @go(Target)
-	started: int64    @go(Started)
-	lands:   int64    @go(Lands)
+	target:  kernel.#UID @go(Target,api.UID)
+	started: int64       @go(Started)
+	lands:   int64       @go(Lands)
 
 	// Scheduling order, for ties
 	seq: uint64 @go(Seq)
@@ -113,22 +116,22 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // Landing is what an action from content needs to land, on the same entity as its Pending. It
 // names every channel the action occupies, so a lock on any of them cancels it.
 #Landing: {
-	action: api.#ContentID @go(Action)
+	action: kernel.#ContentID @go(Action,api.ContentID)
 
 	// The channels it occupies, in UID order
-	channels: [...api.#UID] @go(Channels,[]api.UID)
+	channels: [...kernel.#UID] @go(Channels,[]api.UID)
 
 	// The part aimed at, or 0
-	target_part: api.#UID @go(TargetPart)
-	has_dir:     bool     @go(HasDir)
-	dir:         api.#Dir @go(Dir)
+	target_part: kernel.#UID @go(TargetPart,api.UID)
+	has_dir:     bool        @go(HasDir)
+	dir:         kernel.#Dir @go(Dir,api.Dir)
 	choices?: {[string]: string} @go(Choices,map[string]string)
 }
 
 // RestPlace is the cell a party last rested at, on the party entity. A party that is wiped out wakes
 // there. Use the explore package's SetRestPlace rather than writing it.
 #RestPlace: {
-	at: api.#Cell @go(At)
+	at: kernel.#Cell @go(At,api.Cell)
 }
 
 // Controlled marks the party the player commands.
@@ -154,33 +157,27 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // Knowledge is a knower's facts, kept sorted by (Subject, Cell, Claim, Source). Use the knowledge
 // package's Learn, Forget, About and Best rather than changing the slice.
 #Knowledge: {
-	facts: [...api.#Fact] @go(Facts,[]api.Fact)
+	facts: [...kernel.#Fact] @go(Facts,[]api.Fact)
 }
 
 // Grant is something a part gives its body: the ability to act, to aim, or speed.
-#Grant: {
-	// "action" | "targeting" | "speed"
-	kind: string @go(Kind)
-
-	// Speed amount; ignored for the others
-	value?: int @go(Value)
-}
+#Grant: registry.#Grant
 
 // Body marks an entity as a body made of parts.
 #Body: {
-	plan: api.#ContentID @go(Plan)
+	plan: kernel.#ContentID @go(Plan,api.ContentID)
 }
 
 // Part is one part of a body, an entity of its own. It belongs to a body while it has PartOf.
 #Part: {
-	template:      api.#ContentID @go(Template)
-	slot:          string         @go(Slot)
-	material:      api.#ContentID @go(Material)
-	integrity:     int            @go(Integrity)
-	max_integrity: int            @go(MaxIntegrity)
+	template:      kernel.#ContentID @go(Template,api.ContentID)
+	slot:          string            @go(Slot)
+	material:      kernel.#ContentID @go(Material,api.ContentID)
+	integrity:     int               @go(Integrity)
+	max_integrity: int               @go(MaxIntegrity)
 
 	// Copied from content at spawn
-	grants: [...#Grant] @go(Grants,[]Grant)
+	grants: [...registry.#Grant] @go(Grants,[]Grant)
 	vital: bool @go(Vital)
 }
 
@@ -200,7 +197,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 // StatusEntry is one status a body is under, and the tick it ends.
 #StatusEntry: {
-	status: api.#ContentID @go(Status)
+	status: kernel.#ContentID @go(Status,api.ContentID)
 
 	// The tick it expires; it is gone from then on
 	until: int64 @go(Until)
@@ -214,7 +211,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 // Graft marks a fitted piece of Serilmen. A body's own severed part put back is a Reattached, not a graft.
 #Graft: {
-	piece: api.#ContentID @go(Piece)
+	piece: kernel.#ContentID @go(Piece,api.ContentID)
 }
 
 // Reattached marks a body's own severed part that was put back. Unlike a Graft, Relic and Rot ignore it.
@@ -222,7 +219,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 
 // Allegiance is the side a body fights for.
 #Allegiance: {
-	faction: api.#ContentID @go(Faction)
+	faction: kernel.#ContentID @go(Faction,api.ContentID)
 }
 
 // Triggers lists the content triggers an entity carries from its template, by trigger ID (see

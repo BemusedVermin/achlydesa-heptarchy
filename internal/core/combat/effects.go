@@ -540,7 +540,7 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 			return fmt.Errorf("part %q crawls as unknown template %q", def.Name, identity)
 		}
 		if template.Appearance != nil {
-			looks := *template.Appearance
+			looks := comp.Appearance(*template.Appearance)
 			appearance = &looks
 		}
 	}

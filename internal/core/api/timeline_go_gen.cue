@@ -4,6 +4,8 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #WaitKind:  "timeline.wait"
 #ReadyKind: "timeline.ready"
 
@@ -18,7 +20,7 @@ package api
 
 // Wait makes the current player body skip deciding until something happens.
 #Wait: {
-	source: #UID @go(Source)
+	source: kernel.#UID @go(Source,UID)
 
 	// WaitTicks, WaitEvent or WaitPhase
 	until: string @go(Until)
@@ -29,8 +31,8 @@ package api
 
 // Ready reports that a body may decide at Tick.
 #Ready: {
-	source: #UID  @go(Source)
-	tick:   int64 @go(Tick)
+	source: kernel.#UID @go(Source,UID)
+	tick:   int64       @go(Tick)
 }
 
 // TimelineView is the shared timeline: who decides now and what comes next.
@@ -41,7 +43,7 @@ package api
 	window: int64 @go(Window)
 
 	// The body deciding now, or 0
-	current: #UID @go(Current)
+	current: kernel.#UID @go(Current,UID)
 
 	// From Now to Now plus the window, in timeline order
 	entries: [...#TimelineEntry] @go(Entries,[]TimelineEntry)
@@ -52,13 +54,13 @@ package api
 	tick: int64 @go(Tick)
 
 	// EntryReady or EntryLands
-	kind:   string @go(Kind)
-	source: #UID   @go(Source)
-	glyph:  string @go(Glyph)
-	color:  string @go(Color)
+	kind:   string      @go(Kind)
+	source: kernel.#UID @go(Source,UID)
+	glyph:  string      @go(Glyph)
+	color:  string      @go(Color)
 
 	// For "lands"
-	target: #UID @go(Target)
+	target: kernel.#UID @go(Target,UID)
 
 	// Rendered, e.g. "The Reaper is ready"
 	label: string @go(Label)
@@ -73,20 +75,20 @@ package api
 // ActionLanded reports that a pending action has landed and been resolved.
 #ActionLanded: {
 	// The resolver's name
-	kind:   string @go(Kind)
-	source: #UID   @go(Source)
-	target: #UID   @go(Target)
-	tick:   int64  @go(Tick)
+	kind:   string      @go(Kind)
+	source: kernel.#UID @go(Source,UID)
+	target: kernel.#UID @go(Target,UID)
+	tick:   int64       @go(Tick)
 }
 
 // ActionCanceled reports that a pending action was removed before it landed.
 #ActionCanceled: {
-	kind:   string @go(Kind)
-	source: #UID   @go(Source)
-	target: #UID   @go(Target)
-	tick:   int64  @go(Tick)
-	reason: #Text  @go(Reason)
+	kind:   string       @go(Kind)
+	source: kernel.#UID  @go(Source,UID)
+	target: kernel.#UID  @go(Target,UID)
+	tick:   int64        @go(Tick)
+	reason: kernel.#Text @go(Reason,Text)
 
 	// Line is the log text; empty when the party could not perceive the cancel.
-	line?: #Text @go(Line)
+	line?: kernel.#Text @go(Line,Text)
 }

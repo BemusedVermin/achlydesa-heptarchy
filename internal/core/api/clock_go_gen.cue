@@ -4,14 +4,16 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #PhaseStartedKind: "clock.phase_started"
 #DayStartedKind:   "clock.day_started"
 #ExportBeganKind:  "clock.export_began"
 
 // PhaseStarted reports that a new day phase began.
 #PhaseStarted: {
-	day:   int        @go(Day)
-	phase: #ContentID @go(Phase)
+	day:   int               @go(Day)
+	phase: kernel.#ContentID @go(Phase,ContentID)
 }
 
 // DayStarted reports that a new day began.

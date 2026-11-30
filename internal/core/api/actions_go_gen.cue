@@ -4,6 +4,8 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #DoKind:            "actions.do"
 #ActionStartedKind: "actions.started"
 #ActionMissedKind:  "actions.missed"
@@ -11,16 +13,16 @@ package api
 // Do makes the current player body start one of its actions. The options of the view carry ready
 // built Do commands; a frontend sends one of those.
 #Do: {
-	source: #UID       @go(Source)
-	action: #ContentID @go(Action)
+	source: kernel.#UID       @go(Source,UID)
+	action: kernel.#ContentID @go(Action,ContentID)
 
 	// The limbs to use; empty lets the core pick the lowest UIDs
-	channels?: [...#UID] @go(Channels,[]UID)
+	channels?: [...kernel.#UID] @go(Channels,[]UID)
 
 	// The body aimed at, or 0
-	target?:      #UID        @go(Target)
-	target_part?: #UID        @go(TargetPart)
-	dir?:         null | #Dir @go(Dir,*Dir)
+	target?:      kernel.#UID        @go(Target,UID)
+	target_part?: kernel.#UID        @go(TargetPart,UID)
+	dir?:         null | kernel.#Dir @go(Dir,*Dir)
 
 	// Extra choices by provider name, e.g. "type"
 	choices?: {[string]: string} @go(Choices,map[string]string)
@@ -28,30 +30,30 @@ package api
 
 // ActionStarted reports that a body began an action that lands later.
 #ActionStarted: {
-	source: #UID       @go(Source)
-	action: #ContentID @go(Action)
-	target: #UID       @go(Target)
-	tick:   int64      @go(Tick)
-	lands:  int64      @go(Lands)
+	source: kernel.#UID       @go(Source,UID)
+	action: kernel.#ContentID @go(Action,ContentID)
+	target: kernel.#UID       @go(Target,UID)
+	tick:   int64             @go(Tick)
+	lands:  int64             @go(Lands)
 
 	// Autonomous says a grafted part started the action on its own, not its host's controller.
 	autonomous?: bool @go(Autonomous)
 
 	// Line is the log text; empty when the party could not perceive the start.
-	line?: #Text @go(Line)
+	line?: kernel.#Text @go(Line,Text)
 }
 
 // ActionMissed reports that an action landed and did nothing: its target was out of reach, or one of
 // its effects could no longer apply.
 #ActionMissed: {
-	source: #UID       @go(Source)
-	action: #ContentID @go(Action)
-	target: #UID       @go(Target)
-	tick:   int64      @go(Tick)
+	source: kernel.#UID       @go(Source,UID)
+	action: kernel.#ContentID @go(Action,ContentID)
+	target: kernel.#UID       @go(Target,UID)
+	tick:   int64             @go(Tick)
 
 	// Line is the log text, such as "Clay-thing's Strike hits empty air."
-	line: #Text @go(Line)
+	line: kernel.#Text @go(Line,Text)
 
 	// Reason says why, when an effect's check gave one.
-	reason?: #Text @go(Reason)
+	reason?: kernel.#Text @go(Reason,Text)
 }

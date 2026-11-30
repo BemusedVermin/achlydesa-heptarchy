@@ -71,7 +71,7 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 		w.maps.pos.Add(e, at)
 	}
 	if def.Appearance != nil {
-		appearance := *def.Appearance
+		appearance := comp.Appearance(*def.Appearance)
 		w.maps.appearance.Add(e, &appearance)
 	}
 	for _, spawner := range w.spawners {

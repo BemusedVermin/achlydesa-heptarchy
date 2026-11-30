@@ -4,13 +4,15 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #PlanMadeKind: "agents.plan_made"
 
 // PlanMade reports that an agent adopted a plan, for reading how it reasons. It is published only
 // while the agents.trace_plans config is on.
 #PlanMade: {
-	agent: #UID       @go(Agent)
-	goal:  #ContentID @go(Goal)
-	steps: [...#ContentID] @go(Steps,[]ContentID)
+	agent: kernel.#UID       @go(Agent,UID)
+	goal:  kernel.#ContentID @go(Goal,ContentID)
+	steps: [...kernel.#ContentID] @go(Steps,[]ContentID)
 	tick: int64 @go(Tick)
 }

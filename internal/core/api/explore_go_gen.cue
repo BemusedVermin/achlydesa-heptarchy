@@ -4,6 +4,8 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #MovedKind:          "explore.moved"
 #FellKind:           "explore.fell"
 #ControlKind:        "explore.control"
@@ -23,19 +25,19 @@ package api
 // Control sets how the party is controlled: a player's choice, which an alert does not override
 // when it ends. It is allowed at any time.
 #Control: {
-	party: #UID   @go(Party)
-	mode:  string @go(Mode)
+	party: kernel.#UID @go(Party,UID)
+	mode:  string      @go(Mode)
 }
 
 // Lead makes a member the leader, at the front of the party order. It is allowed at any time.
 #Lead: {
-	party:  #UID @go(Party)
-	member: #UID @go(Member)
+	party:  kernel.#UID @go(Party,UID)
+	member: kernel.#UID @go(Member,UID)
 }
 
 // ControlChanged reports that the party's control mode changed.
 #ControlChanged: {
-	party: #UID @go(Party)
+	party: kernel.#UID @go(Party,UID)
 
 	// ControlFollow or ControlIndividual
 	mode: string @go(Mode)
@@ -46,8 +48,8 @@ package api
 
 // LeaderChanged reports that another member leads the party.
 #LeaderChanged: {
-	party:  #UID @go(Party)
-	leader: #UID @go(Leader)
+	party:  kernel.#UID @go(Party,UID)
+	leader: kernel.#UID @go(Leader,UID)
 
 	// Name is the leader's rendered name, for the log.
 	name: string @go(Name)
@@ -55,9 +57,9 @@ package api
 
 // PartyWoke reports that a party that was wiped out got up again at its last rest place.
 #PartyWoke: {
-	party: #UID  @go(Party)
-	at:    #Cell @go(At)
-	tick:  int64 @go(Tick)
+	party: kernel.#UID  @go(Party,UID)
+	at:    kernel.#Cell @go(At,Cell)
+	tick:  int64        @go(Tick)
 }
 
 #MoveLevel: "level"
@@ -67,9 +69,9 @@ package api
 
 // Moved reports that a body stepped from one cell to another.
 #Moved: {
-	source: #UID  @go(Source)
-	from:   #Cell @go(From)
-	to:     #Cell @go(To)
+	source: kernel.#UID  @go(Source,UID)
+	from:   kernel.#Cell @go(From,Cell)
+	to:     kernel.#Cell @go(To,Cell)
 
 	// One of MoveLevel, MoveUp, MoveDown, MoveDrop
 	kind: string @go(Kind)
@@ -77,8 +79,8 @@ package api
 
 // Fell reports that a body dropped off a ledge.
 #Fell: {
-	body:  #UID @go(Body)
-	cells: int  @go(Cells)
+	body:  kernel.#UID @go(Body,UID)
+	cells: int         @go(Cells)
 }
 
 // MapView is the plan view of the world around the party: at most one drawn cell per hex, with no
@@ -101,7 +103,7 @@ package api
 
 // MoveView is what a step in one direction would do.
 #MoveView: {
-	dir: #Dir @go(Dir)
+	dir: kernel.#Dir @go(Dir,Dir)
 
 	// One of MoveLevel, MoveUp, MoveDown, MoveDrop, MoveBlocked
 	kind: string @go(Kind)
@@ -115,9 +117,9 @@ package api
 
 // CellView is one drawn hex.
 #CellView: {
-	hex:    #Hex   @go(Hex)
-	glyph:  string @go(Glyph)
-	color?: string @go(Color)
+	hex:    kernel.#Hex @go(Hex,Hex)
+	glyph:  string      @go(Glyph)
+	color?: string      @go(Color)
 
 	// False for a remembered cell
 	visible: bool @go(Visible)
@@ -137,10 +139,10 @@ package api
 
 // EntityView is one visible entity on the map.
 #EntityView: {
-	uid:    #UID   @go(UID)
-	hex:    #Hex   @go(Hex)
-	glyph:  string @go(Glyph)
-	color?: string @go(Color)
+	uid:    kernel.#UID @go(UID,UID)
+	hex:    kernel.#Hex @go(Hex,Hex)
+	glyph:  string      @go(Glyph)
+	color?: string      @go(Color)
 
 	// As for [CellView]
 	below: int @go(Below)
@@ -148,11 +150,11 @@ package api
 
 // PartyView is the party the player commands.
 #PartyView: {
-	uid: #UID @go(UID)
+	uid: kernel.#UID @go(UID,UID)
 
 	// Hex is where to center the map: the current actor if it is a member, else the leader. It is a
 	// hex, never a depth.
-	hex: #Hex @go(Hex)
+	hex: kernel.#Hex @go(Hex,Hex)
 
 	// In party order
 	members: [...#MemberView] @go(Members,[]MemberView)
@@ -170,10 +172,10 @@ package api
 
 // MemberView is one member of the party.
 #MemberView: {
-	uid:     #UID   @go(UID)
-	name:    string @go(Name)
-	glyph:   string @go(Glyph)
-	color?:  string @go(Color)
-	leader:  bool   @go(Leader)
-	current: bool   @go(Current)
+	uid:     kernel.#UID @go(UID,UID)
+	name:    string      @go(Name)
+	glyph:   string      @go(Glyph)
+	color?:  string      @go(Color)
+	leader:  bool        @go(Leader)
+	current: bool        @go(Current)
 }

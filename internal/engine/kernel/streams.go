@@ -1,5 +1,8 @@
 package kernel
 
+// TODO(C2-08.F1): the depguard rule still names internal/core/rng as the one home of math/rand.
+//
+//nolint:depguard // The kernel owns the named streams now.
 import (
 	"fmt"
 	"hash/fnv"

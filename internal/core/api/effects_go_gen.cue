@@ -4,6 +4,8 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #ChannelsLockedKind:     "effects.channels_locked"
 #ActionsInterruptedKind: "effects.actions_interrupted"
 #ChannelsDelayedKind:    "effects.channels_delayed"
@@ -13,7 +15,7 @@ package api
 // was canceled.
 #ChannelsLocked: {
 	// The channels' entity UIDs, in UID order
-	channels: [...#UID] @go(Channels,[]UID)
+	channels: [...kernel.#UID] @go(Channels,[]UID)
 	ticks: int64 @go(Ticks)
 	tick:  int64 @go(Tick)
 }
@@ -21,19 +23,19 @@ package api
 // ActionsInterrupted reports that pending actions were canceled without locking anything.
 #ActionsInterrupted: {
 	// The bodies whose actions were canceled, in UID order
-	actors: [...#UID] @go(Actors,[]UID)
+	actors: [...kernel.#UID] @go(Actors,[]UID)
 	tick: int64 @go(Tick)
 }
 
 // ChannelsDelayed reports that channels' busy time was pushed back.
 #ChannelsDelayed: {
-	channels: [...#UID] @go(Channels,[]UID)
+	channels: [...kernel.#UID] @go(Channels,[]UID)
 	ticks: int64 @go(Ticks)
 	tick:  int64 @go(Tick)
 }
 
 // ChannelsReadied reports that busy channels were freed at once.
 #ChannelsReadied: {
-	channels: [...#UID] @go(Channels,[]UID)
+	channels: [...kernel.#UID] @go(Channels,[]UID)
 	tick: int64 @go(Tick)
 }

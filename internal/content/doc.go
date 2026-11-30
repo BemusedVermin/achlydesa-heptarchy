@@ -1,2 +1,3 @@
-// Package content loads, validates and serves the CUE content registry: IDs, text and formulas. Foundation layer.
+// Package content keeps the content registry at the path the game imports: every name in it is
+// the same name in the engine's registry package, which loads, validates and serves the content.
 package content

@@ -4,39 +4,25 @@
 
 package api
 
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
+
 #FactLearnedKind: "knowledge.fact_learned"
 #FactNoticedKind: "knowledge.fact_noticed"
 
 // Fact is one thing a knower holds to be true about a subject.
-#Fact: {
-	// Who or what the fact is about; 0 for a fact about a cell
-	subject: #UID @go(Subject)
-
-	// Cell is the cell a fact about a place is about, such as how decayed its ground is. Facts about
-	// different cells are different facts.
-	cell?: null | #Cell @go(Cell,*Cell)
-	claim: #ContentID   @go(Claim)
-
-	// E.g. "material.clay"
-	value:  string     @go(Value)
-	origin: #ContentID @go(Origin)
-
-	// 0..1
-	confidence: float64 @go(Confidence)
-	tick:       int64   @go(Tick)
-}
+#Fact: kernel.#Fact
 
 // FactLearned reports that a knower learned a fact it did not hold, or a new value or confidence for
 // one it held from the same source.
 #FactLearned: {
-	knower: #UID  @go(Knower)
-	fact:   #Fact @go(Fact)
+	knower: kernel.#UID  @go(Knower,UID)
+	fact:   kernel.#Fact @go(Fact,Fact)
 }
 
 // FactNoticed is published when the controlled party or one of its members learns a fact, even one
 // it already held, so that only what the player's side learns reaches the message log.
 #FactNoticed: {
-	fact: #Fact @go(Fact)
+	fact: kernel.#Fact @go(Fact,Fact)
 
 	// Shown is the fact's value as player-facing text ("clay" for "material.clay"). Empty means
 	// the value is shown as it is.
