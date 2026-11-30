@@ -33,7 +33,7 @@ func (g *Game) installLog() error {
 	}
 	return g.world.Views.Register(
 		gameworld.ViewBuilder{Name: "game.tick", Build: func(w *gameworld.World, v *api.View) error {
-			v.Tick = w.Now
+			v.Tick = w.Now()
 			return nil
 		}},
 	)
@@ -42,7 +42,7 @@ func (g *Game) installLog() error {
 // appendLog adds a line at the current tick, dropping the oldest beyond LogLines.
 func (g *Game) appendLog(text string, pause bool) {
 	g.logSeq++
-	g.log = append(g.log, api.LogLine{Seq: g.logSeq, Tick: g.world.Now, Text: text, Pause: pause})
+	g.log = append(g.log, api.LogLine{Seq: g.logSeq, Tick: g.world.Now(), Text: text, Pause: pause})
 	if len(g.log) > LogLines {
 		g.log = g.log[len(g.log)-LogLines:]
 	}

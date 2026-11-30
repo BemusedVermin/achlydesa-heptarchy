@@ -52,7 +52,7 @@ func TestOnlyACorpseActionMayTargetADeadBody(t *testing.T) {
 		t.Fatalf("against a living dummy, startable = %v, want %v", got, want)
 	}
 	ecs.NewMap[comp.Actor](fx.w.ECS).Remove(fx.dummy)
-	ecs.NewMap[comp.Dead](fx.w.ECS).Add(fx.dummy, &comp.Dead{Tick: fx.w.Now})
+	ecs.NewMap[comp.Dead](fx.w.ECS).Add(fx.dummy, &comp.Dead{Tick: fx.w.Now()})
 	if got := targetsOf(fx); !slices.Equal(got, []api.ContentID{"action.test.gnaw"}) {
 		t.Errorf("against a corpse, startable = %v, want only gnaw", got)
 	}

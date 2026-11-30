@@ -253,6 +253,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #TimelineConfig: registry.#TimelineConfig
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#ChannelsDef: registry.#ChannelsDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #Trigger: registry.#Trigger
 
 // The content records and the registry, kept at this path for the game; see the registry package.

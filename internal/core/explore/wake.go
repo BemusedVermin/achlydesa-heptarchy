@@ -92,7 +92,7 @@ func Wake(w *gameworld.World) error {
 		return err
 	}
 	unloadFar(w)
-	w.Bus.Publish(api.PartyWoke{Party: w.UIDOf(party), At: place.At, Tick: w.Now})
+	w.Bus.Publish(api.PartyWoke{Party: w.UIDOf(party), At: place.At, Tick: w.Now()})
 	return nil
 }
 

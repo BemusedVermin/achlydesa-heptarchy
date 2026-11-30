@@ -31,6 +31,7 @@ func Install(w *gameworld.World) error {
 		api.RegisterEvent[api.ControlChanged],
 		api.RegisterEvent[api.LeaderChanged],
 		api.RegisterEvent[api.PartyWoke],
+		api.RegisterEvent[api.ExportBegan],
 	} {
 		if err := register(w.Codec); err != nil {
 			return err
@@ -48,6 +49,9 @@ func Install(w *gameworld.World) error {
 	}
 	timeline.SetVisible(w, visibleBody)
 	kernel.Subscribe(w.Bus, "explore.export", regenerate)
+	if err := w.Systems.Register(gameworld.System{Name: exportSystem, Cadence: timeline.EachDay, Run: exportIfDue}); err != nil {
+		return err
+	}
 	if err := installControl(w); err != nil {
 		return err
 	}

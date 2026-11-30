@@ -17,7 +17,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -112,7 +111,7 @@ func TestSaveThenLoadWithASpawnedActorHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			_, err := w.Spawn("template.person.reaper", nil)
 			return err
 		},
@@ -137,7 +136,7 @@ func TestSaveThenLoadWithThePartyAndAFactHasTheSameHash(t *testing.T) {
 	cfg := game.Config{
 		Seed:    1,
 		Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			var err error
 			party, err = w.Spawn("template.party.main", nil)
 			return err

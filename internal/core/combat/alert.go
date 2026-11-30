@@ -102,16 +102,16 @@ func alert(w *gameworld.World) error {
 	}
 	switch {
 	case seen:
-		calm.Since = w.Now
+		calm.Since = w.Now()
 		if !state.Alert {
 			state.Alert = true
 			w.Bus.Publish(api.AlertStarted{
-				Party: w.UIDOf(party), Hostile: w.UIDOf(hostile), Name: nameOf(w, hostile), Tick: w.Now,
+				Party: w.UIDOf(party), Hostile: w.UIDOf(hostile), Name: nameOf(w, hostile), Tick: w.Now(),
 			})
 		}
-	case state.Alert && w.Now-calm.Since >= w.Content.Combat().CalmTicks:
+	case state.Alert && w.Now()-calm.Since >= w.Content.Combat().CalmTicks:
 		state.Alert = false
-		w.Bus.Publish(api.AlertEnded{Party: w.UIDOf(party), Tick: w.Now})
+		w.Bus.Publish(api.AlertEnded{Party: w.UIDOf(party), Tick: w.Now()})
 	}
 	return nil
 }

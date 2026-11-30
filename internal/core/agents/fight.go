@@ -33,7 +33,7 @@ func installFight(w *gameworld.World) error {
 	if err := RegisterPicker(w, FleePicker, fleePicker{}); err != nil {
 		return err
 	}
-	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: gameworld.PerEntry, Run: rethink})
+	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: timeline.EachStep, Run: rethink})
 }
 
 // hostileBelief is a body the agent believes is hostile and near, and the cell it believes it in.
@@ -63,7 +63,7 @@ func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, err
 			continue
 		}
 		best, _ := knowledge.Best(w, body, fact.Subject, cfg.AtClaim)
-		if w.Now-best.Tick > int64(cfg.HostileTicks) {
+		if w.Now()-best.Tick > int64(cfg.HostileTicks) {
 			continue
 		}
 		if cfg.DeadClaim != "" {
@@ -164,7 +164,7 @@ func rethink(w *gameworld.World) error {
 	}
 	for _, body := range w.SortByUID(bodies) {
 		mind := minds.Get(body)
-		if dead.Has(body) || far.Has(body) || w.Now-mind.Thought < int64(w.Content.Agents().ThinkTicks) {
+		if dead.Has(body) || far.Has(body) || w.Now()-mind.Thought < int64(w.Content.Agents().ThinkTicks) {
 			continue
 		}
 		previous := mind.Goal

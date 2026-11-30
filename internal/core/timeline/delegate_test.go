@@ -21,7 +21,7 @@ type deputy struct {
 }
 
 func (d deputy) Decide(w *gameworld.World, body ecs.Entity) error {
-	*d.ticks = append(*d.ticks, w.Now)
+	*d.ticks = append(*d.ticks, w.Now())
 	if len(*d.ticks) >= d.resumeAfter {
 		timeline.Resume(w, body)
 	}
@@ -102,8 +102,8 @@ func TestAHandOffWithoutActingLetsTheNextControllerDecideAtOnce(t *testing.T) {
 				}
 			}
 			player := fx.spawn(t, timeline.PlayerController, 2)
-			if current, err := timeline.Run(fx.w, fx.clk); err != nil || current != player || fx.w.Now != 0 {
-				t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now)
+			if current, err := timeline.Run(fx.w); err != nil || current != player || fx.w.Now() != 0 {
+				t.Fatalf("Run = %v, %v at tick %d; want the player at tick 0", current, err, fx.w.Now())
 			}
 			if len(fx.taken) != tt.want {
 				t.Errorf("record decided %d times at tick 0, want %d", len(fx.taken), tt.want)

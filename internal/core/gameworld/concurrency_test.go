@@ -6,7 +6,14 @@ import (
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
+
+func noop(*World) error { return nil }
+
+type pingEvent struct{ N int }
+
+func (pingEvent) EventKind() string { return "test.ping" }
 
 func TestConcurrentUseIsSafe(t *testing.T) {
 	w := NewWorld(1)
@@ -29,7 +36,7 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 				t.Error(err)
 			}
 			_ = w.Systems.Register(System{Name: fmt.Sprintf("p.s%d", worker), Run: noop})
-			_ = w.Systems.Order(PerEntry)
+			_ = w.Systems.Order(timeline.EachStep)
 			_ = w.Commands.Kinds()
 			_, _ = w.Views.Build(w)
 		})
@@ -56,7 +63,7 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 	var runs sync.WaitGroup
 	for range workers {
 		runs.Go(func() {
-			if err := w.Systems.Run(w, PerEntry); err != nil {
+			if err := w.Systems.Run(w, timeline.EachStep); err != nil {
 				t.Error(err)
 			}
 		})

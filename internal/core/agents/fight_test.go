@@ -8,7 +8,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -74,10 +73,10 @@ func newFightFixture(t *testing.T, terror float64) *fightFixture {
 		)
 		b.Templates[string(fighter)], b.Templates[string(foe)] = mind, enemy
 	}, func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			return agents.RegisterPlanner(w, fightPlans, fightPlanner{})
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			here, there := openPair(t, w)
 			body, err := w.Spawn(fighter, &comp.Pos{At: here})
 			if err != nil {
@@ -172,7 +171,7 @@ func TestTheMindDecidesAgainWhenTheFightIsOver(t *testing.T) {
 	if fx.controller() != agents.FightController {
 		t.Fatal("the mind never handed over the fight")
 	}
-	gameworld.Put(fx.w, fx.entity(fx.foe), comp.Dead{Tick: fx.w.Now})
+	gameworld.Put(fx.w, fx.entity(fx.foe), comp.Dead{Tick: fx.w.Now()})
 	fx.run(200, func() bool { return fx.controller() == agents.MindController && fx.goal() != "goal.fight" })
 	if fx.controller() != agents.MindController || fx.goal() == "goal.fight" {
 		t.Errorf("after the fight: controller %q, goal %q; want the mind with another goal", fx.controller(), fx.goal())

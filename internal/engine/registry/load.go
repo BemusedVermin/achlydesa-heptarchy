@@ -416,6 +416,15 @@ func (r *Registry) compileTimeline() []error {
 	if cfg.WindowTicks < 1 {
 		p.addf("timeline.window_ticks: must be at least 1, got %d", cfg.WindowTicks)
 	}
+	channels := cfg.Channels
+	for _, field := range []struct{ name, value string }{
+		{"relation", channels.Relation}, {"agent", channels.Agent},
+		{"related", channels.Related}, {"grant_prefix", channels.GrantPrefix},
+	} {
+		if field.value == "" {
+			p.addf("timeline.channels.%s: required", field.name)
+		}
+	}
 	program, err := r.Compile(cfg.StepTicks, SpeedEnv{}, expr.AsInt64())
 	if err != nil {
 		p.addf("timeline.step_ticks: %w", err)

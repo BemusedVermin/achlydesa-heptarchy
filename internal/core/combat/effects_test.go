@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -64,13 +63,13 @@ func newRigWith(t *testing.T, mutate func(*content.Bundle)) *rig {
 	r := &rig{}
 	r.g, r.w, _ = gametest.Start(t, game.Config{
 		Seed: 1, Content: reg,
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { r.events = append(r.events, e) })
-			return timeline.RegisterResolver(w, "test.swing", timeline.Resolver{
-				Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
+			return timeline.RegisterLander(w, "test.swing", timeline.Lander{
+				Land: func(*gameworld.World, timeline.PendingID) error { return nil },
 			})
 		},
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			var err error
 			if r.party, err = w.Spawn("template.party.main", nil); err != nil {
 				return err
@@ -235,13 +234,13 @@ func TestSever(t *testing.T) {
 func TestSeveringAnArmMidWindupCancelsTheSwing(t *testing.T) {
 	r := newRig(t)
 	arms := r.partsOf(r.reaper, "arm")
-	if _, err := timeline.Schedule(r.w, comp.Pending{
-		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[0]), Lands: r.w.Now + 5,
+	if _, err := timeline.Start(r.w, timeline.Pending{
+		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[0]), Lands: timeline.Tick(r.w.Now() + 5),
 	}); err != nil {
 		t.Fatal(err)
 	}
-	other, err := timeline.Schedule(r.w, comp.Pending{
-		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[1]), Lands: r.w.Now + 6,
+	other, err := timeline.Start(r.w, timeline.Pending{
+		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[1]), Lands: timeline.Tick(r.w.Now() + 6),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -258,7 +257,7 @@ func TestSeveringAnArmMidWindupCancelsTheSwing(t *testing.T) {
 	if len(canceled) != 1 || canceled[0].Kind != "test.swing" || canceled[0].Source != r.w.UIDOf(r.reaper) {
 		t.Fatalf("canceled = %+v, want the one swing by the reaper", canceled)
 	}
-	if !r.w.ECS.Alive(other) || len(timeline.PendingOf(r.w, r.w.UIDOf(r.reaper))) != 1 {
+	if _, _, ok := timeline.Get(r.w, other); !ok || len(timeline.PendingOf(r.w, r.w.UIDOf(r.reaper))) != 1 {
 		t.Error("the other arm's swing should still be pending")
 	}
 }
@@ -271,7 +270,7 @@ func TestAddStatusExpiresByTick(t *testing.T) {
 		r.ctx(r.crawler),
 		contenttest.Do("add_status", "bodies", "target", "status", "status.braced", "ticks", "10"),
 	)
-	if len(events) != 1 || events[0].(api.StatusAdded).Until != r.w.Now+10 {
+	if len(events) != 1 || events[0].(api.StatusAdded).Until != r.w.Now()+10 {
 		t.Fatalf("events = %+v", events)
 	}
 	r.apply(
@@ -279,21 +278,21 @@ func TestAddStatusExpiresByTick(t *testing.T) {
 		r.ctx(r.crawler),
 		contenttest.Do("add_status", "bodies", "target", "status", "status.braced", "ticks", "3"),
 	)
-	if got := statuses.Get(r.crawler).Active; len(got) != 1 || got[0].Until != r.w.Now+10 {
-		t.Fatalf("statuses = %+v, want one ending at %d", got, r.w.Now+10)
+	if got := statuses.Get(r.crawler).Active; len(got) != 1 || got[0].Until != r.w.Now()+10 {
+		t.Fatalf("statuses = %+v, want one ending at %d", got, r.w.Now()+10)
 	}
 	run := func() {
 		t.Helper()
-		if err := r.w.Systems.Run(r.w, gameworld.PerEntry); err != nil {
+		if err := r.w.Systems.Run(r.w, timeline.EachStep); err != nil {
 			t.Fatal(err)
 		}
 	}
-	r.w.Now += 9
+	r.w.Warp(r.w.Now() + 9)
 	run()
 	if !statuses.Has(r.crawler) {
 		t.Fatal("the status ended early")
 	}
-	r.w.Now++
+	r.w.Warp(r.w.Now() + 1)
 	run()
 	if statuses.Has(r.crawler) {
 		t.Error("the status outlived its tick")

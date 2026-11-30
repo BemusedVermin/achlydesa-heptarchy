@@ -470,7 +470,7 @@ func (p *params) env(withRoll bool) content.EffectEnv {
 // baseEnv works out everything in the formula environment except roll.
 func baseEnv(ctx *Context) content.EffectEnv {
 	w := ctx.World
-	env := content.EffectEnv{Now: w.Now, Chosen: ChosenRecords(w, ctx.Choices)}
+	env := content.EffectEnv{Now: w.Now(), Chosen: ChosenRecords(w, ctx.Choices)}
 	// Absent or malformed means no fall.
 	env.Cells, _ = strconv.Atoi(ctx.Choices["cells"])
 	env.Source = BodyEnvOf(w, ctx.Source, timeline.FirstPart(ctx.Used))

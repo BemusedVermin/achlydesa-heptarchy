@@ -11,4 +11,11 @@ timeline: {
 	speed:         "grant.speed"
 	default_speed: 2
 	window_ticks:  30
+	// A body's parts are its channels besides itself.
+	channels: {
+		relation:     "part_of"
+		agent:        "body"
+		related:      "part"
+		grant_prefix: "grant:"
+	}
 }

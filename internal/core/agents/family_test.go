@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -47,7 +46,7 @@ func familyGame(
 			mutate(b)
 		}
 	}, func(cfg *game.Config) {
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			here, there := openPair(t, w)
 			base = here
 			return spawn(w, here, there)

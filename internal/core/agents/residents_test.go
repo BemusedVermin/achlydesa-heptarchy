@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -72,11 +71,11 @@ func newTownFixture(tb testing.TB, thirstRise string) *townFixture {
 	tb.Helper()
 	fx := &townFixture{tb: tb}
 	fx.g, fx.w, _ = gametest.New(tb, 1, townContent(thirstRise), func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			setGround(w, floorGround())
 			return nil
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
 			cistern, err := w.Spawn("template.container.cistern", &comp.Pos{At: townCistern})
 			if err != nil {

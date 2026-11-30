@@ -91,7 +91,7 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 	}
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	positions.Get(walker).At = at(5, 0, 0)
-	w.Now = 10
+	w.Warp(10)
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 		t.Errorf("after an unseen move the belief is %+v, want the old cell at tick 0", fact)
 	}
 	positions.Get(walker).At = at(1, 1, 0)
-	w.Now = 20
+	w.Warp(20)
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestReSensingAnUnchangedScenePublishesNothing(t *testing.T) {
 		{"second look at the same scene", 10, 0},
 	} {
 		learned = 0
-		w.Now = look.tick
+		w.Warp(look.tick)
 		if err := sense(w, looker); err != nil {
 			t.Fatal(err)
 		}

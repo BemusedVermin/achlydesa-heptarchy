@@ -14,7 +14,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -93,13 +92,13 @@ func newRing(t *testing.T, at map[string]int) *ring {
 	r := &ring{t: t, bodies: map[string]ecs.Entity{}}
 	r.g, r.w, _ = gametest.Start(t, game.Config{
 		Seed: 1, Content: reg,
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			w.Map = hexmap.NewMap(hexmap.FuncSource(func(api.Cell) hexmap.Terrain {
 				return hexmap.Terrain{ID: "terrain.air"}
 			}), hexmap.Prisms{})
 			return nil
 		},
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			for _, name := range []string{"fighter", "ally", "victim", "crawler", "relic", "clay", "stone"} {
 				q, ok := at[name]
 				if !ok {
@@ -243,7 +242,7 @@ func TestStrikeTakesOffAnArmInOneHitAndATorsoInTwo(t *testing.T) {
 	victim := r.body("victim")
 	arm := r.part(victim, "arm")
 	events := r.do("strike", "type.press", r.uid(victim), r.uid(arm))
-	if !has(events, func(e api.ActionStarted) bool { return e.Lands == r.w.Now+3 }) {
+	if !has(events, func(e api.ActionStarted) bool { return e.Lands == r.w.Now()+3 }) {
 		t.Fatalf("a Strike did not start with a wind-up of 3: %v", events)
 	}
 	if got := r.busyChannels(r.body("fighter")); got != 1 {

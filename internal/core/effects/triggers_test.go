@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -46,7 +45,7 @@ func newTriggerRig(t *testing.T, mutate func(*content.Bundle)) (*triggerRig, err
 	at := comp.Pos{At: api.Cell{Hex: api.Hex{Q: 2, R: 1}, Depth: 3}}
 	_, err := game.New(game.Config{
 		Seed: 1, Content: reg,
-		Install: func(w *gameworld.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World) error {
 			r.w = w
 			note := effects.Primitive{
 				Name: "note", Params: []string{"text"}, Kinds: map[string]effects.Kind{"text": effects.KindText},
@@ -58,7 +57,7 @@ func newTriggerRig(t *testing.T, mutate func(*content.Bundle)) (*triggerRig, err
 			}
 			return effects.Register(w, note)
 		},
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World) error {
 			if _, err := w.Spawn("template.party.main", nil); err != nil {
 				return err
 			}

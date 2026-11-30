@@ -61,7 +61,7 @@ func Install(w *gameworld.World) error {
 	if err := gameworld.Handle(w, handleDo); err != nil {
 		return err
 	}
-	err := timeline.RegisterResolver(w, landKind, timeline.Resolver{Resolve: resolveLanding, Label: labelLanding})
+	err := timeline.RegisterLander(w, landKind, timeline.Lander{Land: resolveLanding, Label: labelLanding})
 	if err != nil {
 		return err
 	}

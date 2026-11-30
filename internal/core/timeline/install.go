@@ -11,42 +11,51 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
-// Reload re-reads the timeline settings from the world's content. game.SwapContent calls it after
-// the content changes.
-func Reload(w *gameworld.World) { stateOf(w).cfg = w.Content.Timeline() }
+// Reload re-reads the timeline settings, the calendar and the channels declaration from the world's
+// content. game.SwapContent calls it after the content changes.
+func Reload(w *gameworld.World) error {
+	cfg := w.Content.Timeline()
+	if cfg.Channels.Relation != partOf {
+		return fmt.Errorf("timeline: channels.relation %q: only %q is held", cfg.Channels.Relation, partOf)
+	}
+	stateOf(w).cfg = cfg
+	w.Time.SetContent(w.Content.Calendar(), cfg.Channels)
+	return nil
+}
 
-// Install registers the Ready event, the wait command, the Actor spawner and the view builder.
-// The world's content must be set. clk gives the phase boundaries that waiting skips to.
-func Install(w *gameworld.World, clk *clock.Clock) error {
+// Install registers the calendar's and the timeline's events, the wait command, the Actor spawner
+// and the view builders. The world's content must be set. It must run after anatomy.Install, so a
+// body has its parts before it goes on the timeline.
+func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("timeline: install: world has no content")
 	}
-	stateOf(w).cfg = w.Content.Timeline()
-	if err := api.RegisterEvent[api.Ready](w.Codec); err != nil {
+	if err := Reload(w); err != nil {
 		return err
 	}
-	if err := api.RegisterEvent[api.ActionLanded](w.Codec); err != nil {
-		return err
+	for _, register := range []func(*api.Codec) error{
+		api.RegisterEvent[api.PhaseStarted], api.RegisterEvent[api.DayStarted],
+		api.RegisterEvent[api.Ready], api.RegisterEvent[api.ActionLanded], api.RegisterEvent[api.ActionCanceled],
+	} {
+		if err := register(w.Codec); err != nil {
+			return err
+		}
 	}
-	if err := api.RegisterEvent[api.ActionCanceled](w.Codec); err != nil {
-		return err
-	}
-	err := gameworld.Handle(w, func(w *gameworld.World, cmd api.Wait) (int64, error) {
-		return handleWait(w, clk, cmd)
-	})
-	if err != nil {
+	if err := gameworld.Handle(w, handleWait); err != nil {
 		return err
 	}
 	if err := w.RegisterSpawner(gameworld.Spawner{Name: "actor", Apply: spawnActor}); err != nil {
 		return err
 	}
+	if err := w.Views.Register(gameworld.ViewBuilder{Name: "clock", Build: buildClockView}); err != nil {
+		return err
+	}
 	return w.Views.Register(gameworld.ViewBuilder{Name: "timeline", Build: func(w *gameworld.World, v *api.View) error {
-		buildView(w, clk, v)
+		buildView(w, v)
 		return nil
 	}})
 }
@@ -61,7 +70,7 @@ func spawnActor(w *gameworld.World, e ecs.Entity, t content.Template) error {
 		return fmt.Errorf("unknown controller %q", t.Actor.Controller)
 	}
 	st.actors.Add(e, &comp.Actor{Controller: t.Actor.Controller})
-	st.schedule(w, e)
+	w.Time.Schedule(w.UIDOf(e))
 	return nil
 }
 
@@ -74,12 +83,7 @@ func CurrentPlayer(w *gameworld.World, uid api.UID) (ecs.Entity, bool) {
 	return e, stateOf(w).controllerOf(e) == PlayerController
 }
 
-// nextPhaseBoundary is the tick at which the phase after the current one starts.
-func nextPhaseBoundary(w *gameworld.World, clk *clock.Clock) int64 {
-	return w.Now - clk.TickInPhase(w.Now) + clk.PhaseTicks(clk.Phase(w.Now))
-}
-
-func handleWait(w *gameworld.World, clk *clock.Clock, cmd api.Wait) (int64, error) {
+func handleWait(w *gameworld.World, cmd api.Wait) (int64, error) {
 	body, ok := CurrentPlayer(w, cmd.Source)
 	if !ok {
 		w.Bus.Publish(api.Reject(cmd.CommandKind(), "text.timeline.not_current"))
@@ -88,11 +92,11 @@ func handleWait(w *gameworld.World, clk *clock.Clock, cmd api.Wait) (int64, erro
 	st := stateOf(w)
 	switch {
 	case cmd.Until == api.WaitTicks && cmd.Ticks > 0:
-		st.waitUntil(w, body, w.Now+cmd.Ticks)
+		st.waitUntil(w, body, w.Now()+cmd.Ticks)
 	case cmd.Until == api.WaitEvent:
-		st.waitUntil(w, body, st.nextOtherEntry(w, body))
+		st.waitUntil(w, body, int64(w.Time.NextOtherEntry(w.UIDOf(body))))
 	case cmd.Until == api.WaitPhase:
-		st.waitUntil(w, body, nextPhaseBoundary(w, clk))
+		st.waitUntil(w, body, int64(w.Time.Calendar().NextPhase(w.Time.Now())))
 	default:
 		w.Bus.Publish(api.Reject(cmd.CommandKind(), "text.timeline.bad_wait"))
 	}
@@ -108,28 +112,27 @@ func (st *state) visibleEntries(w *gameworld.World) []api.TimelineEntry {
 	var decisions []decision
 	seen := map[ecs.Entity]bool{}
 	if body, ok := Current(w); ok {
-		decisions = append(decisions, decision{w.Now, body})
+		decisions = append(decisions, decision{w.Now(), body})
 		seen[body] = true
 	}
-	for _, s := range st.line {
-		if !st.live(w, s) || seen[s.e] {
+	for _, e := range w.Time.Entries() {
+		body, ok := w.ByUID(e.UID)
+		if !ok || seen[body] {
 			continue
 		}
-		seen[s.e] = true
-		decisions = append(decisions, decision{s.tick, s.e})
+		seen[body] = true
+		decisions = append(decisions, decision{int64(e.Tick), body})
 	}
 	slices.SortFunc(decisions, func(a, b decision) int {
 		return cmp.Or(cmp.Compare(a.tick, b.tick), w.CompareUID(a.body, b.body))
 	})
-	appearances := ecs.NewMap[comp.Appearance](w.ECS)
 	var entries []api.TimelineEntry
 	for _, d := range decisions {
-		if d.tick > w.Now+st.cfg.WindowTicks || !st.visible(w, d.body) {
+		if d.tick > w.Now()+st.cfg.WindowTicks || !st.visible(w, d.body) {
 			continue
 		}
 		entry := api.TimelineEntry{Tick: d.tick, Kind: api.EntryReady, Source: w.UIDOf(d.body)}
-		if appearances.Has(d.body) {
-			look := appearances.Get(d.body)
+		if look, ok := appearanceOf(w, d.body); ok {
 			entry.Glyph, entry.Color = look.Glyph, look.Color
 		}
 		entry.Label = w.Content.Render(api.Text{
@@ -141,8 +144,16 @@ func (st *state) visibleEntries(w *gameworld.World) []api.TimelineEntry {
 	return entries
 }
 
+func appearanceOf(w *gameworld.World, e ecs.Entity) (comp.Appearance, bool) {
+	appearances := ecs.NewMap[comp.Appearance](w.ECS)
+	if !appearances.Has(e) {
+		return comp.Appearance{}, false
+	}
+	return *appearances.Get(e), true
+}
+
 // buildView fills the timeline section and, on a player's decision, the wait options.
-func buildView(w *gameworld.World, clk *clock.Clock, v *api.View) {
+func buildView(w *gameworld.World, v *api.View) {
 	st := stateOf(w)
 	entries := append(st.visibleEntries(w), st.landsEntries(w)...)
 	slices.SortStableFunc(entries, func(a, b api.TimelineEntry) int {
@@ -163,7 +174,7 @@ func buildView(w *gameworld.World, clk *clock.Clock, v *api.View) {
 			ID: "text.timeline.tick", Args: map[string]string{"tick": strconv.FormatInt(entries[i].Tick, 10)},
 		})
 	}
-	view := &api.TimelineView{Now: w.Now, Window: st.cfg.WindowTicks, Entries: entries}
+	view := &api.TimelineView{Now: w.Now(), Window: st.cfg.WindowTicks, Entries: entries}
 	v.Timeline = view
 	body, ok := Current(w)
 	if !ok {
@@ -173,8 +184,9 @@ func buildView(w *gameworld.World, clk *clock.Clock, v *api.View) {
 	if _, player := CurrentPlayer(w, view.Current); !player {
 		return
 	}
-	phases := w.Content.Calendar().Phases
-	next := phases[(clk.Phase(w.Now)+1)%len(phases)]
+	calendar := w.Time.Calendar()
+	phases := calendar.Phases()
+	next := phases[(calendar.Phase(w.Time.Now())+1)%len(phases)]
 	phaseName := w.Content.Render(api.Text{ID: next.Name})
 	v.Options = append(v.Options,
 		api.Option{
@@ -193,4 +205,23 @@ func buildView(w *gameworld.World, clk *clock.Clock, v *api.View) {
 			Enabled: true,
 		},
 	)
+}
+
+// buildClockView fills the time of day.
+func buildClockView(w *gameworld.World, v *api.View) error {
+	calendar := w.Time.Calendar()
+	now := w.Time.Now()
+	index := calendar.Phase(now)
+	phase := calendar.Phases()[index]
+	view := &api.ClockView{
+		Day:         calendar.Day(now),
+		Phase:       w.Content.Render(api.Text{ID: phase.Name}),
+		TickInPhase: int64(calendar.TickInPhase(now)),
+		PhaseTicks:  int64(calendar.PhaseTicks(index)),
+	}
+	view.Label = w.Content.Render(api.Text{ID: "text.clock.label", Args: map[string]string{
+		"day": strconv.Itoa(view.Day), "phase": view.Phase,
+	}})
+	v.Clock = view
+	return nil
 }

@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -40,10 +39,10 @@ func newField(t *testing.T, place api.ContentID, mutate func(*content.Bundle)) *
 	f := &field{t: t}
 	f.g, f.w, _ = gametest.Start(
 		t,
-		game.Config{Seed: 1, Content: reg, Install: func(w *gameworld.World, _ *clock.Clock) error {
+		game.Config{Seed: 1, Content: reg, Install: func(w *gameworld.World) error {
 			w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { f.events = append(f.events, e) })
-			return timeline.RegisterResolver(w, "test.swing", timeline.Resolver{
-				Resolve: func(*gameworld.World, ecs.Entity) error { return nil },
+			return timeline.RegisterLander(w, "test.swing", timeline.Lander{
+				Land: func(*gameworld.World, timeline.PendingID) error { return nil },
 			})
 		}},
 	)
@@ -221,7 +220,7 @@ func TestTheAlertEndsAfterTheCalmSpell(t *testing.T) {
 			if !has(f.events, always[api.AlertEnded]) {
 				t.Fatal("the alert never ended")
 			}
-			if waited := f.w.Now - start; waited < calm {
+			if waited := f.w.Now() - start; waited < calm {
 				t.Errorf("the alert ended after %d ticks, want at least the calm spell of %d", waited, calm)
 			}
 			if got := f.view().Party; got.Alert || got.Control != tt.wantMode {
@@ -291,9 +290,9 @@ func TestDeathCancelsPendingActions(t *testing.T) {
 	f := newField(t, "place.test.hall", nil)
 	creature, hero := f.creature(), f.members()[0]
 	uid := f.w.UIDOf(creature)
-	if _, err := timeline.Schedule(
+	if _, err := timeline.Start(
 		f.w,
-		comp.Pending{Kind: "test.swing", Actor: uid, Channel: uid, Lands: f.w.Now + 500},
+		timeline.Pending{Kind: "test.swing", Actor: uid, Channel: uid, Lands: timeline.Tick(f.w.Now() + 500)},
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -375,13 +374,4 @@ func TestTheLeadPassesOnWhenTheLeaderGoesDown(t *testing.T) {
 }
 
 // pendingOf lists the pending actions of the body.
-func pendingOf(w *gameworld.World, uid api.UID) []ecs.Entity {
-	var out []ecs.Entity
-	query := ecs.NewFilter1[comp.Pending](w.ECS).Query()
-	for query.Next() {
-		if query.Get().Actor == uid {
-			out = append(out, query.Entity())
-		}
-	}
-	return out
-}
+func pendingOf(w *gameworld.World, uid api.UID) []timeline.PendingID { return timeline.PendingOf(w, uid) }

@@ -6,7 +6,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
@@ -62,13 +61,13 @@ func Reload(tb testing.TB, cfg game.Config, g *game.Game) (*game.Game, *gameworl
 }
 
 func capture(
-	next func(*gameworld.World, *clock.Clock) error,
+	next func(*gameworld.World) error,
 	world **gameworld.World,
-) func(*gameworld.World, *clock.Clock) error {
-	return func(w *gameworld.World, c *clock.Clock) error {
+) func(*gameworld.World) error {
+	return func(w *gameworld.World) error {
 		*world = w
 		if next != nil {
-			return next(w, c)
+			return next(w)
 		}
 		return nil
 	}

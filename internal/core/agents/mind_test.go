@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -94,10 +93,10 @@ func newMindFixture(t *testing.T, thinkers int) *mindFixture {
 	t.Helper()
 	fx := &mindFixture{t: t}
 	fx.g, fx.w, fx.cfg = gametest.New(t, 1, thinkingContent, func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			return agents.RegisterPlanner(w, onePlanner, oneOperator{fx})
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error { return fx.spawn(w, thinkers) }
+		cfg.Spawn = func(w *gameworld.World) error { return fx.spawn(w, thinkers) }
 	})
 	return fx
 }
@@ -288,7 +287,7 @@ func TestARecipeWhoseWhenFailsStopsTheStep(t *testing.T) {
 	}
 	g, err := game.New(game.Config{
 		Seed: 1, Content: contenttest.Registry(t, bundle),
-		Spawn: func(w *gameworld.World, _ *clock.Clock) error { return (&mindFixture{t: t}).spawn(w, 1) },
+		Spawn: func(w *gameworld.World) error { return (&mindFixture{t: t}).spawn(w, 1) },
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -5,7 +5,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
@@ -22,7 +21,7 @@ func config(t *testing.T, seed uint64) game.Config {
 	contenttest.NoStart(&bundle)
 	contenttest.NoPartyNeeds(&bundle)
 	reg := contenttest.Registry(t, bundle)
-	return game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+	return game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World) error {
 		_, err := w.Spawn("template.person.reaper", nil)
 		return err
 	}}

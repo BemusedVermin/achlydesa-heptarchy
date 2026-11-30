@@ -14,6 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
 
 const (
@@ -63,7 +64,7 @@ func torso(tb testing.TB, w *gameworld.World, body ecs.Entity) int {
 
 func phase(tb testing.TB, w *gameworld.World) {
 	tb.Helper()
-	if err := w.Systems.Run(w, gameworld.PerPhase); err != nil {
+	if err := w.Systems.Run(w, timeline.EachPhase); err != nil {
 		tb.Fatal(err)
 	}
 }

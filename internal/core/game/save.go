@@ -64,7 +64,7 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 	return save.Snapshot{
 		Header: save.Header{
 			Format: save.Format, Version: save.CurrentVersion, ContentHash: g.world.Content.Hash(),
-			Seed: g.world.RNG.Seed(), Tick: g.world.Now,
+			Seed: g.world.RNG.Seed(), Tick: g.world.Now(),
 		},
 		World:    world,
 		RNG:      streams,
@@ -110,7 +110,7 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 		return fmt.Errorf("game: load: %w", err)
 	}
 	w.SetNextUID(snapshot.NextUID)
-	w.Now = snapshot.Header.Tick
+	w.Warp(snapshot.Header.Tick)
 	if err := w.RNG.Restore(snapshot.RNG); err != nil {
 		return fmt.Errorf("game: load: %w", err)
 	}

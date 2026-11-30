@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -36,7 +35,7 @@ func newRecruitFixture(tb testing.TB) *recruitFixture {
 	tb.Helper()
 	fx := &recruitFixture{tb: tb}
 	fx.g, fx.w, _ = gametest.New(tb, 1, nil, func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			setGround(w, floorGround())
 			kernel.Subscribe(w.Bus, "test.started", func(_ *gameworld.World, e api.ActionStarted) {
 				if e.Source == fx.guard {
@@ -45,7 +44,7 @@ func newRecruitFixture(tb testing.TB) *recruitFixture {
 			})
 			return nil
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
 			guard, err := w.Spawn("template.person.guard", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 41, R: 44}}})
 			fx.guard = w.UIDOf(guard)

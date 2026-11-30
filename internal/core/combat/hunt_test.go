@@ -199,8 +199,8 @@ func TestThreatsListTheSwingUntilItLandsOrMisses(t *testing.T) {
 	if threat == nil {
 		t.Fatalf("no threat from the creature in %+v", f.view().Bodies.Threats)
 	}
-	if threat.Tick != swing.Lands || threat.Lands != swing.Lands-f.w.Now || threat.Target != swing.Target {
-		t.Errorf("threat = %+v, want landing at %d on %d (now %d)", *threat, swing.Lands, swing.Target, f.w.Now)
+	if threat.Tick != swing.Lands || threat.Lands != swing.Lands-f.w.Now() || threat.Target != swing.Target {
+		t.Errorf("threat = %+v, want landing at %d on %d (now %d)", *threat, swing.Lands, swing.Target, f.w.Now())
 	}
 	body, _ := f.bodyView(uid)
 	winding := false
@@ -222,8 +222,8 @@ func TestThreatsListTheSwingUntilItLandsOrMisses(t *testing.T) {
 	if threatened() {
 		t.Error("the swing is still a threat after it landed")
 	}
-	if f.w.Now < swing.Lands {
-		t.Errorf("the threat went at %d, before the swing lands at %d", f.w.Now, swing.Lands)
+	if f.w.Now() < swing.Lands {
+		t.Errorf("the threat went at %d, before the swing lands at %d", f.w.Now(), swing.Lands)
 	}
 }
 
@@ -385,7 +385,7 @@ func TestOneAlertPublishesOneAlertStarted(t *testing.T) {
 	f := huntField(t, nil)
 	creature := f.creature()
 	f.moveParty(east(f.at(creature), -4))
-	f.until(20, func() bool { return f.w.Now >= 20 })
+	f.until(20, func() bool { return f.w.Now() >= 20 })
 	if got := count[api.AlertStarted](f.events); got != 1 {
 		t.Errorf("AlertStarted published %d times for one alert, want 1", got)
 	}

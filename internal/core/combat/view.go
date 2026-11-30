@@ -130,17 +130,16 @@ func bodyView(w *gameworld.World, party ecs.Entity, members []ecs.Entity, body e
 // windupsOf maps each channel UID of a body to the action it is winding up.
 func windupsOf(w *gameworld.World, body ecs.Entity) map[api.UID]*api.WindupView {
 	out := map[api.UID]*api.WindupView{}
-	landings := ecs.NewMap[comp.Landing](w.ECS)
-	pendings := ecs.NewMap[comp.Pending](w.ECS)
 	for _, pending := range timeline.PendingOf(w, w.UIDOf(body)) {
-		if !landings.Has(pending) {
+		pend, landing, _ := timeline.Get(w, pending)
+		if landing == nil {
 			continue
 		}
-		pend, landing := pendings.Get(pending), landings.Get(pending)
+		lands := int64(pend.Lands)
 		wind := &api.WindupView{
-			Action: actionName(w, landing.Action), Target: pend.Target, Lands: pend.Lands - w.Now,
+			Action: actionName(w, landing.Action), Target: pend.Target, Lands: lands - w.Now(),
 			When: w.Content.Render(api.Text{
-				ID: "text.combat.lands_at", Args: map[string]string{"tick": strconv.FormatInt(pend.Lands, 10)},
+				ID: "text.combat.lands_at", Args: map[string]string{"tick": strconv.FormatInt(lands, 10)},
 			}),
 		}
 		for _, channel := range landing.Channels {
@@ -177,10 +176,9 @@ func channelView(
 	} else if fact, known := knowledge.Best(w, party, uid, w.Content.Combat().MaterialClaim); known {
 		view.Material = w.Content.RenderValue(fact.Claim, fact.Value)
 	}
-	if busy := ecs.NewMap[comp.Busy](w.ECS); busy.Has(part) {
-		if b := busy.Get(part); b.Until > w.Now {
-			view.FreeIn, view.Locked = b.Until-w.Now, b.Locked
-		}
+	channel := timeline.Channel{Entity: part}
+	if until := timeline.BusyUntil(w, channel); until > w.Now() {
+		view.FreeIn, view.Locked = until-w.Now(), timeline.Locked(w, channel)
 	}
 	view.State = channelState(w, view)
 	return view
@@ -213,16 +211,14 @@ func materialName(w *gameworld.World, id api.ContentID) string {
 // threatsAt lists the actions in flight that are aimed at the body.
 func threatsAt(w *gameworld.World, target ecs.Entity) []api.ThreatView {
 	var out []api.ThreatView
-	landings := ecs.NewMap[comp.Landing](w.ECS)
-	pendings := ecs.NewMap[comp.Pending](w.ECS)
 	for _, pending := range timeline.AimedAt(w, w.UIDOf(target)) {
-		if !landings.Has(pending) {
+		pend, landing, _ := timeline.Get(w, pending)
+		if landing == nil {
 			continue
 		}
-		pend, landing := pendings.Get(pending), landings.Get(pending)
 		out = append(out, api.ThreatView{
 			Attacker: pend.Actor, Target: pend.Target, TargetPart: landing.TargetPart,
-			Action: actionName(w, landing.Action), Lands: pend.Lands - w.Now, Tick: pend.Lands,
+			Action: actionName(w, landing.Action), Lands: int64(pend.Lands) - w.Now(), Tick: int64(pend.Lands),
 		})
 	}
 	return out

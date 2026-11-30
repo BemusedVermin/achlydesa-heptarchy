@@ -895,6 +895,25 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 	// WindowTicks is how far ahead the timeline view looks.
 	window_ticks: int64 @go(WindowTicks)
+
+	// Channels says what can be busy besides an agent itself.
+	channels: #ChannelsDef @go(Channels)
+}
+
+// ChannelsDef declares an agent's channels: the agent, then each entity related to it by Relation,
+// in UID order. Actions pick channels by these tags.
+#ChannelsDef: {
+	// Relation names the link from a channel to the agent it belongs to, such as "part_of".
+	relation: string @go(Relation)
+
+	// Agent is the tag of the agent's own channel.
+	agent: string @go(Agent)
+
+	// Related is the tag every related channel carries, beside its own tags.
+	related: string @go(Related)
+
+	// GrantPrefix prefixes each kind a related channel grants, so "grant:" tags an arm "grant:action".
+	grant_prefix: string @go(GrantPrefix)
 }
 
 // ActorDef puts a template's entities on the timeline.

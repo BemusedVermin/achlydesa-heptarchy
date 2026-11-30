@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // ViewBuilder fills in one section of the view.
@@ -41,21 +42,21 @@ func (v *Views) Register(b ViewBuilder) error {
 }
 
 // Build runs the builders in sorted order (After, then name) over a fresh view
-// whose Tick is w.Now.
+// whose Tick is w.Now().
 func (v *Views) Build(w *World) (api.View, error) {
 	v.mu.RLock()
-	items := make([]orderItem, 0, len(v.builders))
+	items := make([]kernel.Named, 0, len(v.builders))
 	builders := make(map[string]ViewBuilder, len(v.builders))
 	for name, b := range v.builders {
-		items = append(items, orderItem{b.Name, b.After})
+		items = append(items, kernel.Named{Name: b.Name, After: b.After})
 		builders[name] = b
 	}
 	v.mu.RUnlock()
-	order, err := sortByAfter("view builder", items)
+	order, err := kernel.SortByAfter("view builder", items)
 	if err != nil {
-		return api.View{}, err
+		return api.View{}, fmt.Errorf("gameworld: %w", err)
 	}
-	view := api.View{Tick: w.Now}
+	view := api.View{Tick: w.Now()}
 	for _, name := range order {
 		if err := builders[name].Build(w, &view); err != nil {
 			return api.View{}, fmt.Errorf("gameworld: view builder %q: %w", name, err)

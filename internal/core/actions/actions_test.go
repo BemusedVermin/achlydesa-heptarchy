@@ -12,7 +12,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -112,7 +111,7 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 	}
 	reg := contenttest.Registry(t, testBundle(t, o))
 	fx := &fixture{t: t}
-	fx.cfg = game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World, _ *clock.Clock) error {
+	fx.cfg = game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World) error {
 		fx.arms = nil
 		at := func(q int) *comp.Pos { return &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q}}} }
 		var err error
@@ -128,20 +127,13 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 				return err
 			}
 			ecs.NewMap[comp.Actor](w.ECS).Remove(arm)
+			ecs.NewMap[comp.Part](w.ECS).Add(arm, &comp.Part{Slot: "arm", Integrity: 1, MaxIntegrity: 1})
+			ecs.NewMap[comp.PartOf](w.ECS).Add(arm, &comp.PartOf{}, fx.fighter)
 			fx.arms = append(fx.arms, arm)
 		}
 		return nil
-	}, Install: func(w *gameworld.World, _ *clock.Clock) error {
+	}, Install: func(w *gameworld.World) error {
 		timeline.SetVisible(w, func(*gameworld.World, ecs.Entity) bool { return true })
-		timeline.SetChannels(w, func(_ *gameworld.World, body ecs.Entity) []timeline.Channel {
-			channels := []timeline.Channel{{Entity: body, Tags: []string{"body"}}}
-			if body == fx.fighter {
-				for _, arm := range fx.arms {
-					channels = append(channels, timeline.Channel{Entity: arm, Body: body, Tags: []string{"arm"}})
-				}
-			}
-			return channels
-		})
 		err := effects.Register(w, effects.Primitive{
 			Name: "test.hit", Apply: func(*effects.Context, effects.Params) error { fx.hits++; return nil },
 		})
@@ -330,8 +322,8 @@ func TestWindupLandsLaterAndMissesWhenTargetLeaves(t *testing.T) {
 	fx := newFixture(t, 1, opts{})
 	started := fx.apply(fx.option("swing/").Command)
 	event, ok := find[api.ActionStarted](started)
-	if !ok || event.Lands != fx.w.Now+3 {
-		t.Fatalf("ActionStarted = %+v, %v; want it to land at now+3 = %d", event, ok, fx.w.Now+3)
+	if !ok || event.Lands != fx.w.Now()+3 {
+		t.Fatalf("ActionStarted = %+v, %v; want it to land at now+3 = %d", event, ok, fx.w.Now()+3)
 	}
 	if pending := timeline.PendingOf(fx.w, fx.uid(fx.fighter)); len(pending) != 1 {
 		t.Fatalf("pending actions = %d, want 1", len(pending))
@@ -419,16 +411,16 @@ func TestUsableHookLetsABodyWithAUselessArmWaitForItsBody(t *testing.T) {
 	far := newFixture(t, 1, opts{
 		actions: []api.ContentID{"action.step", "action.test.swing"}, dummyQ: 9,
 	})
-	start := far.w.Now
+	start := far.w.Now()
 	far.apply(far.option("step/e").Command)
-	if got, want := far.w.Now-start, int64(10); got != want {
+	if got, want := far.w.Now()-start, int64(10); got != want {
 		t.Errorf("with useless arms the step passed %d ticks before the next decision, want %d", got, want)
 	}
 
 	near := newFixture(t, 1, opts{actions: []api.ContentID{"action.step", "action.test.swing"}})
-	start = near.w.Now
+	start = near.w.Now()
 	near.apply(near.option("step/e").Command)
-	if got := near.w.Now - start; got != 0 {
+	if got := near.w.Now() - start; got != 0 {
 		t.Errorf("with a target in reach the arms let the body decide at once, but %d ticks passed", got)
 	}
 }
@@ -501,7 +493,7 @@ func TestChoicesHooksAndOptionOrder(t *testing.T) {
 		t.Errorf("an unoffered choice was not rejected as bad_choice")
 	}
 	fx.apply(b.Command)
-	if busy := fx.w.Now; busy != 7 {
+	if busy := fx.w.Now(); busy != 7 {
 		t.Errorf("after the action the next decision came at tick %d, want 7", busy)
 	}
 }

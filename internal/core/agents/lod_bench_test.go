@@ -9,7 +9,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
@@ -59,14 +58,14 @@ func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game,
 	tb.Helper()
 	wells := map[api.UID]agents.Target{}
 	g, _, cfg := gametest.New(tb, seed, farContent, func(cfg *game.Config) {
-		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World) error {
 			setGround(w, floorGround())
 			if err := agents.RegisterPlanner(w, farPlanner, crowdPlanner{wells: wells}); err != nil {
 				return err
 			}
 			return agents.RegisterPlanner(w, carryPlanner, crowdPlanner{wells: wells})
 		}
-		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World) error {
 			placeParty(w, crowdParty)
 			var marks []agents.Target
 			for i := range crowdWells {
