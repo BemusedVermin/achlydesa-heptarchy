@@ -17,6 +17,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/core/api"
 // package's Add, Take and Count rather than changing the slice.
 #Inventory: {
 	stacks: [...#ItemStack] @go(Stacks,[]ItemStack)
+
+	// Capacity is the most items the inventory holds across its stacks; 0 means no limit.
+	capacity?: int @go(Capacity)
 }
 
 // Source is a stock of one item that refills each phase, such as a well. It is taken from like a

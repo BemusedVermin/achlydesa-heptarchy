@@ -13,6 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
@@ -117,13 +118,15 @@ func learnSighting(w *sim.World, body ecs.Entity, cfg content.AgentsConfig, s si
 }
 
 // givenNow is the tags the thing gives at this moment: one whose affordance names an item tag is
-// given only while the thing, if it holds stock at all, holds an item with it.
+// given only while the thing, if it holds stock at all, holds an item with it, and one with room
+// only while the thing has room.
 func givenNow(w *sim.World, thing ecs.Entity, tags []api.ContentID) []api.ContentID {
 	var out []api.ContentID
 	stocked := ecs.NewMap[comp.Source](w.ECS).Has(thing) || ecs.NewMap[comp.Inventory](w.ECS).Has(thing)
 	for _, tag := range tags {
 		def, _ := w.Content.Affordance(tag)
-		if def.Item == "" || !stocked || len(stockedWith(w, thing, def.Item)) > 0 {
+		holdsItem := def.Item == "" || !stocked || len(stockedWith(w, thing, def.Item)) > 0
+		if holdsItem && (!def.Room || inventory.HasRoom(w, thing)) {
 			out = append(out, tag)
 		}
 	}

@@ -33,7 +33,7 @@ func Install(w *sim.World) error {
 func spawnInventory(w *sim.World, holder ecs.Entity, t content.Template) error {
 	if t.Container {
 		if inventories := ecs.NewMap[comp.Inventory](w.ECS); !inventories.Has(holder) {
-			inventories.Add(holder, &comp.Inventory{})
+			inventories.Add(holder, &comp.Inventory{Capacity: t.Capacity})
 		}
 	}
 	for i, def := range t.Inventory {
@@ -121,6 +121,29 @@ func Usable(w *sim.World, body, target ecs.Entity) map[string]int {
 		}
 	}
 	return out
+}
+
+// HasRoom says whether the thing can take one more item: a source below its max, a container below
+// its capacity, or anything else, which has no limit.
+func HasRoom(w *sim.World, thing ecs.Entity) bool {
+	if sources := ecs.NewMap[comp.Source](w.ECS); sources.Has(thing) {
+		source := sources.Get(thing)
+		return source.Stock < source.Max
+	}
+	inventories := ecs.NewMap[comp.Inventory](w.ECS)
+	if !w.ECS.Alive(thing) || !inventories.Has(thing) {
+		return true
+	}
+	held := inventories.Get(thing)
+	return held.Capacity == 0 || total(held) < held.Capacity
+}
+
+func total(held *comp.Inventory) int {
+	n := 0
+	for _, stack := range held.Stacks {
+		n += stack.Count
+	}
+	return n
 }
 
 // Count is how many of the item the holder carries.

@@ -16,9 +16,9 @@ affordances: {
 	"affordance.the_dead": name: "text.affordance.the_dead"
 	"affordance.work": name:     "text.affordance.work"
 	"affordance.water_source": {name: "text.affordance.water_source", item: "drinkable"}
-	"affordance.water_store": name: "text.affordance.water_store"
+	"affordance.water_store": {name: "text.affordance.water_store", room: true}
 	"affordance.food_source": {name: "text.affordance.food_source", item: "edible"}
-	"affordance.food_store": name: "text.affordance.food_store"
+	"affordance.food_store": {name: "text.affordance.food_store", room: true}
 }
 
 text: {

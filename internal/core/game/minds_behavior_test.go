@@ -62,8 +62,9 @@ func planned(events []api.Event, agent api.UID, goal api.ContentID) bool {
 	return false
 }
 
-// town is a room with a lake ("~"), an empty cistern ("u"), a resident ("p") and, when asked, two
-// haulers ("h"), all in the party's sight.
+// town is a room with a lake ("~"), a cistern ("u"), a resident ("p") and, when asked, two haulers
+// ("h"), all in the party's sight. The cistern is empty unless haulers come, who find it holding a
+// little water, so the resident does not first see it dry and settle on the lake.
 func town(withHaulers bool) func(*content.Bundle) {
 	spawns := map[string]api.ContentID{
 		"~": "template.source.lake", "u": "template.container.cistern", "p": "template.person.resident",
@@ -81,7 +82,15 @@ func town(withHaulers bool) func(*content.Bundle) {
 		spawns["h"] = "template.person.hauler"
 		rows[4] = "#..h...h..#"
 	}
-	return arena(spawns, rows)
+	furnish := arena(spawns, rows)
+	return func(bundle *content.Bundle) {
+		furnish(bundle)
+		if withHaulers {
+			contenttest.Edit(bundle.Templates, "template.container.cistern", func(t *content.Template) {
+				t.Inventory = []content.StackDef{{Item: "item.water", Count: 4}}
+			})
+		}
+	}
 }
 
 // hexDistance is the number of steps between two hexes on the plan.

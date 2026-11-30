@@ -54,6 +54,37 @@ actions: {
 		recovery: "2"
 		on_land: [{do: "put", params: {choice: "carried", count: "1"}}]
 	}
+	// A hauler's put into a store, which meets some of its want to haul.
+	"action.stow_water": {
+		name: "text.action.stow_water"
+		key:  "stow_water"
+		uses: [{tag: "grant:action", count: 1}]
+		target: "body"
+		targets: {thing: true, tags: ["stock"]}
+		range: 1
+		choices: ["carried"]
+		windup:   "0"
+		recovery: "2"
+		on_land: [
+			{do: "put", params: {choice: "carried", count: "1"}},
+			{do: "satisfy", params: {bodies: "self", drive: "drive.haul_water", amount: "1"}},
+		]
+	}
+	"action.stow_food": {
+		name: "text.action.stow_food"
+		key:  "stow_food"
+		uses: [{tag: "grant:action", count: 1}]
+		target: "body"
+		targets: {thing: true, tags: ["stock"]}
+		range: 1
+		choices: ["carried"]
+		windup:   "0"
+		recovery: "2"
+		on_land: [
+			{do: "put", params: {choice: "carried", count: "1"}},
+			{do: "satisfy", params: {bodies: "self", drive: "drive.haul_food", amount: "1"}},
+		]
+	}
 	"action.consume": {
 		name: "text.action.consume"
 		key:  "consume"
@@ -134,6 +165,8 @@ text: {
 	"text.action.step":           "Step"
 	"text.action.take":           "Take"
 	"text.action.put":            "Put"
+	"text.action.stow_water":     "Stow water"
+	"text.action.stow_food":      "Stow food"
 	"text.action.consume":        "Consume"
 	"text.action.sleep":          "Sleep"
 	"text.action.rest":           "Rest"

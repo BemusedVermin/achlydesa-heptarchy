@@ -485,7 +485,14 @@ func (r *Registry) checkTemplates() []error {
 func (r *Registry) checkSources() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Templates) {
-		def := r.bundle.Templates[key].Source
+		template := r.bundle.Templates[key]
+		switch {
+		case template.Capacity < 0:
+			p.addf("templates[%q].capacity: must not be negative, got %d", key, template.Capacity)
+		case template.Capacity > 0 && !template.Container:
+			p.addf("templates[%q].capacity: only a container has one", key)
+		}
+		def := template.Source
 		if def == nil {
 			continue
 		}

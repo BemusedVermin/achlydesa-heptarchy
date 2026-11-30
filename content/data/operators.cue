@@ -211,7 +211,7 @@ operators: {
 		pre: [{fact: "has", tag: "drinkable", n: 1}, {fact: "near", tag: "affordance.water_store"}]
 		eff: [{fact: "has", tag: "drinkable", n: -1}]
 		cost: 1
-		does: {action: "action.put", target: "put"}
+		does: {action: "action.stow_water", target: "put"}
 		kind: "work"
 	}
 	"operator.go_to_food_source": {
@@ -246,7 +246,7 @@ operators: {
 		pre: [{fact: "has", tag: "edible", n: 1}, {fact: "near", tag: "affordance.food_store"}]
 		eff: [{fact: "has", tag: "edible", n: -1}]
 		cost: 1
-		does: {action: "action.put", target: "put"}
+		does: {action: "action.stow_food", target: "put"}
 		kind: "work"
 	}
 }

@@ -92,8 +92,8 @@ _#Resident: {
 	body:    "body.human"
 	faction: "faction.town"
 	actions: [...string] | *[
-		"action.step", "action.take", "action.put", "action.consume", "action.sleep", "action.worship",
-		"action.work", "action.chat",
+		"action.step", "action.take", "action.put", "action.stow_water", "action.stow_food", "action.consume",
+		"action.sleep", "action.worship", "action.work", "action.chat",
 	]
 	triggers: [_corpseGivesDead, _terrorOnHit, _terrorOnDeath]
 	...
@@ -245,6 +245,7 @@ templates: {
 		name: "text.template.container.cistern"
 		appearance: {glyph: "u", color: "blue"}
 		container: true
+		capacity:  30
 		affordances: ["affordance.water", "affordance.store", "affordance.water_store"]
 		tags: ["stock"]
 	}
@@ -274,6 +275,7 @@ templates: {
 		name: "text.template.container.larder"
 		appearance: {glyph: "u", color: "yellow"}
 		container: true
+		capacity:  30
 		affordances: ["affordance.food", "affordance.store", "affordance.food_store"]
 		tags: ["stock"]
 		inventory: [{item: "item.ration", count: 5}]
