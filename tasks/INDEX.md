@@ -255,7 +255,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [C2-08.F1](followups/C2-08.F1-protected-paths-for-the-engine.md) | Point the protected config at the kernel and the registry | proposed | debt | C2 | C2-08 |
 | [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | proposed | debt | C2 | C2-12 |
-| [C2-12.F2](followups/C2-12.F2-protected-docs-for-time.md) | Point the protected docs at the engine timeline | proposed | debt | C2 | C2-12 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
@@ -278,6 +277,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-03.F2](followups/C2-03.F2-goap-never-walks.md) | A GOAP mind plans a walk but never takes its first step | done | bug | C2 | C2-03 |
 | [C2-03.F3](followups/C2-03.F3-export-fails-at-descent.md) | An export fails at the test descent's soop openings | done | bug | C2 | C2-03 |
 | [C2-03.F4](followups/C2-03.F4-no-flee-recipe.md) | Fleeing: no recipe meets goal.flee, so a terrified creature freezes | done | content | C2 | C2-03 |
+| [C2-12.F2](followups/C2-12.F2-protected-docs-for-time.md) | Point the protected docs at the engine timeline | done | debt | C2 | C2-12 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |
