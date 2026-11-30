@@ -1,20 +1,20 @@
 ---
 id: C2-17
-title: "Rules: the legal set, the mask and resolving choices"
+title: "Rules: the legal set, the mask and resolving actions"
 status: proposed
 milestone: C2
 kind: debt
 depends_on: ["[[C2-15-engine-verbs]]", "[[C2-16-observe]]"]
 discovered_by: "[[C2-04-map-and-propose]]"
 size: L
-renames: [actions.Intent=rules.Choice, actions.Startable=Rules.Legal, actions.Validate=Rules.Check, actions.Start=Rules.Start]
+renames: [actions.Intent=rules.Action, actions.Startable=Rules.Legal, actions.Validate=Rules.Check, actions.Start=Rules.Start]
 ---
 
-# C2-17 · Rules: the legal set, the mask and resolving choices
+# C2-17 · Rules: the legal set, the mask and resolving actions
 
 ## Goal
 
-`actions` becomes the choice layer of `internal/engine/rules`. It computes the legal set from content's job templates, lays it over a content-declared action space as a mask, starts and lands jobs, and caches legal sets until an event touches the agent. The view's options stay exactly as they are.
+`actions` becomes the action layer of `internal/engine/rules`. It computes the legal set from content's action records, lays it over a content-declared action space as a mask, starts and lands actions, and caches legal sets until an event touches the agent. The view's options stay exactly as they are.
 
 ## Context
 
@@ -24,7 +24,7 @@ renames: [actions.Intent=rules.Choice, actions.Startable=Rules.Legal, actions.Va
 ## Deliverables
 
 - `internal/engine/rules`: `Legal`, `Mask`, `Start`, `Land` and `Check`, and the cached legal sets.
-- `content/lib/space.cue`: action-space slots per job template, for both content sets.
+- `content/lib/space.cue`: action-space slots per action record, for both content sets.
 - `actions.Intent`, `Startable` and `Validate` replaced. `take` and `put` are wrapped as library rules over the verbs until C2-20 rewrites them.
 
 ## Spec

@@ -210,7 +210,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | proposed | debt | L | C2-06, C2-13 |
 | [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | proposed | debt | L | C2-14 |
 | [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | proposed | debt | M | C2-10, C2-15 |
-| [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving choices | proposed | debt | L | C2-15, C2-16 |
+| [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | proposed | debt | L | C2-15, C2-16 |
 | [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | proposed | debt | L | C2-17 |
 | [C2-19](C2-cleanup/C2-19-library-bodies.md) | Content library: bodies, statuses and death | proposed | debt | L | C2-17 |
 | [C2-20](C2-cleanup/C2-20-library-minds-and-things.md) | Content library: drives, things, telling and recruits | proposed | debt | L | C2-17 |
@@ -253,6 +253,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
+| [C2-04.F1](followups/C2-04.F1-engine-terms-match-glossary.md) | Say in the glossary that engine terms share the game's words | proposed | debt | C2 | C2-04 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
 | [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |

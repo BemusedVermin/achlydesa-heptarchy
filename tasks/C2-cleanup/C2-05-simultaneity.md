@@ -28,11 +28,11 @@ Decide how agents that are ready on the same tick decide. The answer changes out
 
 The options:
 
-1. **In turn** (today). Each ready agent observes, decides and starts its job before the next, in UID order.
+1. **In turn** (today). Each ready agent observes, decides and starts its action before the next, in UID order.
    - Costs nothing to keep, and every replay and golden stays as it is.
    - Lower UIDs act on a fresher world than higher ones, a small systematic bias: an older creature always steps first into a contested cell.
    - Observation and decisions can't run in parallel.
-2. **Together.** Every agent ready on the tick observes the same state and decides; then the choices start in UID order. A choice that has become illegal by then (the cell is now taken) is rejected, and that agent decides again, in turn.
+2. **Together.** Every agent ready on the tick observes the same state and decides; then their actions start in UID order. An action that has become illegal by then (the cell is now taken) is rejected, and that agent decides again, in turn.
    - Percepts and decisions run on a worker pool: the biggest speed-up the model allows with about 1,000 agents.
    - It matches PettingZoo's parallel API for research agents.
    - It changes outcomes, so every replay golden changes once, and the C2-03 tests that pin who moves first may need new expectations.

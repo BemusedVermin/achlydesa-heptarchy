@@ -62,7 +62,7 @@ Once the lock-in is merged, run `/optimize` for the first speed pass. From then 
 | [C2-14](C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | debt | L | C2-06, C2-13 |
 | [C2-15](C2-15-engine-verbs.md) | Engine verbs replace effect primitives | debt | L | C2-14 |
 | [C2-16](C2-16-observe.md) | Observe owns beliefs and percepts | debt | M | C2-10, C2-15 |
-| [C2-17](C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving choices | debt | L | C2-15, C2-16 |
+| [C2-17](C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | debt | L | C2-15, C2-16 |
 | [C2-18](C2-18-library-movement.md) | Content library: movement and the party | debt | L | C2-17 |
 | [C2-19](C2-19-library-bodies.md) | Content library: bodies, statuses and death | debt | L | C2-17 |
 | [C2-20](C2-20-library-minds-and-things.md) | Content library: drives, things, telling and recruits | debt | L | C2-17 |

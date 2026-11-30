@@ -200,12 +200,18 @@ The owner's framing (2026-11-27):
 
 **Questions filed:** C2-05 (simultaneity), C2-06 (the rule language) and C2-07 (how the store holds declared state). The rule-moving tasks depend on C2-06 through C2-14, which every later rule task depends on.
 
+**Follow-ups filed:** C2-04.F1, the glossary line saying that engine terms share the game's words.
+
 **Implementation tasks filed:** C2-08 to C2-23, then C2-24 (docs) and C2-25 (the lock-in, in the owner's session), all `proposed`. Each implementation task carries the four criteria the spec asks for.
 
 **Deviations and assumptions:**
 
 - **No benchmark baseline yet.** C2-03 runs side by side with this task, so its baseline isn't in its Notes. The cost model's estimates are ratios to that baseline, and all are reasoned guesses.
-- **The word "action".** It is in the glossary's Game section, so the engine vocabulary calls the timed thing a **job**, and the game's actions start jobs. The proposal's model uses "choice" for what a controller picks. `comp.Pending` becomes `timeline.Job` (C2-12's renames); C2-24 adds the glossary entry.
+- **The word "action" (owner decision on this pull request, 2026-11-30).** Engine vocabulary takes precedence over domain vocabulary, so the engine says "action" for the timed doing and for what a controller picks. That is the same concept as the glossary's action, and the proposal says so where it defines it (part 3.3). An action in flight is "pending", as in the glossary.
+  - This reverses the first draft's "job" and "choice": `job_*` events are now `action_*`, `cancel_jobs` is `cancel_actions`, `rules.Choice` is `rules.Action`, `timeline.Job` is `timeline.Pending`, and `Env.Step` takes an action.
+  - The divide rule (part 4) bans setting words from the engine, not glossary words. The setting-word check (part 5.5, C2-14, C2-23) uses a list of setting words, not the glossary's Game section.
+  - This reverses criterion 3 and the spec's divide rule as the task wrote them. They are left as written, per `.claude/rules/tasks.md`; the owner's decision is the reason.
+  - C2-04.F1 (proposed) adds the matching line to the glossary.
 - **The rule examples assume C2-06's recommendation.** Part 4's and part 10's library names (`lib/body.damage`, `body.star`) take Starlark as given. If `/decide` picks another option, only the file extensions change.
 - **How the graphs were checked.** Both graphs parse with Mermaid 11.4.1, run in Node with jsdom. The full graph has 205 arrows, under GitHub's 500-edge limit.
 

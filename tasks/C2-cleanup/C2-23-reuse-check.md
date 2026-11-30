@@ -24,7 +24,7 @@ Show that the engine runs a game that isn't this one, and keep it that way. A sm
 
 - `internal/engine/testdata/toy`: a content set that doesn't import `content/lib`, in which a few agents gather a resource on a small generated map, with its own schema, rules, move and sight profiles, and a reward signal.
 - `internal/engine/session/toy_test.go`: plays it through `Session` and `Env`.
-- `internal/engine/words_test.go`: reads the Game section of `docs/glossary.md` plus the setting words the proposal's part 5.5 lists, walks every Go file under `internal/engine` with `go/ast`, and fails on any identifier, comment or string literal that holds one.
+- `internal/engine/words_test.go`: reads the setting words the proposal's part 5.5 lists, walks every Go file under `internal/engine` with `go/ast`, and fails on any identifier, comment or string literal that holds one.
 
 ## Spec
 

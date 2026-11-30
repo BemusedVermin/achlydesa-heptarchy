@@ -7,14 +7,14 @@ kind: debt
 depends_on: ["[[C2-14-rule-language-runtime]]"]
 discovered_by: "[[C2-04-map-and-propose]]"
 size: L
-renames: [effects.Primitive=rules.Verb, effects.Context=rules.Call, lock=occupy, delay=extend, ready=release, interrupt=cancel_jobs, runTriggers=Rules.Handle]
+renames: [effects.Primitive=rules.Verb, effects.Context=rules.Call, lock=occupy, delay=extend, ready=release, interrupt=cancel_actions, runTriggers=Rules.Handle]
 ---
 
 # C2-15 · Engine verbs replace effect primitives
 
 ## Goal
 
-`internal/core/effects` becomes the verb layer of `internal/engine/rules`. The timing primitives become the verbs `occupy`, `extend`, `release` and `cancel_jobs`. Triggers are indexed by event kind at load, and events become content-declared kinds emitted as `kernel.Event`, which the game's shell decodes into its `api` structs.
+`internal/core/effects` becomes the verb layer of `internal/engine/rules`. The timing primitives become the verbs `occupy`, `extend`, `release` and `cancel_actions`. Triggers are indexed by event kind at load, and events become content-declared kinds emitted as `kernel.Event`, which the game's shell decodes into its `api` structs.
 
 ## Context
 

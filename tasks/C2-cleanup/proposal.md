@@ -448,9 +448,9 @@ This is the simulation the engine runs. Every term is defined where it first app
 
 - A **tick** is the unit of time, an integer. **Now** is the current tick.
 - A **channel** is anything that can be busy: an entity, or an entity related to it by a relation that content names as the channel relation (today, parts). Each channel has a **busy-until** tick.
-- A **job** is a timed doing in flight. It occupies one or more channels from its start until it **lands**, at a tick fixed when it starts. Each job is its own entry on the timeline. The game's actions start jobs.
+- An **action** is any timed doing. It occupies one or more channels, winds up, and **lands** at a tick fixed when it starts. This is the same concept as the glossary's action, and the engine uses the same name: where an engine term and a game term name the same thing, they share the word. Content declares the kinds of action as action records (`action.` IDs). An action that has started and not yet landed is **pending**, as in the glossary, and each pending action is its own entry on the timeline.
 - An **agent** is an entity whose template names a controller (3.5). Each agent not **parked** has a **ready tick**: the earliest tick at which its channels let it choose again, or a later one it asked to wait for.
-- The **timeline** is the ordered set of pending landings and ready ticks. A **step** of the simulation takes the earliest entry. Ties at one tick go landings first, then by job sequence number, then ready agents by UID. Now jumps to the entry's tick.
+- The **timeline** is the ordered set of pending landings and ready ticks. A **step** of the simulation takes the earliest entry. Ties at one tick go landings first, then by the pending action's sequence number, then ready agents by UID. Now jumps to the entry's tick.
 - A **cadence** is a calendar boundary that content declares: a phase or a day, by tick counts. Crossing one fires the content's rules for it in a fixed order.
 
 ### 3.4 Observation
@@ -464,12 +464,12 @@ This is the simulation the engine runs. Every term is defined where it first app
 
 ### 3.5 Controller
 
-- A **choice** is one element of an agent's **legal set** (3.6): a job template and its arguments (target entity, target cell or direction, and the records chosen for it, such as a type).
-- The **legal-action mask** is the legal set laid over a fixed, content-declared **action space**: a numbered list of every (job template, argument slot) pair. A mask is a bit per entry. The structured legal set and the mask always agree.
+- An action, as a controller picks it, is an action record plus its arguments: target entity, target cell or direction, and the records chosen for it, such as a type. An agent's **legal set** (3.6) is the actions it may start now.
+- The **legal-action mask** is the legal set laid over a fixed, content-declared **action space**: a numbered list of every (action record, argument slot) pair. A mask is a bit per entry. The structured legal set and the mask always agree.
 - An agent's **controller memory** is state the controller keeps between decisions (a goal, a plan, its claims). It lives in the world state, so it is saved and hashed.
-- A **controller** is a function from (percept, controller memory, legal set) to one choice, or to **wait** (with a tick). It may change only its own memory.
+- A **controller** is a function from (percept, controller memory, legal set) to one action from the legal set, or to **wait** (with a tick). It may change only its own memory.
 - Kinds of controller behind the one interface:
-  - **human**: the step stops and the session offers the legal set as the view's options; the next command is the choice;
+  - **human**: the step stops and the session offers the legal set as the view's options; the next command is the action;
   - **planner**: plans over beliefs with content's operators (GOAP, HTN);
   - **scripted**: a rule in the rule language, such as hunting, keeping still or following;
   - **random**: the harness policy, drawing from a named stream;
@@ -478,10 +478,10 @@ This is the simulation the engine runs. Every term is defined where it first app
 
 ### 3.6 Rules
 
-- A **legality rule** says, for an agent, a state and a candidate choice, whether the choice is legal and, if not, why (a text ID). The **legal set** is every candidate the legality rules allow, in the order content gives.
-- A **resolution rule** turns a legal choice into a change of state: it starts a job (occupying channels for its wind-up), and at landing runs the job's effects. Effects call **engine verbs** (part 7) and **library rules**.
+- A **legality rule** says, for an agent, a state and a candidate action, whether the action is legal and, if not, why (a text ID). The **legal set** is every candidate the legality rules allow, in the order content gives.
+- A **resolution rule** turns a legal action into a change of state: it starts the action (occupying channels for its wind-up), and at landing runs the action's effects. Effects call **engine verbs** (part 7) and **library rules**.
 - A **trigger** is a rule that runs when an event happens, if its condition holds.
-- An **event** is a plain-data record that something happened, with a content-declared name and parameters. Rules emit events; the engine emits its own for verbs (an entity moved, a job landed).
+- An **event** is a plain-data record that something happened, with a content-declared name and parameters. Rules emit events; the engine emits its own for verbs (an entity moved, an action landed).
 - Randomness in a rule comes only from a **named stream**: a PCG stream derived from the seed and the stream's name, so a new draw in one stream never shifts another.
 
 ### 3.7 Measurement
@@ -495,7 +495,7 @@ This is the simulation the engine runs. Every term is defined where it first app
 When several agents are ready on the same tick, two answers change outcomes:
 
 - **In turn:** each decides and resolves in UID order, and sees the ones before it. This is what the code does today.
-- **Together:** all of them observe the same state and decide, and then the choices resolve in UID order. Their percepts and decisions can then run in parallel.
+- **Together:** all of them observe the same state and decide, and then their actions start in UID order. Their percepts and decisions can then run in parallel.
 
 This is filed as [C2-05](C2-05-simultaneity.md), with what each costs and allows. The architecture works either way: the timeline gives a **batch** of agents ready at one tick, and the session either decides them one by one or observes and decides the batch from one state, then resolves in UID order.
 
@@ -505,7 +505,7 @@ This is filed as [C2-05](C2-05-simultaneity.md), with what each costs and allows
 
 Something belongs in the engine only if all three hold:
 
-1. it can be described without a word from the glossary's Game section (`action`, `crawling part`, `rest`), or any other setting word;
+1. it can be described without a setting word: a word for something in this game's world, such as `clay`, `graft`, `party`, `faction` or `integrity`. A word the engine and the glossary share for the same concept, such as `action`, is not a setting word; engine names come first, and match the glossary wherever they mean the same thing;
 2. content can't do it well, because it is an algorithm or a guarantee (pathfinding, sight, spatial queries, the scheduler, random streams, saves, the one writer);
 3. it is reused: something with one variation is content.
 
@@ -520,7 +520,7 @@ Reuse alone isn't enough, and reuse inside content is what the rule language's m
 | Primitive | Where | Layer | What it becomes |
 | --- | --- | --- | --- |
 | `lock` | `effects/timing.go:23` | engine verb | `occupy(channels, ticks, locked: true)` |
-| `interrupt` | `effects/timing.go:25` | engine verb | `cancel_jobs(of, when)` |
+| `interrupt` | `effects/timing.go:25` | engine verb | `cancel_actions(of, when)` |
 | `delay` | `effects/timing.go:29` | engine verb | `extend(channels, ticks)` |
 | `ready` | `effects/timing.go:30` | engine verb | `release(channels, count)` |
 | `step` | `explore/install.go:40` | content library | `lib/move.step`: `can_step` query, then `place`, then emit `fell` on a drop |
@@ -552,7 +552,7 @@ Reuse alone isn't enough, and reuse inside content is what the rule language's m
 | `Party`, `Calm`, `RestPlace`, `Controlled` | setting content | a `group` template with declared fields; "controlled" is the session's list of human-controlled agents |
 | `Trail` | content library | a declared field `trail` (cell), written by `lib/move.step` |
 | `MemberOf` | content library | a declared relation `member_of` |
-| `Busy`, `Pending`, `Landing` | engine | `timeline` channels and jobs |
+| `Busy`, `Pending`, `Landing` | engine | `timeline` channels and pending actions |
 | `Actor`, `Parked`, `Delegate` | engine | `control` (controller name, delegate) and `timeline` (ready tick, parked) |
 | `Seen` | engine | `observe`'s memory of cells |
 | `Knowledge` | engine | `observe`'s beliefs |
@@ -578,7 +578,7 @@ Reuse alone isn't enough, and reuse inside content is what the rule language's m
 
 | Rule | Where | Layer | Why |
 | --- | --- | --- | --- |
-| Timeline order, channels busy-until, jobs landing | `timeline/timeline.go`, `timeline/pending.go` | engine | the scheduler |
+| Timeline order, channels busy-until, pending actions landing | `timeline/timeline.go`, `timeline/pending.go` | engine | the scheduler |
 | Calendar, phases, days | `clock/clock.go` | engine | cadences from content |
 | Export schedule | `clock/clock.go` | setting content | a rule on the day cadence calls `regenerate` |
 | `player`, `idle` controllers | `timeline/controllers.go:16-18` | engine | human and wait |
@@ -768,15 +768,15 @@ func (s *Source) Fixed() []FixedPlace
 
 #### timeline
 
-Time: now, the calendar, channels, jobs and ready ticks.
+Time: now, the calendar, channels, pending actions and ready ticks.
 
-- **Owns:** Now, the queue, every channel's busy-until, every job, every agent's ready tick and parked flag.
+- **Owns:** Now, the queue, every channel's busy-until, every pending action, every agent's ready tick and parked flag.
 - **Depends on:** `kernel`, `registry`, `store` (the channel relation).
 - **API (firm):**
 
 ```go
 type Tick int64
-type Due struct{ Landing JobID; Ready []kernel.UID; At Tick }   // a batch of agents ready at At, in UID order
+type Due struct{ Landing PendingID; Ready []kernel.UID; At Tick }   // a batch of agents ready at At, in UID order
 func (t *Timeline) Now() Tick
 func (t *Timeline) Next() (Due, bool)
 func (t *Timeline) Channels(id kernel.UID, tag registry.TagID) []Channel
@@ -784,15 +784,15 @@ func (t *Timeline) Free(c Channel) bool
 func (t *Timeline) Occupy(c Channel, ticks Tick, locked bool) error
 func (t *Timeline) Extend(c Channel, ticks Tick) error
 func (t *Timeline) Release(c Channel) error
-func (t *Timeline) Start(j Job) (JobID, error)
-func (t *Timeline) Cancel(j JobID, reason kernel.Text)
-func (t *Timeline) Jobs(of kernel.UID) []JobID
+func (t *Timeline) Start(p Pending) (PendingID, error)
+func (t *Timeline) Cancel(p PendingID, reason kernel.Text)
+func (t *Timeline) Pending(of kernel.UID) []PendingID
 func (t *Timeline) WaitUntil(id kernel.UID, at Tick)
 func (t *Timeline) Park(id kernel.UID)
 func (t *Timeline) Unpark(id kernel.UID)
 ```
 
-- **Events emitted:** `job_started`, `job_landed`, `job_canceled`, `ready`, and one per content cadence (`phase_started`, `day_started`, by content's names).
+- **Events emitted:** `action_started`, `action_landed`, `action_canceled`, `ready`, and one per content cadence (`phase_started`, `day_started`, by content's names).
 
 #### observe
 
@@ -823,24 +823,24 @@ func (o *Observe) HasSeen(knower kernel.UID, c kernel.Cell) bool
 
 #### rules
 
-The rule runtime: legal sets, resolving choices, triggers, and the engine verbs.
+The rule runtime: legal sets, resolving actions, triggers, and the engine verbs.
 
 - **Owns:** nothing that persists. A rule's state lives in fields (part 7's ninth need).
 - **Depends on:** `kernel`, `registry`, `store`, `space`, `timeline`, `observe`.
 - **API (firm):**
 
 ```go
-type Choice struct {
-	Job    registry.JobID
+type Action struct {
+	Record registry.ActionID
 	Target kernel.UID
 	Cell   *kernel.Cell
 	Dir    *kernel.Dir
 	Chosen []registry.ID
 }
-func (r *Rules) Legal(agent kernel.UID) ([]Option, error)     // each Option: a Choice, enabled, a reason, a label
+func (r *Rules) Legal(agent kernel.UID) ([]Option, error)     // each Option: an Action, enabled, a reason, a label
 func (r *Rules) Mask(agent kernel.UID) (Mask, error)          // the legal set over the action space
-func (r *Rules) Start(agent kernel.UID, c Choice) error        // an illegal choice emits rejected, not an error
-func (r *Rules) Land(j timeline.JobID) error
+func (r *Rules) Start(agent kernel.UID, a Action) error        // an illegal action emits rejected, not an error
+func (r *Rules) Land(p timeline.PendingID) error
 func (r *Rules) Handle(e kernel.Event) error                   // runs the triggers on e
 func (r *Rules) Call(rule registry.RuleID, args Args) (Value, error)
 ```
@@ -863,7 +863,7 @@ type Decision struct {
 	Memory  *Memory
 }
 type Verdict struct {
-	Choice int            // an index into Legal, or -1 to wait
+	Action int            // an index into Legal, or -1 to wait
 	Until  timeline.Tick  // for a wait
 	Human  bool           // stop the step: the session asks the player
 }
@@ -980,7 +980,7 @@ The table form, for checking one owner per piece of state:
 | Compiled content | `registry` | `Load` (a new registry) |
 | Fields, tags, relations | `store` | `Set*`, `Tag`, `Relate`, `Spawn` |
 | Cells, chunks, edits, positions, the chunk graph, caches | `space` | `Edit`, `Regenerate`, `Place`, `Remove`, `Unload` |
-| Now, jobs, channels, ready ticks | `timeline` | `Start`, `Occupy`, `WaitUntil`, `Park` |
+| Now, pending actions, channels, ready ticks | `timeline` | `Start`, `Occupy`, `WaitUntil`, `Park` |
 | Beliefs, memory of cells | `observe` | `Learn`, `Forget`, `MarkSeen` |
 | Controller, delegate, goal, plan, claims | `control` | `Decide`, `Delegate`, `Resume` |
 | Far state | `detail` | `Update`, `Run` |
@@ -1004,14 +1004,14 @@ type Observation struct {
 }
 type Transition struct {
 	Next       Observation   // the next agent that must choose
-	Reward     float64       // for the agent that just chose, since its last choice
+	Reward     float64       // for the agent that just chose, since its last action
 	Done       bool          // no external agent is left
 	Truncated  bool          // MaxTicks passed
 	Events     []kernel.Event
 }
 func NewEnv(reg *registry.Registry, cfg EnvConfig) *Env
 func (e *Env) Reset(seed uint64, params Params) (Observation, error)
-func (e *Env) Step(choice int) (Transition, error)
+func (e *Env) Step(action int) (Transition, error)
 func (e *Env) Clone() (*Env, error)   // a deep copy, for search; costs a world copy
 ```
 
@@ -1020,12 +1020,12 @@ func (e *Env) Clone() (*Env, error)   // a deep copy, for search; costs a world 
 **Compared with what the owner may know:**
 
 - **PettingZoo's agent–environment cycle.** `env.reset(seed)`, `for agent in env.agent_iter(): obs, reward, term, trunc, info = env.last(); env.step(action)`, with an `action_mask` in the observation. `Env` is the same cycle: `Step` returns the next agent to choose, its percept and mask, and the reward of the one that just chose.
-  - The order of agents comes from the timeline, not a fixed rotation. An agent may choose several times before another chooses once, because its jobs are shorter.
+  - The order of agents comes from the timeline, not a fixed rotation. An agent may choose several times before another chooses once, because its actions are shorter.
   - Agents the engine's own controllers drive never appear in the cycle.
 - **OpenSpiel.** `state.legal_actions(player)`, `state.apply_action(a)`, `state.current_player()`, with chance nodes. `Legal` and `Mask` match `legal_actions`, and `Clone` gives the copy that tree search needs.
   - Chance is not exposed as chance nodes: a rule draws from a named stream inside resolution. Exposing it would make every draw a decision point and every rule a state machine. A search that needs chance can clone and replay with different seeds.
-- **The action space.** It is not a fixed `Discrete(n)` across all states, because targets are entities that come and go. The mask is over content's action space (job template times argument slot, such as "the nth visible body by distance"), with the structured `Legal` list beside it for a policy that reads it.
-- **Simultaneity.** If C2-05 picks "together", `Env` also offers PettingZoo's parallel API (`StepAll(choices map[kernel.UID]int)`) for the batch the timeline returns.
+- **The action space.** It is not a fixed `Discrete(n)` across all states, because targets are entities that come and go. The mask is over content's action space (action record times argument slot, such as "the nth visible body by distance"), with the structured `Legal` list beside it for a policy that reads it.
+- **Simultaneity.** If C2-05 picks "together", `Env` also offers PettingZoo's parallel API (`StepAll(actions map[kernel.UID]int)`) for the batch the timeline returns.
 
 ### 5.5 The reuse boundary
 
@@ -1038,7 +1038,7 @@ A second game on the same engine supplies:
 **The check:**
 
 - depguard: `internal/engine/**` imports nothing from `internal/core`, `internal/content`, `internal/frontend`, `internal/harness` or `cmd`.
-- A test, `internal/engine/words_test.go`, reads the Game section of `docs/glossary.md` and a list of setting words (`party`, `faction`, `integrity`, `graft`, `clay`, `body`, `part`, `wound`, and more). It walks every Go file under `internal/engine` with `go/ast` and fails on any identifier, comment or string literal that holds one.
+- A test, `internal/engine/words_test.go`, reads a list of setting words (`party`, `faction`, `integrity`, `graft`, `clay`, `body`, `part`, `wound`, and more). It walks every Go file under `internal/engine` with `go/ast` and fails on any identifier, comment or string literal that holds one.
 - A second content set, `internal/engine/testdata/toy`: a few agents gathering on a small map, in nothing of this game. A test plays it through `session` and `Env`. It is the proof that the engine runs a game that isn't this one.
 
 ### 5.6 AGENTS.md rule 2, rewritten
@@ -1150,7 +1150,7 @@ Each big choice: the options, what each costs, and a recommendation. The ones th
 7. **The content library's home.** `content/lib` as a CUE package and rule modules, imported by both content sets.
    - The test content then plays the same mechanics as the game, with its own numbers. That is what the test content is for: tests of mechanics.
    - The other option, a copy per set, drifts.
-8. **The action space for masks.** Content declares slots per job template: "the nth option of this choice", "the nth visible entity by distance", "direction 0 to 5". The mask has a fixed length per content set. A slot past what exists is masked off.
+8. **The action space for masks.** Content declares slots per action record: "the nth option of this choice", "the nth visible entity by distance", "direction 0 to 5". The mask has a fixed length per content set. A slot past what exists is masked off.
 9. **Hot reload with dense indices.** A new registry renumbers everything. `SwapContent` re-interns the live state by name: it reads each column's field name in the old registry and finds it in the new one. That costs one pass over the store per reload, which is fine in dev builds. A field the new content drops is dropped from every entity.
 
 ---
@@ -1182,7 +1182,7 @@ These are the only verbs, queries, events and formula inputs a rule may use. Non
 | `occupy` | `occupy(channels, ticks, locked=False)` |
 | `extend` | `extend(channels, ticks)` |
 | `release` | `release(channels, count)` |
-| `cancel_jobs` | `cancel_jobs(entity, when=None)` |
+| `cancel_actions` | `cancel_actions(entity, when=None)` |
 | `wait_until` | `wait_until(entity, tick)` |
 | `delegate` | `delegate(entity, controller)` |
 | `resume` | `resume(entity)` |
@@ -1218,7 +1218,7 @@ These are the only verbs, queries, events and formula inputs a rule may use. Non
 | `nearest` | `nearest(cell, tag, radius, move) -> entity or None` |
 | `channels` | `channels(entity, tag) -> [channel]` |
 | `free` | `free(channel) -> bool` |
-| `jobs` | `jobs(entity) -> [job]` |
+| `pending` | `pending(entity) -> [pending action]` |
 | `beliefs` | `beliefs(knower, claim) -> [fact]` |
 | `has_seen` | `has_seen(knower, cell) -> bool` |
 | `now` | `now() -> tick` |
@@ -1226,13 +1226,13 @@ These are the only verbs, queries, events and formula inputs a rule may use. Non
 | `random_int` | `random_int(stream, n) -> int` |
 | `signal` | `signal(entity, name) -> number` |
 
-**Events the engine emits:** `spawned`, `despawned`, `changed` (watched fields), `tag_expired`, `moved` (`from`, `to`, `kind`, `drop`), `cell_changed`, `job_started`, `job_landed`, `job_canceled`, `ready`, `fact_learned`, `rejected`, and each declared cadence (`phase_started`, `day_started`, or whatever content names them).
+**Events the engine emits:** `spawned`, `despawned`, `changed` (watched fields), `tag_expired`, `moved` (`from`, `to`, `kind`, `drop`), `cell_changed`, `action_started`, `action_landed`, `action_canceled`, `ready`, `fact_learned`, `rejected`, and each declared cadence (`phase_started`, `day_started`, or whatever content names them).
 
 **Formula environment:** one environment for every formula and rule. It holds:
 
 - `self`, `source` and `target` (entities, or `None`);
-- `params` (the event's or the job's parameters);
-- `chosen` (records picked for a job);
+- `params` (the event's or the action's parameters);
+- `chosen` (records picked for an action);
 - `now`.
 
 Every query above is available in it. A formula reads fields as `get(target, "integrity")`, or as `target.integrity` where the language allows attribute access, which the registry resolves to a field index at load.
@@ -1396,8 +1396,8 @@ _fallInjury: {on: "fell", role: "target", run: "injuries.fall_injury"}
 load("//lib/body.star", "heal")
 load("//lib/drives.star", "satisfy")
 
-def rest(job):
-    me = job.source
+def rest(action):
+    me = action.source
     bed = nearest(position(me), "affordance.rest", 2, "move.walk")
     if bed == None:
         return reject("text.explore.no_rest")
@@ -1427,7 +1427,7 @@ def flee(me, step):
     if best == None:
         delegate(me, "controller.hunt")
         return None
-    return choice(dir = best)
+    return action(dir = best)
 
 def flee_finished(me, step):
     return not believed_foes(me)
@@ -1509,12 +1509,12 @@ It reads best of the three, with typed fields (`part.integrity`) checked at load
 
 ### 8.1 Where the time goes on one step
 
-A step is: take the timeline's next entry; either land a job (resolve its effects) or decide for the ready agents (percept, legal set, controller), then run the triggers on the events it caused, then the cadence rules if a boundary passed.
+A step is: take the timeline's next entry; either land a pending action (resolve its effects) or decide for the ready agents (percept, legal set, controller), then run the triggers on the events it caused, then the cadence rules if a boundary passed.
 
 - **The timeline:** a heap pop, O(log of entries).
 - **A landing:** one compiled rule call, a few verbs (each a column write) and a few events.
 - **A decision:** a percept, a legal set and a controller.
-  - The legal set is where today's step spends most of its time. `actions.candidates` (`internal/core/actions/options.go:36`) builds every job template × every target × every channel set, and evaluates `requires`, `windup` and `recovery` in an Expr environment built fresh with `map[string]` fields for each candidate (`content/env.go:29-51`).
+  - The legal set is where today's step spends most of its time. `actions.candidates` (`internal/core/actions/options.go:36`) builds every action record × every target × every channel set, and evaluates `requires`, `windup` and `recovery` in an Expr environment built fresh with `map[string]` fields for each candidate (`content/env.go:29-51`).
   - In the new design, each candidate's environment is a struct of indices into columns, and formulas compile to read columns by index.
 - **Triggers:** today `runTriggers` (`effects/triggers.go:94`) looks up the triggers of every entity an event names. In the new design, triggers are indexed by event kind at load, so an event with no triggers costs nothing.
 
@@ -1539,7 +1539,7 @@ This assumes C2-07 picks the column store:
 
 ### 8.4 What runs in parallel
 
-- **Percepts:** pure once `Space.Prepare` has loaded the chunks the batch can see. If C2-05 picks "together", all agents ready on one tick observe and decide on a worker pool, and their choices are started in UID order by the one writer.
+- **Percepts:** pure once `Space.Prepare` has loaded the chunks the batch can see. If C2-05 picks "together", all agents ready on one tick observe and decide on a worker pool, and their actions are started in UID order by the one writer.
 - **Far agents:** decisions are already planned on other goroutines from snapshots (`agents/lod.go`). That stays, and moves into `detail`.
 - **Generation:** chunks generate in parallel and are applied in chunk-key order, as `worldgen.verify` already does with workers.
 - **Runs:** `RunMany` and the harness run whole sessions side by side.
@@ -1564,7 +1564,7 @@ The new piece is that "focus" is content's (the human-controlled agents today), 
 - **Reachability for the plan view:** cached per (focus cell, move profile, steps), and dropped on any edit within the range or on a change to the memory of cells.
 - **Paths:** not cached. They are bounded by budgets and the targets move. The far agents' chunk routes are cached per epoch, as today.
 - **The chunk graph:** rebuilt per epoch, and patched per edited chunk.
-- **Legal sets:** cached per agent until a `changed`, `moved`, job or tag event names the agent or an entity within its range. This one is new, and is where combat steps should win most.
+- **Legal sets:** cached per agent until a `changed`, `moved`, action or tag event names the agent or an entity within its range. This one is new, and is where combat steps should win most.
 
 ### 8.7 Where interpreting could dominate, and the fallback
 
@@ -1615,7 +1615,7 @@ Every package in `internal/core` today, and every file where a package splits. "
 | `internal/core/rng` | `internal/engine/kernel` | `rng.Streams=kernel.Streams`, `rng.Generator=kernel.Stream` | C2-08 |
 | `internal/core/comp/comp.go` (`Identity`) | `internal/engine/store` | `comp.Identity=store` UID and template | C2-13 |
 | `internal/core/comp/comp.go` (`Pos`, `Trail`) | `internal/engine/space`; `Trail` to a lib field | `comp.Pos=space` position | C2-10, C2-18 |
-| `internal/core/comp/comp.go` (`Busy`, `Actor`, `Parked`, `Delegate`, `Pending`, `Landing`) | `internal/engine/timeline`, `internal/engine/control` | `comp.Pending=timeline.Job`, `comp.Landing=rules.Landing`, `comp.Actor=control.Agent` | C2-12, C2-21 |
+| `internal/core/comp/comp.go` (`Busy`, `Actor`, `Parked`, `Delegate`, `Pending`, `Landing`) | `internal/engine/timeline`, `internal/engine/control` | `comp.Pending=timeline.Pending`, `comp.Landing=rules.Landing`, `comp.Actor=control.Agent` | C2-12, C2-21 |
 | `internal/core/comp/comp.go` (`Seen`, `Knowledge`) | `internal/engine/observe` | `comp.Seen=observe.Memory` | C2-16 |
 | `internal/core/comp/comp.go` (`Body`, `Part`, `PartOf`, `Grant`, `Protected`, `Dead`, `Downed`, `Graft`, `Reattached`, `Statuses`, `Allegiance`, `Appearance`, `Triggers`) | declared fields and relations; `Triggers` compiled into templates | none in Go: content field names | C2-13, C2-19 |
 | `internal/core/comp/comp.go` (`Party`, `Calm`, `MemberOf`, `Controlled`, `RestPlace`) | declared fields on a group template | none in Go | C2-18 |
@@ -1633,9 +1633,9 @@ Every package in `internal/core` today, and every file where a package splits. "
 | `internal/core/inventory/inventory.go` | lib (`things.star`) | none in Go | C2-20 |
 | `internal/core/inventory/source.go` | lib (`things.star`), refill on the phase cadence | none in Go | C2-20 |
 | `internal/core/effects/effects.go`, `env.go`, `ids.go`, `selectors.go` | `internal/engine/rules` | `effects.Primitive=rules.Verb`, `effects.Context=rules.Call` | C2-15 |
-| `internal/core/effects/timing.go` | `internal/engine/rules` verbs (`occupy`, `extend`, `release`, `cancel_jobs`) | `lock=occupy(locked)`, `delay=extend`, `ready=release`, `interrupt=cancel_jobs` | C2-15 |
+| `internal/core/effects/timing.go` | `internal/engine/rules` verbs (`occupy`, `extend`, `release`, `cancel_actions`) | `lock=occupy(locked)`, `delay=extend`, `ready=release`, `interrupt=cancel_actions` | C2-15 |
 | `internal/core/effects/triggers.go` | `internal/engine/rules` | `runTriggers=Rules.Handle` | C2-15 |
-| `internal/core/actions/actions.go`, `choices.go`, `options.go`, `install.go` | `internal/engine/rules` | `actions.Intent=rules.Choice`, `Startable=Legal`, `Validate=Check` | C2-17 |
+| `internal/core/actions/actions.go`, `choices.go`, `options.go`, `install.go` | `internal/engine/rules` | `actions.Intent=rules.Action`, `Startable=Legal`, `Validate=Check` | C2-17 |
 | `internal/core/actions/things.go` | lib (`things.star`) | none in Go | C2-20 |
 | `internal/core/worldgen` (all files) | `internal/engine/gen` | `worldgen.Source=gen.Source`, `worldgen.Graph=space.ChunkGraph` | C2-11, C2-10 |
 | `internal/core/explore/explore.go`, `generate.go`, `world_source.go`, `source.go`, `populate.go` | `internal/engine/gen` and `session` (building and populating) | `explore.WorldSource=gen.World` | C2-11 |
@@ -1755,7 +1755,7 @@ Each task is one boundary, in an order that keeps the build green, every C2-03 g
 | [C2-14](C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | C2-06, C2-13 |
 | [C2-15](C2-15-engine-verbs.md) | Engine verbs replace effect primitives | C2-14 |
 | [C2-16](C2-16-observe.md) | Observe owns beliefs and percepts | C2-10, C2-15 |
-| [C2-17](C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving choices | C2-15, C2-16 |
+| [C2-17](C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | C2-15, C2-16 |
 | [C2-18](C2-18-library-movement.md) | Content library: movement and the party | C2-17 |
 | [C2-19](C2-19-library-bodies.md) | Content library: bodies, statuses and death | C2-17 |
 | [C2-20](C2-20-library-minds-and-things.md) | Content library: drives, things, telling and recruits | C2-17 |

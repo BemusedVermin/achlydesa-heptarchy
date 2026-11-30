@@ -39,7 +39,7 @@ Add the language C2-06 chooses, running behind the engine vocabulary, and port t
 ## Acceptance criteria
 
 - [ ] The four sample rules run from content, and their Go versions are gone.
-- [ ] `docs/engine-vocabulary.md` is generated, and holds no word from the glossary's Game section.
+- [ ] `docs/engine-vocabulary.md` is generated, and holds no setting word from the list in the proposal's part 5.5.
 - [ ] A rule that never ends is stopped at the step cap, with an error naming its file and line.
 - [ ] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
 - [ ] Every golden is unchanged.
