@@ -410,30 +410,11 @@ func TestAMigrationRunsOnAnOlderDocument(t *testing.T) {
 		})
 		return nil
 	}
-	got, err := save.ReadWith(
-		bytes.NewReader(old),
-		save.CurrentVersion,
-		map[int]save.Migration{
-			0:  renameSeed,
-			1:  noMigration,
-			2:  noMigration,
-			3:  noMigration,
-			4:  noMigration,
-			5:  noMigration,
-			6:  noMigration,
-			7:  noMigration,
-			8:  noMigration,
-			9:  noMigration,
-			10: noMigration,
-			11: noMigration,
-			12: noMigration,
-			13: noMigration,
-			14: noMigration,
-			15: noMigration,
-			16: noMigration,
-			17: noMigration,
-		},
-	)
+	chain := map[int]save.Migration{0: renameSeed}
+	for version := 1; version < save.CurrentVersion; version++ {
+		chain[version] = noMigration
+	}
+	got, err := save.ReadWith(bytes.NewReader(old), save.CurrentVersion, chain)
 	if err != nil {
 		t.Fatal(err)
 	}
