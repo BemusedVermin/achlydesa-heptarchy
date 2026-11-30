@@ -61,7 +61,10 @@ func Reload(tb testing.TB, cfg game.Config, g *game.Game) (*game.Game, *gameworl
 	return loaded, world, warnings
 }
 
-func capture(next func(*gameworld.World, *clock.Clock) error, world **gameworld.World) func(*gameworld.World, *clock.Clock) error {
+func capture(
+	next func(*gameworld.World, *clock.Clock) error,
+	world **gameworld.World,
+) func(*gameworld.World, *clock.Clock) error {
 	return func(w *gameworld.World, c *clock.Clock) error {
 		*world = w
 		if next != nil {

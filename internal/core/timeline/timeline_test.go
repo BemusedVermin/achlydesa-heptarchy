@@ -69,17 +69,21 @@ func newFixture(t tester, seed uint64) *fixture {
 	if err := timeline.RegisterController(fx.w, "record", recorder{fx}); err != nil {
 		t.Fatal(err)
 	}
-	err := fx.w.Systems.Register(gameworld.System{Name: "test.phase", Cadence: gameworld.PerPhase, Run: func(w *gameworld.World) error {
-		fx.phases = append(fx.phases, w.Now)
-		return nil
-	}})
+	err := fx.w.Systems.Register(
+		gameworld.System{Name: "test.phase", Cadence: gameworld.PerPhase, Run: func(w *gameworld.World) error {
+			fx.phases = append(fx.phases, w.Now)
+			return nil
+		}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = fx.w.Systems.Register(gameworld.System{Name: "test.turn", Cadence: gameworld.PerEntry, Run: func(*gameworld.World) error {
-		fx.perEntry++
-		return nil
-	}})
+	err = fx.w.Systems.Register(
+		gameworld.System{Name: "test.turn", Cadence: gameworld.PerEntry, Run: func(*gameworld.World) error {
+			fx.perEntry++
+			return nil
+		}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

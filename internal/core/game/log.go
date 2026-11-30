@@ -22,17 +22,21 @@ func (g *Game) installLog() error {
 			}
 		}
 	})
-	err := g.world.Views.Register(gameworld.ViewBuilder{Name: "game.log", Build: func(_ *gameworld.World, v *api.View) error {
-		v.Log = slices.Clone(g.log)
-		return nil
-	}})
+	err := g.world.Views.Register(
+		gameworld.ViewBuilder{Name: "game.log", Build: func(_ *gameworld.World, v *api.View) error {
+			v.Log = slices.Clone(g.log)
+			return nil
+		}},
+	)
 	if err != nil {
 		return err
 	}
-	return g.world.Views.Register(gameworld.ViewBuilder{Name: "game.tick", Build: func(w *gameworld.World, v *api.View) error {
-		v.Tick = w.Now
-		return nil
-	}})
+	return g.world.Views.Register(
+		gameworld.ViewBuilder{Name: "game.tick", Build: func(w *gameworld.World, v *api.View) error {
+			v.Tick = w.Now
+			return nil
+		}},
+	)
 }
 
 // appendLog adds a line at the current tick, dropping the oldest beyond LogLines.

@@ -73,7 +73,11 @@ func New(cfg Config) (*Game, error) {
 
 // build is the path New and Load share: an empty world with every package installed, the content
 // checked and the scheduler frozen. scenario fills the world with its first entities and maps.
-func build(cfg Config, scenario func(w *gameworld.World) error, spawn func(*gameworld.World, *clock.Clock) error) (*Game, error) {
+func build(
+	cfg Config,
+	scenario func(w *gameworld.World) error,
+	spawn func(*gameworld.World, *clock.Clock) error,
+) (*Game, error) {
 	if cfg.Content == nil {
 		return nil, errors.New("game: no content")
 	}
