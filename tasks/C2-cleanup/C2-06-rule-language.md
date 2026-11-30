@@ -1,7 +1,7 @@
 ---
 id: C2-06
 title: "Which language is behavior written in?"
-status: todo
+status: done
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -61,3 +61,6 @@ Lua and a Go interpreter (yaegi) were considered and don't fit: neither guarante
 - Adding the language: C2-14.
 
 ## Notes
+
+- The decision was already recorded by the /decide run (#271): in this file, in the proposal part 7.4, and in `docs/go-technical-design.md` ("Library choices", "What stays concrete"). All three agree: Starlark for behavior, CUE for declarations, one-expression formulas stay Expr until C2-14 measures.
+- No other change was needed; this only closes the task.
