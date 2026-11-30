@@ -50,7 +50,7 @@ The game will change once it's played, so every place the game design already ex
 
 - **The hex grid.** Hexes are decided, so there's no square-grid option, though the hex library still stays behind `hexmap`.
 - **Turn-based, with one writer.** No real-time loop. Only one goroutine changes the world; anything parallel is pure computation applied in a fixed order.
-- **Primitives in Go, compositions in data.** No embedded scripting language beyond Expr formulas; a new primitive is a deliberate code change.
+- **Primitives in Go, behavior in Starlark, declarations in CUE.** Effects, triggers, pickers, scripted controllers and multi-step formulas are Starlark modules in content; one-expression formulas stay Expr. A new primitive is a deliberate code change.
 - **No mod loader and no networking.** The `core/game` boundary already allows an out-of-process frontend if one is ever built.
 - **A seam needs a feature.** No abstraction goes in unless the game design names something that needs it.
 - **Outcomes emerge.** Behavior comes from individual agents with needs choosing actions. No system, timer or event exists to make an outcome happen or to announce it (a migration, a desertion, a town emptying, a respawn); a new outcome means new needs, behaviors and content. Events say what an agent did. The harness measures outcomes from state.
@@ -70,6 +70,7 @@ Every subsystem below reuses a library; the last column is all that's left to wr
 | Entities and events | [Ark](https://mlange-42.github.io/ark) ECS | Archetype ECS with zero dependencies, entity relations, an event system, and world serialization via ark-serde | Component structs and queries |
 | Content and validation | [CUE](https://cuelang.org/docs/integration/go/) | Schemas, defaults, cross-references and validation in one language; loads straight into Go structs | One load-and-decode function |
 | Formulas in content | [Expr](https://github.com/expr-lang/expr) | Type-checked, sandboxed expressions that always terminate, compiled to bytecode | The variables each formula can see |
+| Behavior in content | [Starlark](https://github.com/google/starlark-go) (`go.starlark.net`) | Deterministic, sandboxed scripts that always terminate, with modules (`load`) and name errors at load with the file and line; CUE declares, Starlark says what happens | The engine vocabulary the scripts call, and a load-time check of their names |
 | Hex math | [gravitton/hexagon](https://pkg.go.dev/github.com/gravitton/hexagon) | Axial and offset coordinates, including double-width, which is exactly the ASCII layout | Chunked 3D storage and sight lines with depth |
 | Pathfinding | [fzipp/astar](https://github.com/fzipp/astar) | Generic A\*: supply neighbours and costs | Hex neighbour and cost functions |
 | Procgen noise | opensimplex-go | Seeded 3D noise for caves, and for depth and material fields | The generation rules |

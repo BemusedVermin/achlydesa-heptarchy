@@ -1,7 +1,7 @@
 ---
 id: C2-06
 title: "Which language is behavior written in?"
-status: proposed
+status: todo
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -50,9 +50,11 @@ Lua and a Go interpreter (yaegi) were considered and don't fit: neither guarante
 
 **Recommendation:** option 2, with one-line hot formulas kept as Expr until C2-14 measures Starlark on them.
 
+**Decided by the owner:** Starlark (option 2). Behavior (effects, triggers, pickers, scripted controllers and any formula with more than one step) is written in Starlark, and CUE declares what exists and holds the parameters. A formula that is one expression stays Expr until C2-14 measures Starlark on the hot paths. C2-14 adds the language, and the rule-moving tasks that depend on this write in it.
+
 ## Acceptance criteria
 
-- [ ] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
+- [x] The owner has chosen, and the answer is recorded here, in the proposal and in the tech design.
 
 ## Out of scope
 

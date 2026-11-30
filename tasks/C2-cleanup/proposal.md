@@ -1517,7 +1517,7 @@ It reads best of the three, with typed fields (`part.integrity`) checked at load
 
 ### 7.4 The recommendation
 
-**Starlark for behavior, CUE for declarations and parameters.** Recommended, and filed as [C2-06](C2-06-rule-language.md) for `/decide`.
+**Starlark for behavior, CUE for declarations and parameters.** Decided by the owner ([C2-06](C2-06-rule-language.md)).
 
 - **The line between them:**
   - CUE declares what exists: the schema, templates, records, numbers, text, the action space, the triggers' `on` and `role`, and which rule each one runs.
