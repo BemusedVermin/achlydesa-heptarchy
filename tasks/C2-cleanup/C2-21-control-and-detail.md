@@ -1,7 +1,7 @@
 ---
 id: C2-21
 title: Control and detail
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-05-simultaneity]]", "[[C2-18-library-movement]]", "[[C2-19-library-bodies]]", "[[C2-20-library-minds-and-things]]"]
@@ -49,3 +49,5 @@ Controllers move to `internal/engine/control` and decide from a `Decision`: a pe
 - The external controller's step API: C2-22.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

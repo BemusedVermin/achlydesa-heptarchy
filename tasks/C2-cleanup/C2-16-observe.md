@@ -1,7 +1,7 @@
 ---
 id: C2-16
 title: Observe owns beliefs and percepts
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-10-space-owns-positions-and-sight]]", "[[C2-15-engine-verbs]]"]
@@ -48,3 +48,5 @@ renames: [knowledge.Learn=Observe.Learn, knowledge.Forget=Observe.Forget, comp.S
 - Controllers reading percepts: C2-21.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

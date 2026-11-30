@@ -1,7 +1,7 @@
 ---
 id: C2-18
 title: "Content library: movement and the party"
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-17-rules-legal-sets]]"]
@@ -47,3 +47,5 @@ Stepping, climbing, dropping, falling, the step cost, following, the party's ord
 - The alert itself: C2-19.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

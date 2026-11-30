@@ -1,7 +1,7 @@
 ---
 id: C2-22
 title: The session, measurement and the learning interface
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-11-generation-pipeline]]", "[[C2-21-control-and-detail]]"]
@@ -50,3 +50,5 @@ renames: [save.Snapshot=session.Snapshot, explore.buildMap=session.planView, har
 - A second game: C2-23.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

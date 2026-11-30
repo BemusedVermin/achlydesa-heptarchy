@@ -1,7 +1,7 @@
 ---
 id: C2-08
 title: The kernel and the registry
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-03-pin-behavior-and-benchmark]]", "[[C2-04-map-and-propose]]"]
@@ -50,3 +50,5 @@ Create `internal/engine` with its two lowest components. `kernel` holds the worl
 - Interning names as dense indices: C2-13.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

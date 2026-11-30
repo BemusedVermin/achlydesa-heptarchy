@@ -1,7 +1,7 @@
 ---
 id: C2-19
 title: "Content library: bodies, statuses and death"
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-17-rules-legal-sets]]"]
@@ -48,3 +48,5 @@ Damage, healing, severing, statuses, attaching parts, revealing, the death rule,
 - The hunt and still controllers: C2-21.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

@@ -1,7 +1,7 @@
 ---
 id: C2-09
 title: Space owns the cells
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-08-kernel-and-registry]]"]
@@ -48,3 +48,5 @@ Map state gets one owner. `hexmap` becomes `internal/engine/space`, and every wr
 - Generation: C2-11.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

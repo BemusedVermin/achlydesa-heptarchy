@@ -1,7 +1,7 @@
 ---
 id: C2-14
 title: Add the rule language and port the sample rules
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-06-rule-language]]", "[[C2-13-declared-state]]"]
@@ -51,3 +51,5 @@ Add the language C2-06 chooses, running behind the engine vocabulary, and port t
 - The other primitives: C2-15, C2-18, C2-19, C2-20.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

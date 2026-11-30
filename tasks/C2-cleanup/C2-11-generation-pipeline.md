@@ -1,7 +1,7 @@
 ---
 id: C2-11
 title: Generation as a pure pipeline
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-10-space-owns-positions-and-sight]]"]
@@ -48,3 +48,5 @@ renames: [worldgen.Source=gen.Source, worldgen.Stages=gen.Stages, explore.WorldS
 - The plan view: C2-22.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

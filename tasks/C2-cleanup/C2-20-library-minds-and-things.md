@@ -1,7 +1,7 @@
 ---
 id: C2-20
 title: "Content library: drives, things, telling and recruits"
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-17-rules-legal-sets]]"]
@@ -47,3 +47,5 @@ Drives rising and being satisfied, affordances, taking, putting and consuming, s
 - The mind controller and the planners: C2-21.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.
