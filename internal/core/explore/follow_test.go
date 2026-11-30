@@ -11,7 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -107,7 +107,7 @@ func TestDownTheDescentTheFollowerTrailsSingleFileNeverSharingACell(t *testing.T
 	for range 10 {
 		fx.step("e")
 		fx.standingApart()
-		if d := hexmap.Distance(fx.pos(leader).At.Hex, fx.pos(follower).At.Hex); d > 2 {
+		if d := space.Distance(fx.pos(leader).At.Hex, fx.pos(follower).At.Hex); d > 2 {
 			t.Fatalf("the follower fell %d hexes behind", d)
 		}
 	}
@@ -118,7 +118,7 @@ func TestDownTheDescentTheFollowerTrailsSingleFileNeverSharingACell(t *testing.T
 		fx.apply(fx.option("wait/event").Command)
 	}
 	fx.standingApart()
-	if d := hexmap.Distance(fx.pos(leader).At.Hex, fx.pos(follower).At.Hex); d != 1 {
+	if d := space.Distance(fx.pos(leader).At.Hex, fx.pos(follower).At.Hex); d != 1 {
 		t.Errorf("follower %d hexes from the leader, want right behind it", d)
 	}
 	if fx.pos(follower).At.Depth < 3 {

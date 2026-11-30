@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 )
 
@@ -73,7 +73,7 @@ func (p thingPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actio
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(thing ecs.Entity, _ Landmark) bool {
 		return positions.Has(thing) && positions.Has(body) &&
-			hexmap.CellDistance(positions.Get(body).At, positions.Get(thing).At) <= 1
+			space.CellDistance(positions.Get(body).At, positions.Get(thing).At) <= 1
 	})
 }
 
@@ -82,7 +82,7 @@ func (p thingPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actio
 func (p thingPicker) PickFar(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(_ ecs.Entity, mark Landmark) bool {
-		return positions.Has(body) && hexmap.KeyOf(mark.At) == hexmap.KeyOf(positions.Get(body).At)
+		return positions.Has(body) && space.KeyOf(mark.At) == space.KeyOf(positions.Get(body).At)
 	})
 }
 

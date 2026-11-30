@@ -1,14 +1,14 @@
-package hexmap
+package space
 
 import (
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // floorWorld is open air above depth 1 and rock from depth 1 down, so a body at depth 0 stands on solid ground.
-func floorWorld() *Map {
-	return NewMap(FuncSource(func(c api.Cell) Terrain {
+func floorWorld() *Space {
+	return New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth >= 1 {
 			return rock
 		}
@@ -16,28 +16,28 @@ func floorWorld() *Map {
 	}), Prisms{})
 }
 
-func dig(t *testing.T, m *Map, cells ...api.Cell) {
+func dig(t *testing.T, m *Space, cells ...kernel.Cell) {
 	t.Helper()
 	for _, c := range cells {
-		if err := m.Set(c, air); err != nil {
+		if err := m.Edit(c, air); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-func raise(t *testing.T, m *Map, cells ...api.Cell) {
+func raise(t *testing.T, m *Space, cells ...kernel.Cell) {
 	t.Helper()
 	for _, c := range cells {
-		if err := m.Set(c, rock); err != nil {
+		if err := m.Edit(c, rock); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-func defaultStepRules() StepRules { return StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8} }
+func defaultStepRules() MoveProfile { return MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8} }
 
-func shaft(depth int) []api.Cell {
-	cells := make([]api.Cell, 0, depth)
+func shaft(depth int) []kernel.Cell {
+	cells := make([]kernel.Cell, 0, depth)
 	for d := 1; d <= depth; d++ {
 		cells = append(cells, cell(1, 0, d))
 	}
@@ -51,9 +51,9 @@ func TestStep(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		raise  []api.Cell
-		dig    []api.Cell
-		rules  StepRules
+		raise  []kernel.Cell
+		dig    []kernel.Cell
+		rules  MoveProfile
 		want   Step
 		wantOK bool
 	}{
@@ -64,28 +64,28 @@ func TestStep(t *testing.T) {
 		},
 		{
 			name:   "up one",
-			raise:  []api.Cell{east},
+			raise:  []kernel.Cell{east},
 			want:   Step{To: Link{Cell: cell(1, 0, -1)}, Kind: StepUp},
 			wantOK: true,
 		},
 		{
 			name:  "up two refused",
-			raise: []api.Cell{east, cell(1, 0, -1)},
+			raise: []kernel.Cell{east, cell(1, 0, -1)},
 		},
 		{
 			name:   "up two allowed with a higher limit",
-			raise:  []api.Cell{east, cell(1, 0, -1)},
-			rules:  StepRules{MaxStepUp: 2, MaxStepDown: 1, MaxDrop: 8},
+			raise:  []kernel.Cell{east, cell(1, 0, -1)},
+			rules:  MoveProfile{MaxStepUp: 2, MaxStepDown: 1, MaxDrop: 8},
 			want:   Step{To: Link{Cell: cell(1, 0, -2)}, Kind: StepUp},
 			wantOK: true,
 		},
 		{
 			name:  "up refused without headroom",
-			raise: []api.Cell{east, cell(0, 0, -1)},
+			raise: []kernel.Cell{east, cell(0, 0, -1)},
 		},
 		{
 			name:   "down one",
-			dig:    []api.Cell{cell(1, 0, 1)},
+			dig:    []kernel.Cell{cell(1, 0, 1)},
 			want:   Step{To: Link{Cell: cell(1, 0, 1)}, Kind: StepDown},
 			wantOK: true,
 		},
@@ -112,10 +112,10 @@ func TestStep(t *testing.T) {
 			raise(t, m, tt.raise...)
 			dig(t, m, tt.dig...)
 			r := tt.rules
-			if r == (StepRules{}) {
+			if r == (MoveProfile{}) {
 				r = rules
 			}
-			got, ok, err := m.Step(from, api.DirE, r)
+			got, ok, err := m.Step(from, kernel.DirE, r)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -127,17 +127,17 @@ func TestStep(t *testing.T) {
 }
 
 func TestStepRejectsBadDirection(t *testing.T) {
-	if _, ok, err := floorWorld().Step(cell(0, 0, 0), api.Dir(9), defaultStepRules()); ok || err == nil {
+	if _, ok, err := floorWorld().Step(cell(0, 0, 0), kernel.Dir(9), defaultStepRules()); ok || err == nil {
 		t.Errorf("Step with a bad direction = %v, %v; want an error", ok, err)
 	}
 }
 
 // TestStepKeepsOverlappingTunnelsApart crosses two tunnels over the same hexes at depths 0 and 4.
 func TestStepKeepsOverlappingTunnelsApart(t *testing.T) {
-	inTunnel := func(c api.Cell) bool {
+	inTunnel := func(c kernel.Cell) bool {
 		return c.Hex.R == 0 && c.Hex.Q >= 0 && c.Hex.Q <= 5 && (c.Depth == 0 || c.Depth == 4)
 	}
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if inTunnel(c) {
 			return air
 		}
@@ -147,7 +147,7 @@ func TestStepKeepsOverlappingTunnelsApart(t *testing.T) {
 	for _, depth := range []int{0, 4} {
 		for q := range 6 {
 			from := cell(q, 0, depth)
-			for dir := api.DirE; dir.Valid(); dir++ {
+			for dir := kernel.DirE; dir.Valid(); dir++ {
 				step, ok, err := m.Step(from, dir, defaultStepRules())
 				if err != nil {
 					t.Fatal(err)

@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 
@@ -18,8 +18,8 @@ const joinReach = 24
 type joinWorld struct {
 	fixed *explore.WorldSource
 	src   *worldgen.Source
-	m     *hexmap.Map
-	caves *hexmap.Map
+	m     *space.Space
+	caves *space.Space
 }
 
 func newJoinWorld(tb testing.TB, seed, exportCount uint64) joinWorld {
@@ -59,14 +59,14 @@ func newJoinWorld(tb testing.TB, seed, exportCount uint64) joinWorld {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	m := hexmap.NewMap(src, hexmap.Prisms{})
+	m := space.New(src, space.Prisms{})
 	m.SetBounds(fixed.Bounds(), edge)
-	caves := hexmap.NewMap(cavesOnly, hexmap.Prisms{})
+	caves := space.New(cavesOnly, space.Prisms{})
 	caves.SetBounds(fixed.Bounds(), edge)
 	return joinWorld{fixed: fixed, src: src, m: m, caves: caves}
 }
 
-func (w joinWorld) at(tb testing.TB, m *hexmap.Map, cell api.Cell) hexmap.Terrain {
+func (w joinWorld) at(tb testing.TB, m *space.Space, cell api.Cell) space.Terrain {
 	tb.Helper()
 	terrain, err := m.At(cell)
 	if err != nil {
@@ -134,11 +134,11 @@ func TestJoinLeadsEveryOpeningOut(t *testing.T) {
 func (w joinWorld) touchesCave(tb testing.TB, cell api.Cell) bool {
 	tb.Helper()
 	isCave := func(c api.Cell) bool { return !w.fixed.Covers(c) && !w.at(tb, w.caves, c).Solid }
-	if isCave(cell) || isCave(hexmap.Prisms{}.Below(cell).Cell) {
+	if isCave(cell) || isCave(space.Prisms{}.Below(cell).Cell) {
 		return true
 	}
 	for dir := range api.Dir(api.DirCount) {
-		if isCave(hexmap.Prisms{}.Neighbor(cell, dir).Cell) {
+		if isCave(space.Prisms{}.Neighbor(cell, dir).Cell) {
 			return true
 		}
 	}
@@ -148,7 +148,7 @@ func (w joinWorld) touchesCave(tb testing.TB, cell api.Cell) bool {
 func (w joinWorld) cavesWithin(tb testing.TB, from api.Cell, distance int) bool {
 	tb.Helper()
 	for _, cell := range w.caves.CellsIn(from.Hex, distance, max(0, from.Depth-distance), from.Depth+distance) {
-		if hexmap.CellDistance(cell, from) <= distance && !w.at(tb, w.caves, cell).Solid && !w.fixed.Covers(cell) {
+		if space.CellDistance(cell, from) <= distance && !w.at(tb, w.caves, cell).Solid && !w.fixed.Covers(cell) {
 			return true
 		}
 	}
@@ -159,7 +159,7 @@ func TestJoinKeepsPlaces(t *testing.T) {
 	w := newJoinWorld(t, 5, 1)
 	for r := range 3 {
 		for q := range 6 {
-			key := hexmap.ChunkKey{Q: q, R: r}
+			key := space.ChunkKey{Q: q, R: r}
 			got, err := w.src.Chunk(key)
 			if err != nil {
 				t.Fatal(err)
@@ -169,9 +169,9 @@ func TestJoinKeepsPlaces(t *testing.T) {
 				t.Fatal(err)
 			}
 			origin := key.Origin()
-			for depth := range hexmap.ChunkSize {
-				for y := range hexmap.ChunkSize {
-					for x := range hexmap.ChunkSize {
+			for depth := range space.ChunkSize {
+				for y := range space.ChunkSize {
+					for x := range space.ChunkSize {
 						cell := api.Cell{Hex: api.Hex{Q: origin.Hex.Q + x, R: origin.Hex.R + y}, Depth: depth}
 						if w.fixed.Covers(cell) && got.Get(x, y, depth) != want.Get(x, y, depth) {
 							t.Fatalf("place cell %v changed", cell)
@@ -184,14 +184,14 @@ func TestJoinKeepsPlaces(t *testing.T) {
 }
 
 func TestJoinIgnoresChunkOrder(t *testing.T) {
-	var keys []hexmap.ChunkKey
+	var keys []space.ChunkKey
 	for r := range 1 {
 		for q := range 4 {
-			keys = append(keys, hexmap.ChunkKey{Q: q, R: r, Depth: 0})
+			keys = append(keys, space.ChunkKey{Q: q, R: r, Depth: 0})
 		}
 	}
 	reference := newJoinWorld(t, 3, 0)
-	want := map[hexmap.ChunkKey]string{}
+	want := map[space.ChunkKey]string{}
 	for _, key := range keys {
 		want[key] = drawJoined(t, reference, key)
 	}
@@ -206,16 +206,16 @@ func TestJoinIgnoresChunkOrder(t *testing.T) {
 	})
 }
 
-func drawJoined(tb testing.TB, w joinWorld, key hexmap.ChunkKey) string {
+func drawJoined(tb testing.TB, w joinWorld, key space.ChunkKey) string {
 	tb.Helper()
 	chunk, err := w.src.Chunk(key)
 	if err != nil {
 		tb.Fatal(err)
 	}
-	out := make([]byte, 0, hexmap.ChunkSize*hexmap.ChunkSize*hexmap.ChunkSize)
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	out := make([]byte, 0, space.ChunkSize*space.ChunkSize*space.ChunkSize)
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				if chunk.Get(q, r, depth).Solid {
 					out = append(out, '#')
 				} else {

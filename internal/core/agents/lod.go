@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
@@ -26,14 +26,14 @@ const (
 	// agent is given up on rather than searched for across the whole world.
 	farRouteNodes = 2000
 	// placeReach bounds how far from its believed cell a promoted agent looks for ground to stand on.
-	placeReach = 2 * hexmap.ChunkSize
+	placeReach = 2 * space.ChunkSize
 )
 
 // lod is what the far system remembers between entries. It is only a cache: a world loaded from a save
 // starts without it and works it out again, to the same result.
 type lod struct {
 	valid   bool
-	members []hexmap.ChunkKey
+	members []space.ChunkKey
 	// due is the earliest far decision, while dueKnown.
 	due      int64
 	dueKnown bool
@@ -59,23 +59,23 @@ func Near(w *gameworld.World, body ecs.Entity) bool {
 	if !positions.Has(body) {
 		return true
 	}
-	return nearMembers(w, hexmap.KeyOf(positions.Get(body).At), memberChunks(w))
+	return nearMembers(w, space.KeyOf(positions.Get(body).At), memberChunks(w))
 }
 
-func nearMembers(w *gameworld.World, key hexmap.ChunkKey, members []hexmap.ChunkKey) bool {
+func nearMembers(w *gameworld.World, key space.ChunkKey, members []space.ChunkKey) bool {
 	radius := w.Content.World().NearChunks
-	return slices.ContainsFunc(members, func(m hexmap.ChunkKey) bool { return hexmap.ChunkDistance(key, m) <= radius })
+	return slices.ContainsFunc(members, func(m space.ChunkKey) bool { return space.ChunkDistance(key, m) <= radius })
 }
 
 // memberChunks lists the chunks party members stand in, each once, in key order.
-func memberChunks(w *gameworld.World) []hexmap.ChunkKey {
-	var out []hexmap.ChunkKey
+func memberChunks(w *gameworld.World) []space.ChunkKey {
+	var out []space.ChunkKey
 	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
 	for query.Next() {
 		_, pos := query.Get()
-		out = append(out, hexmap.KeyOf(pos.At))
+		out = append(out, space.KeyOf(pos.At))
 	}
-	slices.SortFunc(out, hexmap.CompareKeys)
+	slices.SortFunc(out, space.CompareKeys)
 	return slices.Compact(out)
 }
 
@@ -106,9 +106,9 @@ func promote(w *gameworld.World, body ecs.Entity) error {
 	return nil
 }
 
-// placeNear finds the free standable cell nearest from by [hexmap.CellDistance], ties by cell order.
+// placeNear finds the free standable cell nearest from by [space.CellDistance], ties by cell order.
 func placeNear(w *gameworld.World, body ecs.Entity, from api.Cell) (api.Cell, error) {
-	if w.Map == nil {
+	if w.Space() == nil {
 		return from, nil
 	}
 	held := cellsHeldByOthers(w, body)
@@ -121,9 +121,9 @@ func placeNear(w *gameworld.World, body ecs.Entity, from api.Cell) (api.Cell, er
 				radius-max(depth-from.Depth, from.Depth-depth),
 			)
 		}
-		slices.SortFunc(ring, hexmap.CompareCells)
+		slices.SortFunc(ring, space.CompareCells)
 		for _, cell := range ring {
-			ok, err := w.Map.Standable(cell)
+			ok, err := w.Space().Standable(cell)
 			if err != nil {
 				return api.Cell{}, err
 			}
@@ -144,7 +144,7 @@ func runFar(w *gameworld.World) error {
 	if !st.valid || !slices.Equal(members, st.members) {
 		st.members, st.valid = members, true
 		for _, body := range farBodies(w) {
-			if nearMembers(w, hexmap.KeyOf(ecs.NewMap[comp.Pos](w.ECS).Get(body).At), members) {
+			if nearMembers(w, space.KeyOf(ecs.NewMap[comp.Pos](w.ECS).Get(body).At), members) {
 				if err := promote(w, body); err != nil {
 					return err
 				}
@@ -197,7 +197,7 @@ type planJob struct {
 
 // decideFar has each due body arrive where its route has brought it, choose a goal, and act on its plan:
 // the plans it needs are made on other goroutines from snapshots, then adopted in UID order.
-func decideFar(w *gameworld.World, due []ecs.Entity, members []hexmap.ChunkKey) error {
+func decideFar(w *gameworld.World, due []ecs.Entity, members []space.ChunkKey) error {
 	if len(due) == 0 {
 		return nil
 	}
@@ -275,7 +275,7 @@ func planAll(jobs []planJob) {
 
 // landmarkIndex is every landmark that stands somewhere, by the chunk it stands in, each chunk's in UID
 // order: what a far body learns on reaching a chunk, in place of looking.
-func landmarkIndex(w *gameworld.World) map[hexmap.ChunkKey][]sighting {
+func landmarkIndex(w *gameworld.World) map[space.ChunkKey][]sighting {
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
 	var all []ecs.Entity
 	query := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Query()
@@ -284,10 +284,10 @@ func landmarkIndex(w *gameworld.World) map[hexmap.ChunkKey][]sighting {
 	}
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	affordances := ecs.NewMap[comp.Affordance](w.ECS)
-	index := map[hexmap.ChunkKey][]sighting{}
+	index := map[space.ChunkKey][]sighting{}
 	for _, mark := range w.SortByUID(all) {
 		at := positions.Get(mark).At
-		index[hexmap.KeyOf(at)] = append(index[hexmap.KeyOf(at)], sighting{
+		index[space.KeyOf(at)] = append(index[space.KeyOf(at)], sighting{
 			subject: w.UIDOf(mark), at: at, dead: deaths.Has(mark), gives: affordances.Get(mark).Tags,
 		})
 	}
@@ -299,8 +299,8 @@ func landmarkIndex(w *gameworld.World) map[hexmap.ChunkKey][]sighting {
 func arrive(
 	w *gameworld.World,
 	body ecs.Entity,
-	members []hexmap.ChunkKey,
-	marks map[hexmap.ChunkKey][]sighting,
+	members []space.ChunkKey,
+	marks map[space.ChunkKey][]sighting,
 ) (bool, error) {
 	cfg := w.Content.Agents()
 	uid := w.UIDOf(body)
@@ -312,12 +312,12 @@ func arrive(
 		at := far.Hops[0].At
 		far.Hops = slices.Delete(far.Hops, 0, 1)
 		ecs.NewMap[comp.Pos](w.ECS).Get(body).At = at
-		for _, mark := range marks[hexmap.KeyOf(at)] {
+		for _, mark := range marks[space.KeyOf(at)] {
 			if mark.subject != uid {
 				learnSighting(w, body, cfg, mark)
 			}
 		}
-		if nearMembers(w, hexmap.KeyOf(at), members) {
+		if nearMembers(w, space.KeyOf(at), members) {
 			return true, promote(w, body)
 		}
 	}
@@ -398,10 +398,10 @@ func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 		return false, err
 	}
 	var hops []comp.FarHop
-	if hexmap.KeyOf(from) == hexmap.KeyOf(goal) {
-		hops = []comp.FarHop{{At: goal, Arrive: w.Now + ticks*int64(max(1, hexmap.CellDistance(from, goal)))}}
+	if space.KeyOf(from) == space.KeyOf(goal) {
+		hops = []comp.FarHop{{At: goal, Arrive: w.Now + ticks*int64(max(1, space.CellDistance(from, goal)))}}
 	} else {
-		route, found, err := graph.RouteFrom(from, hexmap.KeyOf(goal), farRouteNodes)
+		route, found, err := graph.RouteFrom(from, space.KeyOf(goal), farRouteNodes)
 		if err != nil || !found {
 			return false, err
 		}
@@ -426,7 +426,7 @@ func wanderFar(w *gameworld.World, body ecs.Entity) (bool, error) {
 		return false, nil
 	}
 	from := ecs.NewMap[comp.Pos](w.ECS).Get(body).At
-	links, err := graph.Neighbors(hexmap.KeyOf(from))
+	links, err := graph.Neighbors(space.KeyOf(from))
 	if err != nil || len(links) == 0 {
 		return false, err
 	}

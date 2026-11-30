@@ -19,7 +19,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -94,9 +94,9 @@ func newRing(t *testing.T, at map[string]int) *ring {
 	r.g, r.w, _ = gametest.Start(t, game.Config{
 		Seed: 1, Content: reg,
 		Install: func(w *gameworld.World, _ *clock.Clock) error {
-			w.Map = hexmap.NewMap(hexmap.FuncSource(func(api.Cell) hexmap.Terrain {
-				return hexmap.Terrain{ID: "terrain.air"}
-			}), hexmap.Prisms{})
+			w.BuildSpace(space.FuncSource(func(api.Cell) space.Terrain {
+				return space.Terrain{ID: "terrain.air"}
+			}), space.Prisms{})
 			return nil
 		},
 		Spawn: func(w *gameworld.World, _ *clock.Clock) error {

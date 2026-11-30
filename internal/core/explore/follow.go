@@ -34,7 +34,7 @@ func (follower) Decide(w *gameworld.World, body ecs.Entity) error {
 		return nil
 	}
 	me, them := *positions.Get(body), *positions.Get(ahead)
-	m := w.Map
+	m := w.Space()
 	if m == nil {
 		return nil
 	}
@@ -78,16 +78,16 @@ func memberAhead(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 
 // dirTo finds the direction of the one step from a body's position that ends in the cell.
 func dirTo(w *gameworld.World, from comp.Pos, cell api.Cell) (api.Dir, bool, error) {
-	if w.Map == nil {
+	if w.Space() == nil {
 		return 0, false, nil
 	}
-	return w.Map.DirTo(from.At, cell, stateOf(w).rules)
+	return w.Space().DirTo(from.At, cell, stateOf(w).rules)
 }
 
 // stepTo steps the body one step in a direction, unless somebody stands there or the step is not
 // allowed, in which case it does nothing.
 func stepTo(w *gameworld.World, body ecs.Entity, from comp.Pos, dir api.Dir) error {
-	step, can, err := w.Map.Step(from.At, dir, stateOf(w).rules)
+	step, can, err := w.Space().Step(from.At, dir, stateOf(w).rules)
 	if err != nil || !can {
 		return err
 	}

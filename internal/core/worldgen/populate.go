@@ -9,7 +9,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Spawn is a body a chunk starts with: a template and the cell it stands in.
@@ -29,17 +29,17 @@ func (s *Source) ExportCount() uint64 { return s.exportCount }
 // Each such cell draws once. Of the geography's spawn entries whose depth band holds the cell, an entry with
 // weight w and density d takes the share w*d/W of the draw, where W is the sum of those entries' weights;
 // what the entries leave of it is no body. It is a pure function of the seed, export count and chunk key.
-func (s *Source) Populate(key hexmap.ChunkKey) ([]Spawn, error) {
+func (s *Source) Populate(key space.ChunkKey) ([]Spawn, error) {
 	if len(s.spawns) == 0 || !s.touchesBounds(key) {
 		return nil, nil
 	}
-	ground := &groundReader{source: s, chunks: map[hexmap.ChunkKey]*hexmap.Chunk{}}
+	ground := &groundReader{source: s, chunks: map[space.ChunkKey]*space.Chunk{}}
 	gen := s.streams.Derived("procgen", s.salt(key, len(s.stages), PopulateName))
 	origin := key.Origin()
 	var spawns []Spawn
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				cell := api.Cell{Hex: api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: origin.Depth + depth}
 				if !s.bounds.Contains(cell) || s.fixed.Covers(cell) {
 					continue
@@ -126,16 +126,16 @@ func (s *Source) spawnsAt(depth int) ([]content.GeographySpawn, float64) {
 
 type groundReader struct {
 	source *Source
-	chunks map[hexmap.ChunkKey]*hexmap.Chunk
+	chunks map[space.ChunkKey]*space.Chunk
 }
 
-func (g *groundReader) terrain(cell api.Cell) (hexmap.Terrain, error) {
-	key := hexmap.KeyOf(cell)
+func (g *groundReader) terrain(cell api.Cell) (space.Terrain, error) {
+	key := space.KeyOf(cell)
 	chunk, ok := g.chunks[key]
 	if !ok {
 		var err error
 		if chunk, err = g.source.Chunk(key); err != nil {
-			return hexmap.Terrain{}, fmt.Errorf("worldgen: populate: %w", err)
+			return space.Terrain{}, fmt.Errorf("worldgen: populate: %w", err)
 		}
 		g.chunks[key] = chunk
 	}
@@ -150,7 +150,7 @@ func (g *groundReader) standable(cell api.Cell) (bool, error) {
 	if err != nil || here.Solid {
 		return false, err
 	}
-	below := hexmap.Prisms{}.Below(cell).Cell
+	below := space.Prisms{}.Below(cell).Cell
 	if !g.source.bounds.Contains(below) {
 		return true, nil
 	}

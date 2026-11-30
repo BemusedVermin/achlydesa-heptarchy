@@ -1,11 +1,10 @@
-package hexmap
+package space
 
 import (
 	"slices"
 
 	hex "github.com/gravitton/hexagon"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -15,7 +14,7 @@ import (
 // A cell is visible when the line crosses no opaque cell other than the target, so walls are visible and what is
 // behind them is not. Depth is interpolated linearly along the hex line; where it is fractional, the line is clear
 // if either the sequence of cells above or the sequence below is clear.
-func (m *Map) Visible(from api.Cell, radius, depthRange int) ([]api.Cell, error) {
+func (m *Space) Visible(from kernel.Cell, radius, depthRange int) ([]kernel.Cell, error) {
 	key := sightKey{from: from, radius: radius, depthRange: depthRange}
 	if cells, ok := m.sights[key]; ok {
 		return slices.Clone(cells), nil
@@ -25,15 +24,15 @@ func (m *Map) Visible(from api.Cell, radius, depthRange int) ([]api.Cell, error)
 		return nil, err
 	}
 	if m.sights == nil || len(m.sights) >= maxSights {
-		m.sights = map[sightKey][]api.Cell{}
+		m.sights = map[sightKey][]kernel.Cell{}
 	}
 	m.sights[key] = slices.Clone(cells)
 	return cells, nil
 }
 
-// Sees reports whether to is in [Map.Visible] from from, without working out every visible cell: it is
+// Sees reports whether to is in [Space.Visible] from from, without working out every visible cell: it is
 // cheaper when only a few cells are asked about, as when an agent looks at the bodies around it.
-func (m *Map) Sees(from, to api.Cell, radius, depthRange int) (bool, error) {
+func (m *Space) Sees(from, to kernel.Cell, radius, depthRange int) (bool, error) {
 	if Distance(from.Hex, to.Hex) > radius || max(from.Depth-to.Depth, to.Depth-from.Depth) > depthRange {
 		return false, nil
 	}
@@ -42,16 +41,16 @@ func (m *Map) Sees(from, to api.Cell, radius, depthRange int) (bool, error) {
 
 // sightKey is what a Visible result depends on, besides the terrain.
 type sightKey struct {
-	from               api.Cell
+	from               kernel.Cell
 	radius, depthRange int
 }
 
-// maxSights bounds the Visible results a map remembers; past it the memory starts over.
+// maxSights bounds the Visible results a space remembers; past it the memory starts over.
 const maxSights = 4096
 
-func (m *Map) computeVisible(from api.Cell, radius, depthRange int) ([]api.Cell, error) {
+func (m *Space) computeVisible(from kernel.Cell, radius, depthRange int) ([]kernel.Cell, error) {
 	candidates := m.CellsIn(from.Hex, radius, from.Depth-depthRange, from.Depth+depthRange)
-	out := make([]api.Cell, 0, len(candidates))
+	out := make([]kernel.Cell, 0, len(candidates))
 	for _, target := range candidates {
 		visible, err := m.clearLine(from, target)
 		if err != nil {
@@ -65,7 +64,7 @@ func (m *Map) computeVisible(from api.Cell, radius, depthRange int) ([]api.Cell,
 }
 
 // clearLine reports whether no opaque cell lies strictly between from and to along the sight line.
-func (m *Map) clearLine(from, to api.Cell) (bool, error) {
+func (m *Space) clearLine(from, to kernel.Cell) (bool, error) {
 	line := hex.Pt(from.Hex.Q, from.Hex.R).LineTo(hex.Pt(to.Hex.Q, to.Hex.R))
 	steps := len(line) - 1
 	dd := to.Depth - from.Depth
@@ -81,14 +80,14 @@ func (m *Map) clearLine(from, to api.Cell) (bool, error) {
 		if num%steps != 0 {
 			high = low + 1
 		}
-		at := api.Hex{Q: line[i].Q, R: line[i].R}
-		lowOpaque, err := m.opaque(api.Cell{Hex: at, Depth: low})
+		at := kernel.Hex{Q: line[i].Q, R: line[i].R}
+		lowOpaque, err := m.opaque(kernel.Cell{Hex: at, Depth: low})
 		if err != nil {
 			return false, err
 		}
 		highOpaque := lowOpaque
 		if high != low {
-			if highOpaque, err = m.opaque(api.Cell{Hex: at, Depth: high}); err != nil {
+			if highOpaque, err = m.opaque(kernel.Cell{Hex: at, Depth: high}); err != nil {
 				return false, err
 			}
 		}
@@ -102,10 +101,10 @@ func (m *Map) clearLine(from, to api.Cell) (bool, error) {
 }
 
 // clearColumn checks the cells strictly between two cells sharing a hex.
-func (m *Map) clearColumn(from, to api.Cell) (bool, error) {
+func (m *Space) clearColumn(from, to kernel.Cell) (bool, error) {
 	lo, hi := min(from.Depth, to.Depth), max(from.Depth, to.Depth)
 	for depth := lo + 1; depth < hi; depth++ {
-		opaque, err := m.opaque(api.Cell{Hex: from.Hex, Depth: depth})
+		opaque, err := m.opaque(kernel.Cell{Hex: from.Hex, Depth: depth})
 		if err != nil || opaque {
 			return false, err
 		}
@@ -113,15 +112,15 @@ func (m *Map) clearColumn(from, to api.Cell) (bool, error) {
 	return true, nil
 }
 
-func (m *Map) opaque(c api.Cell) (bool, error) {
+func (m *Space) opaque(c kernel.Cell) (bool, error) {
 	t, err := m.At(c)
 	return t.Opaque, err
 }
 
 // Distance is the number of hex steps between two cells of a layer, ignoring depth.
-func Distance(a, b api.Hex) int { return kernel.Distance(a, b) }
+func Distance(a, b kernel.Hex) int { return kernel.Distance(a, b) }
 
 // CellDistance is the hex distance between two cells plus their difference in depth.
-func CellDistance(a, b api.Cell) int {
+func CellDistance(a, b kernel.Cell) int {
 	return Distance(a.Hex, b.Hex) + max(a.Depth-b.Depth, b.Depth-a.Depth)
 }

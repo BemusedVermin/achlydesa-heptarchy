@@ -8,7 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 
@@ -19,18 +19,18 @@ var ErrOverlap = errors.New("explore: the piece overlaps what is already stamped
 // ErrOutside is returned by [WorldSource.Stamp] when the piece would cover a cell outside the world.
 var ErrOutside = errors.New("explore: the piece reaches outside the world")
 
-// WorldSource is a [hexmap.Source] for the one world: every place's layers at its position, and every
-// stamped piece, set in the world's fill. A [hexmap.Map] over it takes [WorldSource.Bounds] and
+// WorldSource is a [space.Source] for the one world: every place's layers at its position, and every
+// stamped piece, set in the world's fill. A [space.Space] over it takes [WorldSource.Bounds] and
 // [WorldSource.Edge].
 type WorldSource struct {
-	fill, edge, open hexmap.Terrain
-	bounds           hexmap.Bounds
-	authored         map[hexmap.ChunkKey][]placed
+	fill, edge, open space.Terrain
+	bounds           space.Bounds
+	authored         map[space.ChunkKey][]placed
 	covered          map[api.Cell]bool
 	// ground holds the unauthored cells right below an open authored cell. They keep the fill, so the
 	// generated deep never carves the floor out from under a place or a piece.
 	ground    map[api.Cell]bool
-	places    []hexmap.Footprint
+	places    []space.Footprint
 	marks     map[placeMark]api.Cell
 	spawns    []Spawn
 	landmarks []Landmark
@@ -55,11 +55,11 @@ type Stamped struct {
 func NewWorldSource(reg *content.Registry, seed uint64) (*WorldSource, error) {
 	world := reg.World()
 	src := &WorldSource{
-		bounds: hexmap.Bounds{
+		bounds: space.Bounds{
 			MaxCol: world.Cols - 1, MaxRow: world.Rows - 1,
 			MinDepth: world.MinDepth, MaxDepth: world.MaxDepth,
 		},
-		authored: map[hexmap.ChunkKey][]placed{},
+		authored: map[space.ChunkKey][]placed{},
 		marks:    map[placeMark]api.Cell{},
 		covered:  map[api.Cell]bool{},
 		ground:   map[api.Cell]bool{},
@@ -78,7 +78,7 @@ func NewWorldSource(reg *content.Registry, seed uint64) (*WorldSource, error) {
 		def, _ := reg.Place(id)
 		at := def.At
 		drawn, err := draw(reg, def.Layout(), src.open, func(col, row, depth int) api.Cell {
-			return api.Cell{Hex: hexmap.FromOffsetOddR(at.Col+col, at.Row+row), Depth: at.Depth + depth}
+			return api.Cell{Hex: space.FromOffsetOddR(at.Col+col, at.Row+row), Depth: at.Depth + depth}
 		})
 		if err != nil {
 			return nil, fmt.Errorf("place %q: %w", id, err)
@@ -87,8 +87,8 @@ func NewWorldSource(reg *content.Registry, seed uint64) (*WorldSource, error) {
 		for name, cell := range drawn.marks {
 			src.marks[placeMark{place: id, name: name}] = cell
 		}
-		slices.SortFunc(drawn.openings, hexmap.CompareCells)
-		src.places = append(src.places, hexmap.Footprint{Place: id, Openings: drawn.openings})
+		slices.SortFunc(drawn.openings, space.CompareCells)
+		src.places = append(src.places, space.Footprint{Place: id, Openings: drawn.openings})
 	}
 	for _, id := range reg.SettlementIDs() {
 		if err := src.stampSettlement(reg, id, seed); err != nil {
@@ -117,8 +117,8 @@ func (s *WorldSource) stampLandmark(reg *content.Registry, geography api.Content
 		return fmt.Errorf("landmark %d of %q: %w", index, geography, err)
 	}
 	doors := slices.Clone(stamped.Doors)
-	slices.SortFunc(doors, hexmap.CompareCells)
-	s.places = append(s.places, hexmap.Footprint{Place: placement.Piece, Openings: doors})
+	slices.SortFunc(doors, space.CompareCells)
+	s.places = append(s.places, space.Footprint{Place: placement.Piece, Openings: doors})
 	return nil
 }
 
@@ -141,12 +141,12 @@ func (s *WorldSource) stampSettlement(reg *content.Registry, id api.ContentID, s
 			}
 		}
 	}
-	s.places = append(s.places, hexmap.Footprint{Place: id, Openings: layout.Exits})
+	s.places = append(s.places, space.Footprint{Place: id, Openings: layout.Exits})
 	return nil
 }
 
 // Stamp sets a piece into the world with its column 0, row 0 and depth 0 at the cell at, turned about
-// that cell as [hexmap.Rotate] turns a hex. Its spawns and landmarks follow everything stamped before
+// that cell as [space.Rotate] turns a hex. Its spawns and landmarks follow everything stamped before
 // it, so callers stamp in a fixed order. A refused piece changes nothing. Stamp before a map loads any
 // chunk from the source, since a loaded chunk keeps what it was loaded with.
 func (s *WorldSource) Stamp(
@@ -163,7 +163,7 @@ func (s *WorldSource) Stamp(
 		return Stamped{}, fmt.Errorf("explore: stamp %q: rotation %d is not a direction", piece, rotation)
 	}
 	drawn, err := draw(reg, def.Layout(), s.open, func(col, row, depth int) api.Cell {
-		turned := hexmap.Rotate(hexmap.FromOffsetOddR(col, row), rotation)
+		turned := space.Rotate(space.FromOffsetOddR(col, row), rotation)
 		return api.Cell{Hex: api.Hex{Q: at.Hex.Q + turned.Q, R: at.Hex.R + turned.R}, Depth: at.Depth + depth}
 	})
 	if err != nil {
@@ -184,7 +184,7 @@ func (s *WorldSource) Stamp(
 // add sets a drawing's cells into the world and keeps its spawns and landmarks as those of id.
 func (s *WorldSource) add(id api.ContentID, drawn drawing) {
 	for _, p := range drawn.cells {
-		key := hexmap.KeyOf(p.cell)
+		key := space.KeyOf(p.cell)
 		s.authored[key] = append(s.authored[key], p)
 		s.covered[p.cell] = true
 	}
@@ -207,18 +207,18 @@ func (s *WorldSource) Covers(cell api.Cell) bool { return s.covered[cell] || s.g
 
 // Places lists the openings of every place, settlement and landmark: places in ID order, then
 // settlements, then landmarks.
-func (s *WorldSource) Places() []hexmap.Footprint { return slices.Clone(s.places) }
+func (s *WorldSource) Places() []space.Footprint { return slices.Clone(s.places) }
 
-// Chunk implements [hexmap.Source].
-func (s *WorldSource) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+// Chunk implements [space.Source].
+func (s *WorldSource) Chunk(key space.ChunkKey) (*space.Chunk, error) {
 	return filledChunk(key, s.fill, s.authored[key]), nil
 }
 
 // Bounds is the box of cells the world holds.
-func (s *WorldSource) Bounds() hexmap.Bounds { return s.bounds }
+func (s *WorldSource) Bounds() space.Bounds { return s.bounds }
 
 // Edge is the terrain beyond the bounds.
-func (s *WorldSource) Edge() hexmap.Terrain { return s.edge }
+func (s *WorldSource) Edge() space.Terrain { return s.edge }
 
 // Mark returns the world cell of the named mark of a place.
 func (s *WorldSource) Mark(place api.ContentID, name string) (api.Cell, bool) {
@@ -233,9 +233,9 @@ func (s *WorldSource) Spawns() []Spawn { return slices.Clone(s.spawns) }
 // Landmarks lists every landmark mark, in the order of [WorldSource.Spawns].
 func (s *WorldSource) Landmarks() []Landmark { return slices.Clone(s.landmarks) }
 
-// ChunkKeys lists the chunks any place or stamped piece covers, sorted by [hexmap.CompareKeys].
-func (s *WorldSource) ChunkKeys() []hexmap.ChunkKey {
+// ChunkKeys lists the chunks any place or stamped piece covers, sorted by [space.CompareKeys].
+func (s *WorldSource) ChunkKeys() []space.ChunkKey {
 	keys := slices.Collect(maps.Keys(s.authored))
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	return keys
 }

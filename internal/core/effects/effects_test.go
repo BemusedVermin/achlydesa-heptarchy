@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -52,9 +52,9 @@ func newFixture(t *testing.T) *fixture {
 	}
 	timeline.SetVisible(fx.w, func(*gameworld.World, ecs.Entity) bool { return true })
 	timeline.SetChannels(fx.w, fx.channelsOf)
-	fx.w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
-		return hexmap.Terrain{ID: "terrain.air", Opaque: c.Hex == api.Hex{Q: 3, R: 0} && c.Depth == 0}
-	}), hexmap.Prisms{})
+	fx.w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
+		return space.Terrain{ID: "terrain.air", Opaque: c.Hex == api.Hex{Q: 3, R: 0} && c.Depth == 0}
+	}), space.Prisms{})
 	fx.s = fx.spawn(t, "idle", 0)
 	fx.a = fx.spawn(t, timeline.PlayerController, 2)
 	fx.b = fx.spawn(t, "idle", -2)
@@ -202,15 +202,11 @@ func TestSightHidesWallsAndDistance(t *testing.T) {
 	}
 }
 
-func TestSelectorsWithNoSourceOrMap(t *testing.T) {
+func TestSelectorsWithNoSource(t *testing.T) {
 	fx := newFixture(t)
 	sel, _ := effects.ParseBodies("others")
 	if got, err := sel.Resolve(&effects.Context{World: fx.w}); err != nil || len(got) != 0 {
 		t.Errorf("others with no source = %v, %v; want none", got, err)
-	}
-	fx.w.Map = nil
-	if got, err := sel.Resolve(fx.ctx()); err != nil || len(got) != 0 {
-		t.Errorf("others with no map = %v, %v; want none", got, err)
 	}
 }
 

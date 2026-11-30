@@ -8,7 +8,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 func TestWorldSourcePlacesEachPlaceInTheFill(t *testing.T) {
@@ -43,11 +43,11 @@ func TestWorldSourcePlacesEachPlaceInTheFill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	world := hexmap.NewMap(src, hexmap.Prisms{})
+	world := space.New(src, space.Prisms{})
 	world.SetBounds(src.Bounds(), src.Edge())
 
 	cell := func(col, row, depth int) api.Cell {
-		return api.Cell{Hex: hexmap.FromOffsetOddR(col, row), Depth: depth}
+		return api.Cell{Hex: space.FromOffsetOddR(col, row), Depth: depth}
 	}
 	tests := []struct {
 		name string

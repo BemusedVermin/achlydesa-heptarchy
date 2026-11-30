@@ -7,7 +7,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -42,21 +42,21 @@ type goToPicker struct{}
 
 func (goToPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if step.Target == nil || w.Map == nil || !positions.Has(body) {
+	if step.Target == nil || w.Space() == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
 	}
 	from := positions.Get(body)
 	rules := actions.StepRules(w)
 	held := cellsHeldByOthers(w, body)
 	goal := step.Target.At
-	route, found, err := w.Map.Path(from.At, goal, rules, avoidHeldCells(held, goal), walkNodes)
+	route, found, err := w.Space().Path(from.At, goal, rules, avoidHeldCells(held, goal), walkNodes)
 	if err == nil && !found {
-		route, found, err = w.Map.Path(from.At, goal, rules, nil, walkNodes)
+		route, found, err = w.Space().Path(from.At, goal, rules, nil, walkNodes)
 	}
 	if err != nil || !found || len(route) < 2 {
 		return actions.Intent{}, false, err
 	}
-	dir, can, err := w.Map.DirTo(from.At, route[1], rules)
+	dir, can, err := w.Space().DirTo(from.At, route[1], rules)
 	if err != nil || !can {
 		return actions.Intent{}, false, err
 	}
@@ -72,7 +72,7 @@ func (goToPicker) Finished(w *gameworld.World, body ecs.Entity, step Step) bool 
 	if from == step.Target.At {
 		return true
 	}
-	return step.Target.Subject != 0 && hexmap.CellDistance(from, step.Target.At) <= w.Content.Agents().NearRadius
+	return step.Target.Subject != 0 && space.CellDistance(from, step.Target.At) <= w.Content.Agents().NearRadius
 }
 
 // wanderPicker aims a step action at a random open direction, never back into the cell the agent
@@ -81,7 +81,7 @@ type wanderPicker struct{}
 
 func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Map == nil || !positions.Has(body) {
+	if w.Space() == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
 	}
 	from := positions.Get(body)
@@ -94,7 +94,7 @@ func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 	rules := actions.StepRules(w)
 	var open, forward []api.Dir
 	for dir := range api.Dir(api.DirCount) {
-		step, can, err := w.Map.Step(from.At, dir, rules)
+		step, can, err := w.Space().Step(from.At, dir, rules)
 		if err != nil {
 			return actions.Intent{}, false, err
 		}
@@ -128,8 +128,8 @@ func cellsHeldByOthers(w *gameworld.World, self ecs.Entity) map[api.Cell]bool {
 	return held
 }
 
-func avoidHeldCells(held map[api.Cell]bool, goal api.Cell) func(hexmap.Step) float64 {
-	return func(step hexmap.Step) float64 {
+func avoidHeldCells(held map[api.Cell]bool, goal api.Cell) func(space.Step) float64 {
+	return func(step space.Step) float64 {
 		if held[step.To.Cell] && step.To.Cell != goal {
 			return heldCellCost
 		}

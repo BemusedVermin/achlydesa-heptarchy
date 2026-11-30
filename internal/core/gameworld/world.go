@@ -6,7 +6,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -20,8 +20,8 @@ type World struct {
 	Commands *Commands
 	Views    *Views
 	Codec    *api.Codec
-	// Map is the world's cells: nil until explore builds it from content.
-	Map *hexmap.Map
+	// space is the world's cells: nil until BuildSpace.
+	space *space.Space
 	// Content is the loaded content; game.New sets it.
 	Content *content.Registry
 	// Now is the current tick; only clock writes it.
@@ -34,6 +34,16 @@ type World struct {
 	maps     *mappers
 	spawners []Spawner
 	byUID    map[api.UID]ecs.Entity
+}
+
+// Space returns the world's cells, or nil when content has built none. Every change to a cell goes
+// through its methods.
+func (w *World) Space() *space.Space { return w.space }
+
+// BuildSpace replaces the world's cells with a space that loads chunks from src on first use.
+func (w *World) BuildSpace(src space.Source, topo space.Topology) *space.Space {
+	w.space = space.New(src, topo)
+	return w.space
 }
 
 // NewWorld returns an empty world whose random streams derive from seed.

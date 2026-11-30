@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
@@ -106,7 +106,7 @@ func Known(w *gameworld.World, body ecs.Entity, tag api.ContentID) ([]Landmark, 
 	}
 	slices.SortFunc(out, func(a, b Landmark) int {
 		return cmp.Or(
-			cmp.Compare(hexmap.CellDistance(from, a.At), hexmap.CellDistance(from, b.At)),
+			cmp.Compare(space.CellDistance(from, a.At), space.CellDistance(from, b.At)),
 			cmp.Compare(a.Subject, b.Subject),
 		)
 	})
@@ -142,8 +142,8 @@ func KnownGround(w *gameworld.World, body ecs.Entity) ([]Ground, error) {
 	slices.SortFunc(out, func(a, b Ground) int {
 		return cmp.Or(
 			cmp.Compare(a.Level, b.Level),
-			cmp.Compare(hexmap.CellDistance(from, a.At), hexmap.CellDistance(from, b.At)),
-			hexmap.CompareCells(a.At, b.At),
+			cmp.Compare(space.CellDistance(from, a.At), space.CellDistance(from, b.At)),
+			space.CompareCells(a.At, b.At),
 		)
 	})
 	return out, nil

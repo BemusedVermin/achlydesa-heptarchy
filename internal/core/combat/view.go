@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
@@ -26,12 +26,12 @@ const unknownMaterial = "?"
 // seenCells is the set of cells a body at a position sees, by the alert's sight.
 func seenCells(w *gameworld.World, from comp.Pos) (map[api.Cell]bool, error) {
 	cfg := w.Content.Combat()
-	m := w.Map
+	m := w.Space()
 	if m == nil {
 		return nil, nil
 	}
 	// A body in an unloaded chunk sees nothing: looking would load the ground of every creature in the world.
-	if !m.IsLoaded(hexmap.KeyOf(from.At)) {
+	if !m.IsLoaded(space.KeyOf(from.At)) {
 		return nil, nil
 	}
 	cells, err := m.Visible(from.At, cfg.SightRadius, cfg.SightDepth)

@@ -286,7 +286,7 @@ func TestAnUnreachableLedgeDoesNotHideTheWallBesideIt(t *testing.T) {
 	leader := fx.view().Party.Members[0].UID
 	at := fx.pos(leader).At
 	h := api.Hex{Q: at.Hex.Q + 2, R: at.Hex.R}
-	sight, err := fx.w.Map.Visible(at, 6, 6)
+	sight, err := fx.w.Space().Visible(at, 6, 6)
 	if err != nil || !slices.Contains(sight, api.Cell{Hex: h, Depth: -2}) {
 		t.Fatalf("the shelf at %v is not visible (%v); the test needs it in sight", h, err)
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -109,7 +109,7 @@ func buildMap(w *gameworld.World, v *api.View) error {
 		return nil
 	}
 	here := *positions.Get(focus)
-	m := w.Map
+	m := w.Space()
 	if m == nil {
 		return nil
 	}
@@ -177,7 +177,7 @@ func buildMap(w *gameworld.World, v *api.View) error {
 		if !best.wall {
 			markHeight(&cell, cfg)
 			_, canReach := reached[api.Cell{Hex: h, Depth: best.depth}]
-			cell.Unreachable = isVisible && !canReach && hexmap.Distance(h, here.At.Hex) <= cfg.PlanRange
+			cell.Unreachable = isVisible && !canReach && space.Distance(h, here.At.Hex) <= cfg.PlanRange
 		}
 		view.Cells = append(view.Cells, cell)
 	}
@@ -211,7 +211,7 @@ func markHeight(cell *api.CellView, cfg content.PartyConfig) {
 
 // nearest picks, among the candidate cells at these depths of one hex, the one nearest the focus
 // depth, the shallower on a tie.
-func nearest(w *gameworld.World, m *hexmap.Map, h api.Hex, depths []int, focus int) (drawn, bool, error) {
+func nearest(w *gameworld.World, m *space.Space, h api.Hex, depths []int, focus int) (drawn, bool, error) {
 	var best drawn
 	found := false
 	for _, depth := range depths {
@@ -233,7 +233,7 @@ func nearest(w *gameworld.World, m *hexmap.Map, h api.Hex, depths []int, focus i
 // classify says whether a cell can be drawn in the plan view and how. A standable cell is drawn
 // with the floor glyph of the solid cell beneath it; a solid cell with a horizontally adjacent open
 // cell is drawn with its wall glyph.
-func classify(w *gameworld.World, m *hexmap.Map, cell api.Cell) (drawn, bool, error) {
+func classify(w *gameworld.World, m *space.Space, cell api.Cell) (drawn, bool, error) {
 	terrain, err := m.At(cell)
 	if err != nil {
 		return drawn{}, false, err

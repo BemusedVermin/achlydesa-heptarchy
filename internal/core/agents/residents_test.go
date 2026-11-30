@@ -16,7 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
@@ -145,7 +145,7 @@ func (fx *townFixture) thirst(uid api.UID) float64 {
 
 func (fx *townFixture) distanceToLake(uid api.UID) int {
 	at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.entity(uid)).At
-	return hexmap.CellDistance(at, townLake)
+	return space.CellDistance(at, townLake)
 }
 
 func TestHaulersFillTheCisternAndResidentsDrinkFromIt(t *testing.T) {

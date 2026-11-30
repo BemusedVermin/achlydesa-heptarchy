@@ -214,11 +214,11 @@ func livingOnly(w *gameworld.World, e ecs.Entity) []ecs.Entity {
 }
 
 // bodiesInSight lists the bodies (entities on the timeline with a position) standing in a cell the
-// viewer can see, the viewer itself included. Sight is hexmap.Visible out to the party's sight
+// viewer can see, the viewer itself included. Sight is space.Visible out to the party's sight
 // radius, and as many depths up and down, until content says otherwise.
 func bodiesInSight(w *gameworld.World, viewer ecs.Entity) ([]ecs.Entity, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	m := w.Map
+	m := w.Space()
 	if !w.Alive(viewer) || !positions.Has(viewer) || m == nil {
 		return nil, nil
 	}

@@ -16,7 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
@@ -115,14 +115,14 @@ func TestMovingClayWalksToACorpseItSawAndConsumesIt(t *testing.T) {
 func farCell(tb testing.TB, w *gameworld.World, from api.Cell) api.Cell {
 	tb.Helper()
 	rules := actions.StepRules(w)
-	for _, cell := range w.Map.CellsIn(from.Hex, 5, from.Depth, from.Depth) {
-		if hexmap.CellDistance(from, cell) < 3 {
+	for _, cell := range w.Space().CellsIn(from.Hex, 5, from.Depth, from.Depth) {
+		if space.CellDistance(from, cell) < 3 {
 			continue
 		}
-		if ok, _ := w.Map.Standable(cell); !ok {
+		if ok, _ := w.Space().Standable(cell); !ok {
 			continue
 		}
-		if _, found, err := w.Map.Path(from, cell, rules, nil, 200); err == nil && found {
+		if _, found, err := w.Space().Path(from, cell, rules, nil, 200); err == nil && found {
 			return cell
 		}
 	}

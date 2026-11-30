@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
@@ -115,12 +115,12 @@ type farFixture struct {
 }
 
 // floorGround is an open floor at depth 0 over solid clay.
-func floorGround() hexmap.Source {
-	return hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
+func floorGround() space.Source {
+	return space.FuncSource(func(c api.Cell) space.Terrain {
 		if c.Depth > 0 {
-			return hexmap.Terrain{ID: "terrain.packed_clay", Solid: true}
+			return space.Terrain{ID: "terrain.packed_clay", Solid: true}
 		}
-		return hexmap.Terrain{ID: "terrain.air"}
+		return space.Terrain{ID: "terrain.air"}
 	})
 }
 
@@ -163,14 +163,14 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 }
 
 // setGround makes the ground the world's map and chunk graph, over a world wider than the fixture's.
-func setGround(w *gameworld.World, ground hexmap.Source) {
-	w.Map = hexmap.NewMap(ground, hexmap.Prisms{})
+func setGround(w *gameworld.World, ground space.Source) {
+	w.BuildSpace(ground, space.Prisms{})
 	graph := ecs.NewResource[worldgen.Graph](w.ECS)
 	graph.Remove()
 	graph.Add(worldgen.NewGraph(worldgen.GraphConfig{
 		Source: ground,
-		Bounds: hexmap.Bounds{MaxCol: 599, MaxRow: 399, MaxDepth: 7},
-		Edge:   hexmap.Terrain{ID: "terrain.packed_clay", Solid: true},
+		Bounds: space.Bounds{MaxCol: 599, MaxRow: 399, MaxDepth: 7},
+		Edge:   space.Terrain{ID: "terrain.packed_clay", Solid: true},
 		Rules:  actions.StepRules(w),
 	}))
 }
@@ -294,7 +294,7 @@ func TestAFarAgentThePartyComesNearStandsOnGroundAndDecidesAsABody(t *testing.T)
 	fx.wait(1)
 	body := fx.body()
 	at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(body).At
-	if ok, err := fx.w.Map.Standable(at); err != nil || !ok {
+	if ok, err := fx.w.Space().Standable(at); err != nil || !ok {
 		t.Fatalf("promoted agent stands at %v, standable %v, err %v", at, ok, err)
 	}
 	if ecs.NewMap[comp.Far](fx.w.ECS).Has(body) || ecs.NewMap[comp.Parked](fx.w.ECS).Has(body) {

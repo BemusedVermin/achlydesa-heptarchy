@@ -9,7 +9,7 @@ import (
 	"github.com/ojrac/opensimplex-go"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -87,11 +87,11 @@ func newCaveNoise(seed, exportCount uint64) caveNoise {
 // caveField says which cells the caves stage opens, from the seed alone.
 type caveField struct {
 	noise  caveNoise
-	bounds hexmap.Bounds
+	bounds space.Bounds
 	params map[string]float64
 }
 
-func newCaveField(seed, exportCount uint64, bounds hexmap.Bounds, params map[string]float64) caveField {
+func newCaveField(seed, exportCount uint64, bounds space.Bounds, params map[string]float64) caveField {
 	return caveField{noise: newCaveNoise(seed, exportCount), bounds: bounds, params: params}
 }
 
@@ -105,12 +105,12 @@ func (f caveField) open(cell api.Cell) bool {
 }
 
 // Run carves every in-bounds cell of the chunk that the noises open.
-func (caves) Run(ctx *Context, chunk *hexmap.Chunk) error {
+func (caves) Run(ctx *Context, chunk *space.Chunk) error {
 	field := newCaveField(ctx.Seed, ctx.ExportCount, ctx.Bounds, ctx.Params)
 	origin := ctx.Key.Origin()
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				cell := api.Cell{
 					Hex:   api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r},
 					Depth: origin.Depth + depth,
@@ -125,7 +125,7 @@ func (caves) Run(ctx *Context, chunk *hexmap.Chunk) error {
 }
 
 // caveStrength is 0 where the ground stays solid and 1 at full carving, thinning toward the deepest layer.
-func caveStrength(bounds hexmap.Bounds, depth int, params map[string]float64) float64 {
+func caveStrength(bounds space.Bounds, depth int, params map[string]float64) float64 {
 	below := float64(depth - bounds.MinDepth)
 	solid := params["solid_layers"]
 	if below < solid {

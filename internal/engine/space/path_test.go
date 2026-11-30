@@ -1,14 +1,14 @@
-package hexmap
+package space
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestPathDownRamp(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth >= 1+max(0, c.Hex.Q) {
 			return rock
 		}
@@ -24,7 +24,7 @@ func TestPathDownRamp(t *testing.T) {
 }
 
 func TestPathLedgeAndDrop(t *testing.T) {
-	high := FuncSource(func(c api.Cell) Terrain {
+	high := FuncSource(func(c kernel.Cell) Terrain {
 		floor := 1
 		if c.Hex.Q >= 1 {
 			floor = -2
@@ -34,7 +34,7 @@ func TestPathLedgeAndDrop(t *testing.T) {
 		}
 		return air
 	})
-	m := NewMap(high, Prisms{})
+	m := New(high, Prisms{})
 	top, low := cell(1, 0, -3), cell(0, 0, 0)
 
 	if _, ok, err := m.Path(low, top, defaultStepRules(), nil, 2000); err != nil || ok {
@@ -57,14 +57,14 @@ func TestPathGivesUp(t *testing.T) {
 		t.Errorf("Path = %v, %v, %v; want no route", route, ok, err)
 	}
 
-	solid := NewMap(FuncSource(func(api.Cell) Terrain { return rock }), Prisms{})
+	solid := New(FuncSource(func(kernel.Cell) Terrain { return rock }), Prisms{})
 	if _, ok, err := solid.Path(cell(0, 0, 0), cell(5, 0, 0), defaultStepRules(), nil, 100); err != nil || ok {
 		t.Errorf("all-solid map: ok=%v err=%v", ok, err)
 	}
 }
 
 func TestReachableWalksTheStepRulesWithinTheLimit(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth >= 1+max(0, c.Hex.Q) {
 			return rock
 		}
@@ -83,7 +83,7 @@ func TestReachableWalksTheStepRulesWithinTheLimit(t *testing.T) {
 	if _, ok := reached[cell(0, 0, 0)]; !ok {
 		t.Error("the start is not in the reached set")
 	}
-	only, err := m.Reachable(cell(0, 0, 0), defaultStepRules(), 3, func(c api.Cell) bool { return c.Hex.Q <= 1 })
+	only, err := m.Reachable(cell(0, 0, 0), defaultStepRules(), 3, func(c kernel.Cell) bool { return c.Hex.Q <= 1 })
 	if err != nil {
 		t.Fatal(err)
 	}

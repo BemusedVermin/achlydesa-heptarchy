@@ -8,7 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -54,7 +54,7 @@ func shapeOf(reg *content.Registry, def content.PieceDef) pieceShape {
 				if char == ' ' {
 					continue
 				}
-				cell := shapeCell{hex: hexmap.FromOffsetOddR(col, row), depth: layer.Depth}
+				cell := shapeCell{hex: space.FromOffsetOddR(col, row), depth: layer.Depth}
 				shape.cells = append(shape.cells, cell)
 				if slices.Contains(def.Doors, string(char)) {
 					shape.doors = append(shape.doors, cell)
@@ -74,7 +74,7 @@ func shapeOf(reg *content.Registry, def content.PieceDef) pieceShape {
 }
 
 func (s shapeCell) at(origin api.Cell, rotation api.Dir) api.Cell {
-	turned := hexmap.Rotate(s.hex, rotation)
+	turned := space.Rotate(s.hex, rotation)
 	return api.Cell{Hex: api.Hex{Q: origin.Hex.Q + turned.Q, R: origin.Hex.R + turned.R}, Depth: origin.Depth + s.depth}
 }
 
@@ -87,7 +87,7 @@ type settler struct {
 	def      content.SettlementDef
 	street   api.ContentID
 	center   api.Hex
-	bounds   hexmap.Bounds
+	bounds   space.Bounds
 	gen      *kernel.Stream
 	shapes   map[api.ContentID]pieceShape
 	occupied map[api.Cell]bool
@@ -112,8 +112,8 @@ func LaySettlement(reg *content.Registry, id api.ContentID, seed uint64) (Settle
 	s := &settler{
 		def:    def,
 		street: def.Street,
-		center: hexmap.FromOffsetOddR(def.At.Col, def.At.Row),
-		bounds: hexmap.Bounds{
+		center: space.FromOffsetOddR(def.At.Col, def.At.Row),
+		bounds: space.Bounds{
 			MaxCol: world.Cols - 1, MaxRow: world.Rows - 1, MinDepth: world.MinDepth, MaxDepth: world.MaxDepth,
 		},
 		gen:      kernel.NewStreams(seed).Derived(SettlementStream, hash.Sum64()),
@@ -251,8 +251,8 @@ func (s *settler) attach(piece api.ContentID) bool {
 		for rotation := range api.Dir(api.DirCount) {
 			for joined, own := range shape.doors {
 				for dir := range api.Dir(api.DirCount) {
-					beside := hexmap.Prisms{}.Neighbor(door.cell, dir).Cell
-					turned := hexmap.Rotate(own.hex, rotation)
+					beside := space.Prisms{}.Neighbor(door.cell, dir).Cell
+					turned := space.Rotate(own.hex, rotation)
 					at := api.Cell{
 						Hex:   api.Hex{Q: beside.Hex.Q - turned.Q, R: beside.Hex.R - turned.R},
 						Depth: beside.Depth - own.depth,
@@ -281,7 +281,7 @@ func (s *settler) fits(shape pieceShape, at api.Cell, rotation api.Dir) bool {
 	for _, cell := range shape.cells {
 		world := cell.at(at, rotation)
 		if !s.bounds.Contains(world) || s.occupied[world] ||
-			hexmap.Distance(world.Hex, s.center) > s.def.Radius {
+			space.Distance(world.Hex, s.center) > s.def.Radius {
 			return false
 		}
 	}
@@ -321,7 +321,7 @@ func (s *settler) chooseExits() error {
 			continue
 		}
 		for dir := range api.Dir(api.DirCount) {
-			outside := hexmap.Prisms{}.Neighbor(door.cell, dir).Cell
+			outside := space.Prisms{}.Neighbor(door.cell, dir).Cell
 			if s.bounds.Contains(outside) && !s.occupied[outside] {
 				doors = append(doors, door.cell)
 				break
@@ -336,6 +336,6 @@ func (s *settler) chooseExits() error {
 		doors[i], doors[j] = doors[j], doors[i]
 	}
 	s.out.Exits = doors[:s.def.Exits]
-	slices.SortFunc(s.out.Exits, hexmap.CompareCells)
+	slices.SortFunc(s.out.Exits, space.CompareCells)
 	return nil
 }

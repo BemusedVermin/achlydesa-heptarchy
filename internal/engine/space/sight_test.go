@@ -1,4 +1,4 @@
-package hexmap
+package space
 
 import (
 	"slices"
@@ -6,11 +6,11 @@ import (
 
 	"pgregory.net/rapid"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestSeesAgreesWithVisible(t *testing.T) {
-	m := NewMap(FuncSource(checkerSource), Prisms{})
+	m := New(FuncSource(checkerSource), Prisms{})
 	rapid.Check(t, func(rt *rapid.T) {
 		from := cell(
 			rapid.IntRange(-10, 10).Draw(rt, "q"),
@@ -34,13 +34,13 @@ func TestSeesAgreesWithVisible(t *testing.T) {
 	})
 }
 
-func visibleSet(t *testing.T, m *Map, from api.Cell, radius, depthRange int) map[api.Cell]bool {
+func visibleSet(t *testing.T, m *Space, from kernel.Cell, radius, depthRange int) map[kernel.Cell]bool {
 	t.Helper()
 	cells, err := m.Visible(from, radius, depthRange)
 	if err != nil {
 		t.Fatal(err)
 	}
-	set := make(map[api.Cell]bool, len(cells))
+	set := make(map[kernel.Cell]bool, len(cells))
 	for _, c := range cells {
 		set[c] = true
 	}
@@ -48,32 +48,32 @@ func visibleSet(t *testing.T, m *Map, from api.Cell, radius, depthRange int) map
 }
 
 func TestVisibleOpenRoomAndWalls(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
-		if c.Depth != 0 || Distance(c.Hex, api.Hex{}) > 3 {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
+		if c.Depth != 0 || Distance(c.Hex, kernel.Hex{}) > 3 {
 			return rock
 		}
 		return air
 	}), Prisms{})
 	seen := visibleSet(t, m, cell(0, 0, 0), 6, 0)
-	for _, c := range m.CellsIn(api.Hex{}, 3, 0, 0) {
+	for _, c := range m.CellsIn(kernel.Hex{}, 3, 0, 0) {
 		if !seen[c] {
 			t.Errorf("room cell %v not visible", c)
 		}
 	}
-	for _, c := range m.CellsIn(api.Hex{}, 4, 0, 0) {
-		if Distance(c.Hex, api.Hex{}) == 4 && !seen[c] {
+	for _, c := range m.CellsIn(kernel.Hex{}, 4, 0, 0) {
+		if Distance(c.Hex, kernel.Hex{}) == 4 && !seen[c] {
 			t.Errorf("wall cell %v not visible", c)
 		}
 	}
-	for _, c := range m.CellsIn(api.Hex{}, 6, 0, 0) {
-		if Distance(c.Hex, api.Hex{}) >= 5 && seen[c] {
+	for _, c := range m.CellsIn(kernel.Hex{}, 6, 0, 0) {
+		if Distance(c.Hex, kernel.Hex{}) >= 5 && seen[c] {
 			t.Errorf("cell %v behind the wall is visible", c)
 		}
 	}
 }
 
 func TestVisibleShaftAndRock(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth < 1 {
 			return air
 		}
@@ -93,7 +93,7 @@ func TestVisibleShaftAndRock(t *testing.T) {
 }
 
 func TestVisibleRampDown(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		floor := 1 + max(0, c.Hex.Q)
 		if c.Depth >= floor {
 			return rock
@@ -126,8 +126,8 @@ func TestVisibleSortedAndStable(t *testing.T) {
 
 func BenchmarkVisible(b *testing.B) {
 	m := floorWorld()
-	for _, c := range m.CellsIn(api.Hex{Q: 2, R: -1}, 1, 0, 0) {
-		_ = m.Set(c, rock)
+	for _, c := range m.CellsIn(kernel.Hex{Q: 2, R: -1}, 1, 0, 0) {
+		_ = m.Edit(c, rock)
 	}
 	b.ReportAllocs()
 	for b.Loop() {
@@ -138,7 +138,7 @@ func BenchmarkVisible(b *testing.B) {
 }
 
 func TestVisibleRemembersUntilAnEdit(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth != 0 {
 			return rock
 		}
@@ -163,7 +163,7 @@ func TestVisibleRemembersUntilAnEdit(t *testing.T) {
 	if !slices.Contains(again, cell(3, 0, 0)) {
 		t.Fatal("setup: the open room should show (3,0)")
 	}
-	if err := m.Set(wall, rock); err != nil {
+	if err := m.Edit(wall, rock); err != nil {
 		t.Fatal(err)
 	}
 	after, err := m.Visible(from, 4, 0)

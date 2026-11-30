@@ -16,7 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
@@ -56,8 +56,8 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 		history = append(history, data)
 	}
 	var edits []save.Edit
-	if g.world.Map != nil {
-		for _, edit := range g.world.Map.Edits() {
+	if g.world.Space() != nil {
+		for _, edit := range g.world.Space().Edits() {
 			edits = append(edits, save.Edit{At: edit.Cell, Terrain: edit.Terrain.ID})
 		}
 	}
@@ -156,7 +156,7 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 	out := explore.Pocket{Openings: pocket.Openings}
 	for _, chunk := range pocket.Chunks {
 		loaded := explore.PocketChunk{
-			Key: hexmap.ChunkKey{Q: chunk.Chunk.Q, R: chunk.Chunk.R, Depth: chunk.Chunk.Depth},
+			Key: space.ChunkKey{Q: chunk.Chunk.Q, R: chunk.Chunk.R, Depth: chunk.Chunk.Depth},
 		}
 		for _, run := range chunk.Runs {
 			loaded.Runs = append(loaded.Runs, explore.PocketRun{Terrain: run.Terrain, Count: run.Count})
@@ -170,12 +170,12 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 // loadBodyChunks loads the chunk under every body, which a played game has by having walked there:
 // a step from an unloaded chunk is refused.
 func loadBodyChunks(w *gameworld.World) error {
-	if w.Map == nil {
+	if w.Space() == nil {
 		return nil
 	}
 	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		if _, err := w.Map.At(query.Get().At); err != nil {
+		if _, err := w.Space().At(query.Get().At); err != nil {
 			query.Close()
 			return err
 		}
@@ -184,7 +184,7 @@ func loadBodyChunks(w *gameworld.World) error {
 }
 
 func applyEdits(w *gameworld.World, edits []save.Edit) error {
-	if len(edits) > 0 && w.Map == nil {
+	if len(edits) > 0 && w.Space() == nil {
 		return errors.New("saved edits but the world has no cells")
 	}
 	for _, edit := range edits {
@@ -192,7 +192,7 @@ func applyEdits(w *gameworld.World, edits []save.Edit) error {
 		if err != nil {
 			return fmt.Errorf("saved edit: %w", err)
 		}
-		if err := w.Map.Set(edit.At, terrain); err != nil {
+		if err := w.Space().Edit(edit.At, terrain); err != nil {
 			return err
 		}
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
@@ -69,12 +69,12 @@ func newWalkFixture(t *testing.T, seed uint64, plan agents.Planner, well *api.UI
 			return agents.RegisterPlanner(w, walkerPlanner, plan)
 		}
 		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
-			w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
+			w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
 				if c.Depth > 0 {
-					return hexmap.Terrain{ID: "terrain.packed_clay", Solid: true}
+					return space.Terrain{ID: "terrain.packed_clay", Solid: true}
 				}
-				return hexmap.Terrain{ID: "terrain.air"}
-			}), hexmap.Prisms{})
+				return space.Terrain{ID: "terrain.air"}
+			}), space.Prisms{})
 			for _, cell := range blockers {
 				blocker := w.NewIdentified("template.test.blocker")
 				ecs.NewMap[comp.Pos](w.ECS).Add(blocker, &comp.Pos{At: cell})
@@ -146,8 +146,8 @@ func TestAnAgentWalksToABelievedCellAroundAStandingBody(t *testing.T) {
 	target.Hex.Q += 5
 	blocker.Hex.Q += 2
 	fx := newWalkFixture(t, 1, goToPlanner{target: target, well: &well}, &well, blocker)
-	trail := fx.walk(400, func(c api.Cell) bool { return hexmap.CellDistance(c, target) <= 1 })
-	if got := trail[len(trail)-1]; hexmap.CellDistance(got, target) > 1 {
+	trail := fx.walk(400, func(c api.Cell) bool { return space.CellDistance(c, target) <= 1 })
+	if got := trail[len(trail)-1]; space.CellDistance(got, target) > 1 {
 		t.Fatalf("walker ended at %v, want next to %v; trail %v", got, target, trail)
 	}
 	if slices.Contains(trail, blocker) {

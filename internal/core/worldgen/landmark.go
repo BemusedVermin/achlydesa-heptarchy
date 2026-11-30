@@ -7,7 +7,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -41,20 +41,20 @@ func PlaceLandmark(
 			index, geography, landmark.Piece)
 	}
 	world := reg.World()
-	bounds := hexmap.Bounds{
+	bounds := space.Bounds{
 		MaxCol: world.Cols - 1, MaxRow: world.Rows - 1, MinDepth: world.MinDepth, MaxDepth: world.MaxDepth,
 	}
-	center := hexmap.FromOffsetOddR(town.At.Col, town.At.Row)
+	center := space.FromOffsetOddR(town.At.Col, town.At.Row)
 	shape := shapeOf(reg, piece)
 	hash := fnv.New64a()
 	_, _ = hash.Write(binary.LittleEndian.AppendUint64([]byte(geography), uint64(index)))
 	gen := kernel.NewStreams(seed).Derived(SettlementStream, hash.Sum64())
 	roomy := func(cell api.Cell) bool {
-		if !bounds.Contains(cell) || covered(cell) || hexmap.Distance(cell.Hex, center) <= town.Radius {
+		if !bounds.Contains(cell) || covered(cell) || space.Distance(cell.Hex, center) <= town.Radius {
 			return false
 		}
 		for dir := range api.Dir(api.DirCount) {
-			beside := hexmap.Prisms{}.Neighbor(cell, dir).Cell
+			beside := space.Prisms{}.Neighbor(cell, dir).Cell
 			if !bounds.Contains(beside) || covered(beside) {
 				return false
 			}
@@ -92,8 +92,8 @@ func onRing(center api.Hex, distance, step int) api.Hex {
 	if distance == 0 {
 		return center
 	}
-	corner := hexmap.Rotate(api.Hex{Q: distance}, api.Dir(step/distance))
-	next := hexmap.Rotate(api.Hex{Q: distance}, api.Dir((step/distance+1)%api.DirCount))
+	corner := space.Rotate(api.Hex{Q: distance}, api.Dir(step/distance))
+	next := space.Rotate(api.Hex{Q: distance}, api.Dir((step/distance+1)%api.DirCount))
 	along := step % distance
 	return api.Hex{
 		Q: center.Q + corner.Q + (next.Q-corner.Q)*along/distance,

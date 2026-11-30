@@ -1,9 +1,9 @@
-package hexmap
+package space
 
 import (
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestCellDistanceAddsTheDepthDifference(t *testing.T) {
@@ -36,13 +36,13 @@ func TestDirTo(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		raise  []api.Cell
+		raise  []kernel.Cell
 		to     [3]int
 		wantOK bool
 	}{
 		{"neighbour on open ground", nil, [3]int{1, 0, 0}, true},
 		{"too far for one step", nil, [3]int{5, 0, 0}, false},
-		{"blocked neighbour", []api.Cell{cell(1, 0, 0)}, [3]int{1, 0, 0}, false},
+		{"blocked neighbour", []kernel.Cell{cell(1, 0, 0)}, [3]int{1, 0, 0}, false},
 		{"same cell", nil, [3]int{0, 0, 0}, false},
 	}
 	for _, tt := range tests {

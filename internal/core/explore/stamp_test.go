@@ -10,7 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const testPiece = "piece.test.nook"
@@ -90,7 +90,7 @@ func TestAPieceStampsAtAnOffsetAndARotationWithItsMarksMapped(t *testing.T) {
 			if len(landmarks) != 1 || landmarks[0].Cell != test.grave || landmarks[0].Place != testPiece {
 				t.Errorf("landmarks %v, want the grave at %v from %s", landmarks, test.grave, testPiece)
 			}
-			world := hexmap.NewMap(src, hexmap.Prisms{})
+			world := space.New(src, space.Prisms{})
 			world.SetBounds(src.Bounds(), src.Edge())
 			for cell, want := range map[api.Cell]api.ContentID{
 				test.wall: "terrain.packed_clay", test.spot: "terrain.air", test.door: "terrain.air",
@@ -107,7 +107,7 @@ func TestAPieceStampsAtAnOffsetAndARotationWithItsMarksMapped(t *testing.T) {
 }
 
 func TestAStampThatOverlapsOrLeavesTheWorldIsRefused(t *testing.T) {
-	place := api.Cell{Hex: hexmap.FromOffsetOddR(3, 3)}
+	place := api.Cell{Hex: space.FromOffsetOddR(3, 3)}
 	tests := []struct {
 		name string
 		at   api.Cell

@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // RefillSystem is the per-phase system that refills every source.
@@ -126,7 +126,7 @@ func CheckTransfer(w *gameworld.World, from, to, by ecs.Entity, item api.Content
 			continue
 		}
 		if !positions.Has(end) || !positions.Has(by) ||
-			hexmap.CellDistance(positions.Get(by).At, positions.Get(end).At) > reach {
+			space.CellDistance(positions.Get(by).At, positions.Get(end).At) > reach {
 			return OutOfReach
 		}
 	}

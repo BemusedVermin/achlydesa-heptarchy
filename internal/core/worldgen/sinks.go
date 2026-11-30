@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
@@ -112,14 +112,14 @@ func newSinkShape(params map[string]float64) sinkShape {
 }
 
 // Run opens the ramp and shaft of every sink that reaches the chunk and closes the rest of their footprints.
-func (sinks) Run(ctx *Context, chunk *hexmap.Chunk) error {
+func (sinks) Run(ctx *Context, chunk *space.Chunk) error {
 	shape := newSinkShape(ctx.Params)
 	if shape.rim <= ctx.Bounds.MinDepth || shape.floor > ctx.Bounds.MaxDepth {
 		return fmt.Errorf("a sink from depth %d to %d does not fit between depths %d and %d",
 			shape.rim, shape.floor, ctx.Bounds.MinDepth, ctx.Bounds.MaxDepth)
 	}
 	origin := ctx.Key.Origin()
-	if origin.Depth > shape.floor+1 || origin.Depth+hexmap.ChunkSize <= shape.rim {
+	if origin.Depth > shape.floor+1 || origin.Depth+space.ChunkSize <= shape.rim {
 		return nil
 	}
 	axes := shape.axesNear(ctx, origin)
@@ -130,8 +130,8 @@ func (sinks) Run(ctx *Context, chunk *hexmap.Chunk) error {
 	if err != nil {
 		return err
 	}
-	for r := range hexmap.ChunkSize {
-		for q := range hexmap.ChunkSize {
+	for r := range space.ChunkSize {
+		for q := range space.ChunkSize {
 			hex := api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}
 			x, y := planePosition(hex)
 			for _, axis := range axes {
@@ -141,7 +141,7 @@ func (sinks) Run(ctx *Context, chunk *hexmap.Chunk) error {
 					continue
 				}
 				offset := shape.floorOffset(dx, dy, axis.riser)
-				for depth := range hexmap.ChunkSize {
+				for depth := range space.ChunkSize {
 					cell := api.Cell{Hex: hex, Depth: origin.Depth + depth}
 					if !ctx.Bounds.Contains(cell) || cell.Depth < shape.rim || cell.Depth > shape.floor+1 {
 						continue
@@ -186,7 +186,7 @@ func (s sinkShape) axesNear(ctx *Context, origin api.Cell) []sinkAxis {
 	lowX, lowY := math.Inf(1), math.Inf(1)
 	highX, highY := math.Inf(-1), math.Inf(-1)
 	for _, corner := range [][2]int{
-		{0, 0}, {hexmap.ChunkSize - 1, 0}, {0, hexmap.ChunkSize - 1}, {hexmap.ChunkSize - 1, hexmap.ChunkSize - 1},
+		{0, 0}, {space.ChunkSize - 1, 0}, {0, space.ChunkSize - 1}, {space.ChunkSize - 1, space.ChunkSize - 1},
 	} {
 		x, y := planePosition(api.Hex{Q: origin.Hex.Q + corner[0], R: origin.Hex.R + corner[1]})
 		lowX, highX = min(lowX, x), max(highX, x)

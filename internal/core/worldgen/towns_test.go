@@ -7,7 +7,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // landmarkTownBundle is the test town in a world with the deep, and a lake laid in the deep a walk
@@ -27,8 +27,8 @@ func landmarkTownBundle(tb testing.TB) content.Bundle {
 func TestALandmarkStandsInTheDeepOutsideItsTown(t *testing.T) {
 	reg := contenttest.Registry(t, landmarkTownBundle(t))
 	def, _ := reg.Settlement(townID)
-	center := hexmap.FromOffsetOddR(def.At.Col, def.At.Row)
-	reach := 34 + hexmap.ChunkSize
+	center := space.FromOffsetOddR(def.At.Col, def.At.Row)
+	reach := 34 + space.ChunkSize
 	for seed := uint64(1); seed <= 4; seed++ {
 		src, err := explore.NewWorldSource(reg, seed)
 		if err != nil {
@@ -39,7 +39,7 @@ func TestALandmarkStandsInTheDeepOutsideItsTown(t *testing.T) {
 			if spawn.Template != "template.source.lake" {
 				continue
 			}
-			switch distance := hexmap.Distance(spawn.Cell.Hex, center); {
+			switch distance := space.Distance(spawn.Cell.Hex, center); {
 			case distance <= def.Radius:
 				t.Errorf("seed %d: the lake stands inside the town at %v", seed, spawn.Cell)
 			case distance <= reach:

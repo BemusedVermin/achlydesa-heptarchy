@@ -11,7 +11,7 @@ import (
 	"sync"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // VerifyStage is the name the verify stage registers under.
@@ -74,7 +74,7 @@ type verify struct{ workers int }
 
 // Run applies the chunk's part of the world's repair. The repair is worked out once from the ground before
 // this stage, a pure function of the seed, so every chunk agrees on it whatever order chunks load in.
-func (v verify) Run(ctx *Context, chunk *hexmap.Chunk) error {
+func (v verify) Run(ctx *Context, chunk *space.Chunk) error {
 	value, err := ctx.Shared(func() (any, error) { return repairWorld(ctx, v.workers) })
 	if err != nil {
 		return err
@@ -93,7 +93,7 @@ func (v verify) Run(ctx *Context, chunk *hexmap.Chunk) error {
 
 // repair is the verify stage's result: the edits each chunk applies, and the most chunks it held at once.
 type repair struct {
-	edits      map[hexmap.ChunkKey][]hexmap.Edit
+	edits      map[space.ChunkKey][]space.Edit
 	peakChunks int
 }
 
@@ -130,7 +130,7 @@ type chunkSummary struct {
 
 // node is a local area of one chunk.
 type node struct {
-	key  hexmap.ChunkKey
+	key  space.ChunkKey
 	area int
 }
 
@@ -144,24 +144,24 @@ type component struct {
 // packedGround keeps the ground before verify, each chunk once and as a palette and one index per cell, so a
 // round that reads a chunk again never builds it through the earlier stages again. Safe for concurrent use.
 type packedGround struct {
-	before  hexmap.Source
+	before  space.Source
 	mu      sync.Mutex
-	entries map[hexmap.ChunkKey]*packedChunk
+	entries map[space.ChunkKey]*packedChunk
 }
 
 type packedChunk struct {
 	once    sync.Once
-	palette []hexmap.Terrain
+	palette []space.Terrain
 	cells   []uint16
 	err     error
 }
 
-func newPackedGround(before hexmap.Source) *packedGround {
-	return &packedGround{before: before, entries: map[hexmap.ChunkKey]*packedChunk{}}
+func newPackedGround(before space.Source) *packedGround {
+	return &packedGround{before: before, entries: map[space.ChunkKey]*packedChunk{}}
 }
 
 // chunk returns a fresh chunk the caller may keep.
-func (p *packedGround) chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+func (p *packedGround) chunk(key space.ChunkKey) (*space.Chunk, error) {
 	p.mu.Lock()
 	entry, ok := p.entries[key]
 	if !ok {
@@ -173,7 +173,7 @@ func (p *packedGround) chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 	if entry.err != nil {
 		return nil, entry.err
 	}
-	chunk := hexmap.NewChunk(entry.palette[0])
+	chunk := space.NewChunk(entry.palette[0])
 	slot := 0
 	forEachCell(func(q, r, depth int) {
 		chunk.Set(q, r, depth, entry.palette[entry.cells[slot]])
@@ -182,13 +182,13 @@ func (p *packedGround) chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 	return chunk, nil
 }
 
-func (e *packedChunk) pack(before hexmap.Source, key hexmap.ChunkKey) {
+func (e *packedChunk) pack(before space.Source, key space.ChunkKey) {
 	chunk, err := before.Chunk(key)
 	if err != nil {
 		e.err = err
 		return
 	}
-	e.cells = make([]uint16, 0, hexmap.ChunkCells)
+	e.cells = make([]uint16, 0, space.ChunkCells)
 	forEachCell(func(q, r, depth int) {
 		terrain := chunk.Get(q, r, depth)
 		at := slices.Index(e.palette, terrain)
@@ -204,26 +204,26 @@ func (e *packedChunk) pack(before hexmap.Source, key hexmap.ChunkKey) {
 // once it holds budget chunks. Each goroutine that reads uses its own reader.
 type reader struct {
 	ctx    *Context
-	ground *hexmap.Map
-	rules  hexmap.StepRules
+	ground *space.Space
+	rules  space.MoveProfile
 	pocket int
 	budget int
 	packed *packedGround
 	// loaded is the chunks the ground holds, oldest first; peak is the most it held at once.
-	loaded []hexmap.ChunkKey
+	loaded []space.ChunkKey
 	peak   int
 	// edits is every edit made so far by chunk, which the repairer adds to only while no reader is reading.
-	edits map[hexmap.ChunkKey][]hexmap.Edit
+	edits map[space.ChunkKey][]space.Edit
 	// held is the chunks the ground holds, so an edit made after a chunk loaded can reach it.
-	held map[hexmap.ChunkKey]*hexmap.Chunk
+	held map[space.ChunkKey]*space.Chunk
 	// applied is how many of the repairer's edits the held chunks have.
 	applied int
 }
 
-func newReader(ctx *Context, packed *packedGround, edits map[hexmap.ChunkKey][]hexmap.Edit) *reader {
+func newReader(ctx *Context, packed *packedGround, edits map[space.ChunkKey][]space.Edit) *reader {
 	r := &reader{
 		ctx: ctx,
-		rules: hexmap.StepRules{
+		rules: space.MoveProfile{
 			MaxStepUp:   int(ctx.Params["max_step_up"]),
 			MaxStepDown: int(ctx.Params["max_step_down"]),
 			MaxDrop:     int(ctx.Params["max_step_down"]),
@@ -232,26 +232,26 @@ func newReader(ctx *Context, packed *packedGround, edits map[hexmap.ChunkKey][]h
 		budget: int(ctx.Params["max_chunks"]),
 		packed: packed,
 		edits:  edits,
-		held:   map[hexmap.ChunkKey]*hexmap.Chunk{},
+		held:   map[space.ChunkKey]*space.Chunk{},
 	}
-	r.ground = hexmap.NewMap(boundedSource{r: r}, hexmap.Prisms{})
-	r.ground.SetBounds(ctx.Bounds, hexmap.Terrain{Solid: true, Opaque: true})
+	r.ground = space.New(boundedSource{r: r}, space.Prisms{})
+	r.ground.SetBounds(ctx.Bounds, space.Terrain{Solid: true, Opaque: true})
 	return r
 }
 
 // catchUp applies the edits the held chunks have not seen. A reader that scans takes its edits this way,
 // not through its ground's own edits, which cost a map lookup on every read.
-func (r *reader) catchUp(log []hexmap.Edit) {
+func (r *reader) catchUp(log []space.Edit) {
 	for _, edit := range log[r.applied:] {
-		if chunk, ok := r.held[hexmap.KeyOf(edit.Cell)]; ok {
+		if chunk, ok := r.held[space.KeyOf(edit.Cell)]; ok {
 			setLocal(chunk, edit)
 		}
 	}
 	r.applied = len(log)
 }
 
-func setLocal(chunk *hexmap.Chunk, edit hexmap.Edit) {
-	origin := hexmap.KeyOf(edit.Cell).Origin()
+func setLocal(chunk *space.Chunk, edit space.Edit) {
+	origin := space.KeyOf(edit.Cell).Origin()
 	chunk.Set(edit.Cell.Hex.Q-origin.Hex.Q, edit.Cell.Hex.R-origin.Hex.R, edit.Cell.Depth-origin.Depth, edit.Terrain)
 }
 
@@ -259,16 +259,16 @@ type repairer struct {
 	*reader
 	workers int
 	// log is every edit made so far, in order, for the workers' grounds.
-	log   []hexmap.Edit
+	log   []space.Edit
 	extra []*reader
-	keys  []hexmap.ChunkKey
+	keys  []space.ChunkKey
 	// sweep is keys column by column: a chunk's summary reads its neighbors, and a column's neighbors are
 	// read again soon after, while they are still held.
-	sweep      []hexmap.ChunkKey
-	summaries  map[hexmap.ChunkKey]*chunkSummary
-	dirty      map[hexmap.ChunkKey]bool
-	tables     map[hexmap.ChunkKey][]int16
-	fixed      map[hexmap.ChunkKey]*hexmap.Chunk
+	sweep      []space.ChunkKey
+	summaries  map[space.ChunkKey]*chunkSummary
+	dirty      map[space.ChunkKey]bool
+	tables     map[space.ChunkKey][]int16
+	fixed      map[space.ChunkKey]*space.Chunk
 	components []component
 	// componentOf is indexed by node.
 	componentOf []int
@@ -278,15 +278,15 @@ type repairer struct {
 // the ground never holds more than its budget.
 type boundedSource struct{ r *reader }
 
-// Chunk implements [hexmap.Source]. The ground calls it from inside a read, so dropping another chunk here is
+// Chunk implements [space.Source]. The ground calls it from inside a read, so dropping another chunk here is
 // safe: a read holds no chunk past its return.
-func (s boundedSource) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+func (s boundedSource) Chunk(key space.ChunkKey) (*space.Chunk, error) {
 	r := s.r
 	for len(r.loaded) >= r.budget {
 		oldest := r.loaded[0]
 		r.loaded = r.loaded[1:]
 		delete(r.held, oldest)
-		r.ground.Unload(func(other hexmap.ChunkKey) bool { return other != oldest })
+		r.ground.Unload(func(other space.ChunkKey) bool { return other != oldest })
 	}
 	chunk, err := r.packed.chunk(key)
 	if err != nil {
@@ -303,18 +303,18 @@ func (s boundedSource) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 
 // repairWorld builds the repair as the edits each chunk applies.
 func repairWorld(ctx *Context, workers int) (*repair, error) {
-	made := map[hexmap.ChunkKey][]hexmap.Edit{}
+	made := map[space.ChunkKey][]space.Edit{}
 	r := &repairer{
 		reader:    newReader(ctx, newPackedGround(ctx.Before), made),
 		workers:   workers,
 		keys:      boundsChunks(ctx.Bounds),
-		summaries: map[hexmap.ChunkKey]*chunkSummary{},
-		dirty:     map[hexmap.ChunkKey]bool{},
-		tables:    map[hexmap.ChunkKey][]int16{},
-		fixed:     map[hexmap.ChunkKey]*hexmap.Chunk{},
+		summaries: map[space.ChunkKey]*chunkSummary{},
+		dirty:     map[space.ChunkKey]bool{},
+		tables:    map[space.ChunkKey][]int16{},
+		fixed:     map[space.ChunkKey]*space.Chunk{},
 	}
 	r.sweep = slices.Clone(r.keys)
-	slices.SortFunc(r.sweep, func(a, b hexmap.ChunkKey) int {
+	slices.SortFunc(r.sweep, func(a, b space.ChunkKey) int {
 		return cmp.Or(cmp.Compare(a.R, b.R), cmp.Compare(a.Q, b.Q), cmp.Compare(a.Depth, b.Depth))
 	})
 	for _, key := range r.keys {
@@ -323,9 +323,9 @@ func repairWorld(ctx *Context, workers int) (*repair, error) {
 	if err := r.settle(); err != nil {
 		return nil, err
 	}
-	byChunk := map[hexmap.ChunkKey][]hexmap.Edit{}
+	byChunk := map[space.ChunkKey][]space.Edit{}
 	for _, edit := range r.ground.Edits() {
-		key := hexmap.KeyOf(edit.Cell)
+		key := space.KeyOf(edit.Cell)
 		byChunk[key] = append(byChunk[key], edit)
 	}
 	peak := r.peak
@@ -335,24 +335,24 @@ func repairWorld(ctx *Context, workers int) (*repair, error) {
 	return &repair{edits: byChunk, peakChunks: peak}, nil
 }
 
-// boundsChunks lists every chunk with a cell inside the bounds, in [hexmap.CompareKeys] order.
-func boundsChunks(bounds hexmap.Bounds) []hexmap.ChunkKey {
-	columns := map[hexmap.ChunkKey]bool{}
+// boundsChunks lists every chunk with a cell inside the bounds, in [space.CompareKeys] order.
+func boundsChunks(bounds space.Bounds) []space.ChunkKey {
+	columns := map[space.ChunkKey]bool{}
 	for row := bounds.MinRow; row <= bounds.MaxRow; row++ {
 		for col := bounds.MinCol; col <= bounds.MaxCol; col++ {
-			key := hexmap.KeyOf(api.Cell{Hex: hexmap.FromOffsetOddR(col, row)})
-			columns[hexmap.ChunkKey{Q: key.Q, R: key.R}] = true
+			key := space.KeyOf(api.Cell{Hex: space.FromOffsetOddR(col, row)})
+			columns[space.ChunkKey{Q: key.Q, R: key.R}] = true
 		}
 	}
-	var keys []hexmap.ChunkKey
-	first := hexmap.KeyOf(api.Cell{Depth: bounds.MinDepth}).Depth
-	last := hexmap.KeyOf(api.Cell{Depth: bounds.MaxDepth}).Depth
+	var keys []space.ChunkKey
+	first := space.KeyOf(api.Cell{Depth: bounds.MinDepth}).Depth
+	last := space.KeyOf(api.Cell{Depth: bounds.MaxDepth}).Depth
 	for column := range columns {
 		for depth := first; depth <= last; depth++ {
-			keys = append(keys, hexmap.ChunkKey{Q: column.Q, R: column.R, Depth: depth})
+			keys = append(keys, space.ChunkKey{Q: column.Q, R: column.R, Depth: depth})
 		}
 	}
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	return keys
 }
 
@@ -413,7 +413,7 @@ func (r *repairer) settle() error {
 // summarize reads every chunk changed since the last call and joins the summaries into components. Nodes and
 // components are numbered in chunk order, so the numbers never depend on map order.
 func (r *repairer) summarize() error {
-	var work []hexmap.ChunkKey
+	var work []space.ChunkKey
 	for _, key := range r.sweep {
 		if r.dirty[key] {
 			work = append(work, key)
@@ -497,7 +497,7 @@ type scanResult struct {
 // scanAll scans the chunks on several goroutines, each taking one block of the list on its own reader. A scan
 // reads only the ground and its own reader, so the results are the same whatever the number of workers; they
 // come back in the order of keys.
-func (r *repairer) scanAll(keys []hexmap.ChunkKey) ([]scanResult, error) {
+func (r *repairer) scanAll(keys []space.ChunkKey) ([]scanResult, error) {
 	results := make([]scanResult, len(keys))
 	count := r.workers
 	if count <= 0 {
@@ -530,13 +530,13 @@ func (r *repairer) scanAll(keys []hexmap.ChunkKey) ([]scanResult, error) {
 
 // scan flood-fills the walkable cells of one chunk in slot order, over crossings inside the chunk. The table
 // holds each slot's local area, or -1 for a cell no body stands in.
-func (r *reader) scan(key hexmap.ChunkKey) (*chunkSummary, []int16, error) {
+func (r *reader) scan(key space.ChunkKey) (*chunkSummary, []int16, error) {
 	summary := &chunkSummary{border: map[api.Cell]int{}}
-	table := make([]int16, hexmap.ChunkCells)
+	table := make([]int16, space.ChunkCells)
 	for slot := range table {
 		table[slot] = -1
 	}
-	for slot := range hexmap.ChunkCells {
+	for slot := range space.ChunkCells {
 		start := key.Cell(slot)
 		if table[slot] >= 0 || !r.ctx.Bounds.Contains(start) {
 			continue
@@ -560,13 +560,13 @@ func (r *reader) scan(key hexmap.ChunkKey) (*chunkSummary, []int16, error) {
 				return nil, nil, err
 			}
 			for _, to := range reached {
-				if hexmap.KeyOf(to) != key {
+				if space.KeyOf(to) != key {
 					summary.crossings = append(summary.crossings, crossing{area: index, to: to})
 					summary.border[from] = index
 					continue
 				}
-				if table[hexmap.SlotOf(to)] < 0 {
-					table[hexmap.SlotOf(to)] = int16(index)
+				if table[space.SlotOf(to)] < 0 {
+					table[space.SlotOf(to)] = int16(index)
 					members = append(members, to)
 				}
 			}
@@ -582,18 +582,18 @@ func (r *reader) scan(key hexmap.ChunkKey) (*chunkSummary, []int16, error) {
 
 // resolve looks up the area a crossing leads into.
 func (r *repairer) resolve(cross *crossing) error {
-	into, ok := r.summaries[hexmap.KeyOf(cross.to)]
+	into, ok := r.summaries[space.KeyOf(cross.to)]
 	if !ok {
 		cross.outside = true
 		return nil
 	}
 	area, ok := into.border[cross.to]
 	if !ok {
-		table, err := r.table(hexmap.KeyOf(cross.to))
+		table, err := r.table(space.KeyOf(cross.to))
 		if err != nil {
 			return err
 		}
-		found := table[hexmap.SlotOf(cross.to)]
+		found := table[space.SlotOf(cross.to)]
 		if found < 0 {
 			cross.outside = true
 			return nil
@@ -606,7 +606,7 @@ func (r *repairer) resolve(cross *crossing) error {
 
 // nodeOf is the node a walkable cell belongs to.
 func (r *repairer) nodeOf(cell api.Cell) (int, bool, error) {
-	key := hexmap.KeyOf(cell)
+	key := space.KeyOf(cell)
 	summary, ok := r.summaries[key]
 	if !ok {
 		return 0, false, nil
@@ -624,7 +624,7 @@ func (r *repairer) nodeOf(cell api.Cell) (int, bool, error) {
 	if err != nil {
 		return 0, false, err
 	}
-	area := table[hexmap.SlotOf(cell)]
+	area := table[space.SlotOf(cell)]
 	if area < 0 {
 		return 0, false, nil
 	}
@@ -641,7 +641,7 @@ func (r *repairer) componentAt(cell api.Cell) (int, bool, error) {
 }
 
 // table is a chunk's slots by local area, read again from the ground when it is not kept.
-func (r *repairer) table(key hexmap.ChunkKey) ([]int16, error) {
+func (r *repairer) table(key space.ChunkKey) ([]int16, error) {
 	if table, ok := r.tables[key]; ok {
 		return table, nil
 	}
@@ -655,12 +655,12 @@ func (r *repairer) table(key hexmap.ChunkKey) ([]int16, error) {
 
 // keepTable keeps a chunk's table until the chunk's ground changes. A table is two bytes a cell, so the
 // tables of a large world still fit in memory.
-func (r *repairer) keepTable(key hexmap.ChunkKey, table []int16) {
+func (r *repairer) keepTable(key space.ChunkKey, table []int16) {
 	r.tables[key] = table
 }
 
 // cellsOf lists the cells of the components in within the given chunks, in chunk order then slot order.
-func (r *repairer) cellsOf(in func(int) bool, within []hexmap.ChunkKey) ([]api.Cell, error) {
+func (r *repairer) cellsOf(in func(int) bool, within []space.ChunkKey) ([]api.Cell, error) {
 	var cells []api.Cell
 	for _, key := range within {
 		summary, ok := r.summaries[key]
@@ -681,8 +681,8 @@ func (r *repairer) cellsOf(in func(int) bool, within []hexmap.ChunkKey) ([]api.C
 }
 
 // chunksOf lists the chunks a component has cells in, in chunk order.
-func (found component) chunksOf() []hexmap.ChunkKey {
-	var keys []hexmap.ChunkKey
+func (found component) chunksOf() []space.ChunkKey {
+	var keys []space.ChunkKey
 	for _, n := range found.nodes {
 		if len(keys) == 0 || keys[len(keys)-1] != n.key {
 			keys = append(keys, n.key)
@@ -692,21 +692,21 @@ func (found component) chunksOf() []hexmap.ChunkKey {
 }
 
 // set edits the ground and marks every chunk whose summary the edit may change.
-func (r *repairer) set(cell api.Cell, terrain hexmap.Terrain) error {
-	if err := r.ground.Set(cell, terrain); err != nil {
+func (r *repairer) set(cell api.Cell, terrain space.Terrain) error {
+	if err := r.ground.Edit(cell, terrain); err != nil {
 		return err
 	}
-	edit := hexmap.Edit{Cell: cell, Terrain: terrain}
+	edit := space.Edit{Cell: cell, Terrain: terrain}
 	r.log = append(r.log, edit)
-	key := hexmap.KeyOf(cell)
+	key := space.KeyOf(cell)
 	r.edits[key] = append(r.edits[key], edit)
 	reach := r.rules.MaxStepUp + max(r.rules.MaxStepDown, r.rules.MaxDrop) + 2
-	low := hexmap.KeyOf(api.Cell{Hex: api.Hex{Q: cell.Hex.Q - 2, R: cell.Hex.R - 2}, Depth: cell.Depth - reach})
-	high := hexmap.KeyOf(api.Cell{Hex: api.Hex{Q: cell.Hex.Q + 2, R: cell.Hex.R + 2}, Depth: cell.Depth + reach})
+	low := space.KeyOf(api.Cell{Hex: api.Hex{Q: cell.Hex.Q - 2, R: cell.Hex.R - 2}, Depth: cell.Depth - reach})
+	high := space.KeyOf(api.Cell{Hex: api.Hex{Q: cell.Hex.Q + 2, R: cell.Hex.R + 2}, Depth: cell.Depth + reach})
 	for depth := low.Depth; depth <= high.Depth; depth++ {
 		for row := low.R; row <= high.R; row++ {
 			for col := low.Q; col <= high.Q; col++ {
-				key := hexmap.ChunkKey{Q: col, R: row, Depth: depth}
+				key := space.ChunkKey{Q: col, R: row, Depth: depth}
 				if _, ok := r.summaries[key]; ok {
 					r.dirty[key] = true
 					delete(r.tables, key)
@@ -789,7 +789,7 @@ func (r *repairer) standOn(opening Opening) error {
 		}
 		changed = true
 	}
-	floorCell := hexmap.Prisms{}.Below(opening.Exit).Cell
+	floorCell := space.Prisms{}.Below(opening.Exit).Cell
 	floor, err := r.ground.At(floorCell)
 	if err != nil {
 		return err
@@ -814,7 +814,7 @@ func (r *reader) crossings(from api.Cell) ([]api.Cell, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !ok || step.Kind == hexmap.StepDrop {
+		if !ok || step.Kind == space.StepDrop {
 			continue
 		}
 		back, ok, err := r.ground.Step(step.To.Cell, (dir+api.DirCount/2)%api.DirCount, r.rules)
@@ -829,13 +829,13 @@ func (r *reader) crossings(from api.Cell) ([]api.Cell, error) {
 }
 
 // fillAt is the terrain the fixed layer holds at a cell outside the places.
-func (r *repairer) fillAt(cell api.Cell) hexmap.Terrain {
-	key := hexmap.KeyOf(cell)
+func (r *repairer) fillAt(cell api.Cell) space.Terrain {
+	key := space.KeyOf(cell)
 	chunk, ok := r.fixed[key]
 	if !ok {
 		var err error
 		if chunk, err = r.ctx.Fixed.Chunk(key); err != nil {
-			chunk = hexmap.NewChunk(hexmap.Terrain{Solid: true, Opaque: true})
+			chunk = space.NewChunk(space.Terrain{Solid: true, Opaque: true})
 		}
 		if len(r.fixed) >= r.budget {
 			clear(r.fixed)
@@ -847,29 +847,29 @@ func (r *repairer) fillAt(cell api.Cell) hexmap.Terrain {
 }
 
 // chunkNeighbors lists the chunks sharing a face with key, in a fixed order.
-func chunkNeighbors(key hexmap.ChunkKey) []hexmap.ChunkKey {
-	var out []hexmap.ChunkKey
+func chunkNeighbors(key space.ChunkKey) []space.ChunkKey {
+	var out []space.ChunkKey
 	for dir := range api.Dir(api.DirCount) {
-		next := hexmap.Prisms{}.Neighbor(api.Cell{Hex: api.Hex{Q: key.Q, R: key.R}}, dir).Cell
-		out = append(out, hexmap.ChunkKey{Q: next.Hex.Q, R: next.Hex.R, Depth: key.Depth})
+		next := space.Prisms{}.Neighbor(api.Cell{Hex: api.Hex{Q: key.Q, R: key.R}}, dir).Cell
+		out = append(out, space.ChunkKey{Q: next.Hex.Q, R: next.Hex.R, Depth: key.Depth})
 	}
 	return append(out,
-		hexmap.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth - 1},
-		hexmap.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth + 1},
+		space.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth - 1},
+		space.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth + 1},
 	)
 }
 
 // chunkPath is the shortest chain of chunks from one the main component has cells in to one a target has
 // cells in, searched breadth first in chunk order.
-func (r *repairer) chunkPath(main int, targets map[int]bool) []hexmap.ChunkKey {
-	goal := map[hexmap.ChunkKey]bool{}
+func (r *repairer) chunkPath(main int, targets map[int]bool) []space.ChunkKey {
+	goal := map[space.ChunkKey]bool{}
 	for i := range targets {
 		for _, key := range r.components[i].chunksOf() {
 			goal[key] = true
 		}
 	}
 	sources := r.components[main].chunksOf()
-	parents := map[hexmap.ChunkKey]hexmap.ChunkKey{}
+	parents := map[space.ChunkKey]space.ChunkKey{}
 	for _, key := range sources {
 		parents[key] = key
 	}
@@ -877,7 +877,7 @@ func (r *repairer) chunkPath(main int, targets map[int]bool) []hexmap.ChunkKey {
 	for head := 0; head < len(queue); head++ {
 		at := queue[head]
 		if goal[at] {
-			path := []hexmap.ChunkKey{at}
+			path := []space.ChunkKey{at}
 			for parents[at] != at {
 				at = parents[at]
 				path = append(path, at)
@@ -898,17 +898,17 @@ func (r *repairer) chunkPath(main int, targets map[int]bool) []hexmap.ChunkKey {
 }
 
 // widen adds every chunk within width chunks of the path, or every chunk for width zero, in chunk order.
-func (r *repairer) widen(path []hexmap.ChunkKey, width int) []hexmap.ChunkKey {
+func (r *repairer) widen(path []space.ChunkKey, width int) []space.ChunkKey {
 	if width == 0 {
 		return r.keys
 	}
-	in := map[hexmap.ChunkKey]bool{}
+	in := map[space.ChunkKey]bool{}
 	frontier := slices.Clone(path)
 	for _, key := range path {
 		in[key] = true
 	}
 	for range width {
-		var next []hexmap.ChunkKey
+		var next []space.ChunkKey
 		for _, key := range frontier {
 			for _, near := range chunkNeighbors(key) {
 				if _, ok := r.summaries[near]; ok && !in[near] {
@@ -920,7 +920,7 @@ func (r *repairer) widen(path []hexmap.ChunkKey, width int) []hexmap.ChunkKey {
 		frontier = next
 	}
 	keys := slices.Collect(maps.Keys(in))
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	return keys
 }
 
@@ -937,7 +937,7 @@ type bridgeMove struct {
 // and the next one reads the changed chunks again.
 func (r *repairer) joinAll(main int, targets map[int]bool) error {
 	for first := true; len(targets) > 0; first = false {
-		var avoid map[hexmap.ChunkKey]bool
+		var avoid map[space.ChunkKey]bool
 		if !first {
 			avoid = r.changedReach()
 		}
@@ -956,14 +956,14 @@ func (r *repairer) joinAll(main int, targets map[int]bool) error {
 
 // changedReach is the chunks whose summaries are stale, and the two rings of chunks around them that a
 // corridor search reads.
-func (r *repairer) changedReach() map[hexmap.ChunkKey]bool {
-	reach := map[hexmap.ChunkKey]bool{}
-	frontier := slices.SortedFunc(maps.Keys(r.dirty), hexmap.CompareKeys)
+func (r *repairer) changedReach() map[space.ChunkKey]bool {
+	reach := map[space.ChunkKey]bool{}
+	frontier := slices.SortedFunc(maps.Keys(r.dirty), space.CompareKeys)
 	for _, key := range frontier {
 		reach[key] = true
 	}
 	for range 2 {
-		var next []hexmap.ChunkKey
+		var next []space.ChunkKey
 		for _, key := range frontier {
 			for _, near := range chunkNeighbors(key) {
 				if !reach[near] {
@@ -982,7 +982,7 @@ func (r *repairer) changedReach() map[hexmap.ChunkKey]bool {
 // that chain, widening the search when no corridor fits. When the chunks it needs are in avoid, it carves
 // nothing and reports no join.
 func (r *repairer) join(
-	main int, targets map[int]bool, avoid map[hexmap.ChunkKey]bool,
+	main int, targets map[int]bool, avoid map[space.ChunkKey]bool,
 ) (target int, joined bool, err error) {
 	path := r.chunkPath(main, targets)
 	if path == nil {
@@ -990,7 +990,7 @@ func (r *repairer) join(
 	}
 	for _, width := range corridorWidths {
 		within := r.widen(path, width)
-		inside := map[hexmap.ChunkKey]bool{}
+		inside := map[space.ChunkKey]bool{}
 		for _, key := range within {
 			if avoid[key] {
 				return 0, false, nil
@@ -1025,7 +1025,7 @@ func (r *repairer) join(
 
 // tunnelReach is the fewest tunnel steps between two cells: each step moves one hex and at most one depth.
 func tunnelReach(a, b api.Cell) int {
-	return max(hexmap.Distance(a.Hex, b.Hex), a.Depth-b.Depth, b.Depth-a.Depth)
+	return max(space.Distance(a.Hex, b.Hex), a.Depth-b.Depth, b.Depth-a.Depth)
 }
 
 // bridgeEntry is a cell waiting in the corridor search, ordered by its estimate, then by when it was queued.
@@ -1079,7 +1079,7 @@ func (q *bridgeQueue) pop() bridgeEntry {
 // pure function of the ground. With fill set, a step may fill an open cell that is no walkable ground to give
 // its landing a floor.
 func (r *repairer) bridge(
-	sources, goals []api.Cell, inside map[hexmap.ChunkKey]bool, fill bool,
+	sources, goals []api.Cell, inside map[space.ChunkKey]bool, fill bool,
 ) (map[api.Cell]bridgeMove, api.Cell, bool, error) {
 	isGoal := make(map[api.Cell]bool, len(goals))
 	for _, cell := range goals {
@@ -1115,7 +1115,7 @@ func (r *repairer) bridge(
 				if err != nil {
 					return nil, api.Cell{}, false, err
 				}
-				if !ok || !inside[hexmap.KeyOf(move.to)] {
+				if !ok || !inside[space.KeyOf(move.to)] {
 					continue
 				}
 				steps := entry.steps + 1
@@ -1157,7 +1157,7 @@ func (r *repairer) carvePath(parents map[api.Cell]bridgeMove, end api.Cell) erro
 // tunnelStep is one step of a tunnel: a level step, a climb with headroom, or a step down. It never changes
 // a place's cells, and fills the open cell under the landing when there is one.
 func (r *repairer) tunnelStep(from api.Cell, dir api.Dir, rise int, fill bool) (bridgeMove, bool, error) {
-	topology := hexmap.Prisms{}
+	topology := space.Prisms{}
 	next := topology.Neighbor(from, dir).Cell
 	move := bridgeMove{from: from}
 	var needs []api.Cell

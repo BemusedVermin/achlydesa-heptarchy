@@ -10,7 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const noRestReason api.ContentID = "text.explore.no_rest"
@@ -70,7 +70,7 @@ func nearestLandmark(ctx *effects.Context, p effects.Params) (api.Cell, bool, er
 	bestDistance := reach + 1
 	for _, landmark := range w.SortByUID(landmarks) {
 		at := positions.Get(landmark).At
-		if distance := hexmap.CellDistance(from, at); distance < bestDistance {
+		if distance := space.CellDistance(from, at); distance < bestDistance {
 			best, found, bestDistance = at, true, distance
 		}
 	}

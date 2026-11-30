@@ -6,12 +6,12 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 type placed struct {
 	cell    api.Cell
-	terrain hexmap.Terrain
+	terrain space.Terrain
 }
 
 // drawing is a place or a piece laid out in world cells, each list in the order the cells are drawn:
@@ -30,7 +30,7 @@ type drawing struct {
 func draw(
 	reg *content.Registry,
 	layout content.Layout,
-	open hexmap.Terrain,
+	open space.Terrain,
 	cellOf func(col, row, depth int) api.Cell,
 ) (drawing, error) {
 	out := drawing{marks: map[string]api.Cell{}}
@@ -71,8 +71,8 @@ func draw(
 	return out, nil
 }
 
-func filledChunk(key hexmap.ChunkKey, fill hexmap.Terrain, authored []placed) *hexmap.Chunk {
-	chunk := hexmap.NewChunk(fill)
+func filledChunk(key space.ChunkKey, fill space.Terrain, authored []placed) *space.Chunk {
+	chunk := space.NewChunk(fill)
 	origin := key.Origin()
 	for _, p := range authored {
 		chunk.Set(p.cell.Hex.Q-origin.Hex.Q, p.cell.Hex.R-origin.Hex.R, p.cell.Depth-origin.Depth, p.terrain)
@@ -97,10 +97,10 @@ type Landmark struct {
 }
 
 // Terrain resolves a terrain content ID to the cell terrain it stands for.
-func Terrain(reg *content.Registry, id api.ContentID) (hexmap.Terrain, error) {
+func Terrain(reg *content.Registry, id api.ContentID) (space.Terrain, error) {
 	t, ok := reg.Terrain(id)
 	if !ok {
-		return hexmap.Terrain{}, fmt.Errorf("unknown terrain %q", id)
+		return space.Terrain{}, fmt.Errorf("unknown terrain %q", id)
 	}
-	return hexmap.Terrain{ID: id, Solid: t.Solid, Opaque: t.Opaque}, nil
+	return space.Terrain{ID: id, Solid: t.Solid, Opaque: t.Opaque}, nil
 }

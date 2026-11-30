@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
@@ -19,12 +19,12 @@ func sightWorld(tb testing.TB) *gameworld.World {
 	tb.Helper()
 	w := gameworld.NewWorld(1)
 	w.Content = contenttest.Sample(tb)
-	w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
+	w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
 		if c.Hex == wall {
-			return hexmap.Terrain{ID: "terrain.wall", Solid: true, Opaque: true}
+			return space.Terrain{ID: "terrain.wall", Solid: true, Opaque: true}
 		}
-		return hexmap.Terrain{ID: "terrain.air"}
-	}), hexmap.Prisms{})
+		return space.Terrain{ID: "terrain.air"}
+	}), space.Prisms{})
 	return w
 }
 

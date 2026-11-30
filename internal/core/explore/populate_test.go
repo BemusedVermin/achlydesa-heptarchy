@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const dummyTemplate = "template.test.dummy"
@@ -51,8 +51,8 @@ func dummies(w *gameworld.World) []dummy {
 func TestTheWholeWorldIsPopulatedAtStart(t *testing.T) {
 	fx := newFixture(t, "", populatedRoad)
 	all := dummies(fx.w)
-	loaded := slices.Collect(func(yield func(hexmap.ChunkKey) bool) {
-		for _, key := range fx.w.Map.Loaded() {
+	loaded := slices.Collect(func(yield func(space.ChunkKey) bool) {
+		for _, key := range fx.w.Space().Loaded() {
 			if !yield(key) {
 				return
 			}
@@ -60,7 +60,7 @@ func TestTheWholeWorldIsPopulatedAtStart(t *testing.T) {
 	})
 	inLoaded := 0
 	for _, body := range all {
-		if slices.Contains(loaded, hexmap.KeyOf(body.At)) {
+		if slices.Contains(loaded, space.KeyOf(body.At)) {
 			inLoaded++
 		}
 	}

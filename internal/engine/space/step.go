@@ -1,13 +1,13 @@
-package hexmap
+package space
 
 import (
 	"errors"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
-// StepRules bound how far a body can climb or fall in one step.
-type StepRules struct{ MaxStepUp, MaxStepDown, MaxDrop int }
+// MoveProfile bound how far a body can climb or fall in one step.
+type MoveProfile struct{ MaxStepUp, MaxStepDown, MaxDrop int }
 
 // StepKind says how a step changed depth.
 type StepKind uint8
@@ -28,11 +28,11 @@ type Step struct {
 	Fall int
 }
 
-// ErrBadDir is returned by [Map.Step] for a direction that is not one of the six.
-var ErrBadDir = errors.New("hexmap: invalid direction")
+// ErrBadDir is returned by [Space.Step] for a direction that is not one of the six.
+var ErrBadDir = errors.New("space: invalid direction")
 
 // Step finds where a body at from ends up moving one hex in dir, if anywhere. Bodies are one cell tall.
-func (m *Map) Step(from api.Cell, dir api.Dir, rules StepRules) (Step, bool, error) {
+func (m *Space) Step(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, bool, error) {
 	if !dir.Valid() {
 		return Step{}, false, ErrBadDir
 	}
@@ -56,7 +56,7 @@ func (m *Map) Step(from api.Cell, dir api.Dir, rules StepRules) (Step, bool, err
 }
 
 // stepUp climbs onto a standable cell above the solid cell n, needing headroom above from.
-func (m *Map) stepUp(from, n api.Cell, rules StepRules) (Step, bool, error) {
+func (m *Space) stepUp(from, n kernel.Cell, rules MoveProfile) (Step, bool, error) {
 	link, _, err := m.climb(from, n, rules.MaxStepUp)
 	if err != nil || link == nil {
 		return Step{}, false, err
@@ -66,7 +66,7 @@ func (m *Map) stepUp(from, n api.Cell, rules StepRules) (Step, bool, error) {
 
 // climb finds the lowest standable cell above the solid cell n, at most limit cells up, needing
 // headroom above from. It returns nil when there is none, and how many cells up it found otherwise.
-func (m *Map) climb(from, n api.Cell, limit int) (*Link, int, error) {
+func (m *Space) climb(from, n kernel.Cell, limit int) (*Link, int, error) {
 	above, head := n, from
 	for k := 1; k <= limit; k++ {
 		aboveLink, headLink := m.topo.Above(above), m.topo.Above(head)
@@ -88,7 +88,7 @@ func (m *Map) climb(from, n api.Cell, limit int) (*Link, int, error) {
 }
 
 // stepDown finds the first standable cell below the open cell n, at most MaxDrop cells down.
-func (m *Map) stepDown(n api.Cell, rules StepRules) (Step, bool, error) {
+func (m *Space) stepDown(n kernel.Cell, rules MoveProfile) (Step, bool, error) {
 	cur := n
 	for fall := 1; fall <= rules.MaxDrop; fall++ {
 		link := m.topo.Below(cur)
@@ -108,7 +108,7 @@ func (m *Map) stepDown(n api.Cell, rules StepRules) (Step, bool, error) {
 	return Step{}, false, nil
 }
 
-// RefusalKind says why [Map.Step] offers no step.
+// RefusalKind says why [Space.Step] offers no step.
 type RefusalKind uint8
 
 // The kinds of refusal.
@@ -128,9 +128,9 @@ type Refusal struct {
 	Height int
 }
 
-// Refusal explains why [Map.Step] offers no step from from in dir. Call it only after Step
+// Refusal explains why [Space.Step] offers no step from from in dir. Call it only after Step
 // reported none.
-func (m *Map) Refusal(from api.Cell, dir api.Dir, rules StepRules) (Refusal, error) {
+func (m *Space) Refusal(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Refusal, error) {
 	if !dir.Valid() {
 		return Refusal{}, ErrBadDir
 	}
