@@ -173,8 +173,8 @@ func LoadWorld(w *gameworld.World, pocket Pocket) error {
 	return err
 }
 
-// buildWorld sets w.Space() to the cells of the content's world and places, bounded by the world's
-// size. Content with no world leaves w.Space() nil.
+// buildWorld builds the world's space from the cells of the content's world and places, bounded by the world's
+// size. Content with no world builds none.
 func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
 	if w.Content == nil {
 		return nil, errors.New("explore: start: world has no content")
