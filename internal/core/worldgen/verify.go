@@ -206,9 +206,11 @@ type reader struct {
 	ctx    *Context
 	ground *space.Space
 	rules  space.MoveProfile
-	pocket int
-	budget int
-	packed *packedGround
+	// terrains is every terrain the repairer has edited the ground to, for the ground's catalog.
+	terrains map[api.ContentID]space.Terrain
+	pocket   int
+	budget   int
+	packed   *packedGround
 	// loaded is the chunks the ground holds, oldest first; peak is the most it held at once.
 	loaded []space.ChunkKey
 	peak   int
@@ -234,7 +236,8 @@ func newReader(ctx *Context, packed *packedGround, edits map[space.ChunkKey][]sp
 		edits:  edits,
 		held:   map[space.ChunkKey]*space.Chunk{},
 	}
-	r.ground = space.New(boundedSource{r: r}, space.Prisms{})
+	r.terrains = map[api.ContentID]space.Terrain{}
+	r.ground = groundSpace(boundedSource{r: r}, r.rules, r.terrains)
 	r.ground.SetBounds(ctx.Bounds, space.Terrain{Solid: true, Opaque: true})
 	return r
 }
@@ -693,7 +696,8 @@ func (found component) chunksOf() []space.ChunkKey {
 
 // set edits the ground and marks every chunk whose summary the edit may change.
 func (r *repairer) set(cell api.Cell, terrain space.Terrain) error {
-	if err := r.ground.Edit(cell, terrain); err != nil {
+	r.terrains[terrain.ID] = terrain
+	if err := r.ground.Edit(cell, terrain.ID); err != nil {
 		return err
 	}
 	edit := space.Edit{Cell: cell, Terrain: terrain}
@@ -754,11 +758,11 @@ func (r *repairer) anchorComponents() (found []int, opened bool, err error) {
 			}
 			stands = stands || ok
 			for dir := range api.Dir(api.DirCount) {
-				step, ok, err := r.ground.Step(base, dir, r.rules)
+				step, refusal, err := r.ground.Step(base, dir, walking)
 				if err != nil {
 					return nil, false, err
 				}
-				if ok {
+				if !refusal.Refused() {
 					if _, err := add(step.To.Cell); err != nil {
 						return nil, false, err
 					}
@@ -810,18 +814,18 @@ func (r *repairer) standOn(opening Opening) error {
 func (r *reader) crossings(from api.Cell) ([]api.Cell, error) {
 	var reached []api.Cell
 	for dir := range api.Dir(api.DirCount) {
-		step, ok, err := r.ground.Step(from, dir, r.rules)
+		step, refusal, err := r.ground.Step(from, dir, walking)
 		if err != nil {
 			return nil, err
 		}
-		if !ok || step.Kind == space.StepDrop {
+		if refusal.Refused() || step.Kind == space.StepDrop {
 			continue
 		}
-		back, ok, err := r.ground.Step(step.To.Cell, (dir+api.DirCount/2)%api.DirCount, r.rules)
+		back, refusal, err := r.ground.Step(step.To.Cell, (dir+api.DirCount/2)%api.DirCount, walking)
 		if err != nil {
 			return nil, err
 		}
-		if ok && back.To.Cell == from {
+		if !refusal.Refused() && back.To.Cell == from {
 			reached = append(reached, step.To.Cell)
 		}
 	}

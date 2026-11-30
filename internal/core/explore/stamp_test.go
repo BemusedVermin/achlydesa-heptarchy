@@ -90,7 +90,7 @@ func TestAPieceStampsAtAnOffsetAndARotationWithItsMarksMapped(t *testing.T) {
 			if len(landmarks) != 1 || landmarks[0].Cell != test.grave || landmarks[0].Place != testPiece {
 				t.Errorf("landmarks %v, want the grave at %v from %s", landmarks, test.grave, testPiece)
 			}
-			world := space.New(src, space.Prisms{})
+			world := space.New(src, space.Prisms{}, space.Fixed{})
 			world.SetBounds(src.Bounds(), src.Edge())
 			for cell, want := range map[api.Cell]api.ContentID{
 				test.wall: "terrain.packed_clay", test.spot: "terrain.air", test.door: "terrain.air",

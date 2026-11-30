@@ -6,6 +6,7 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
@@ -16,7 +17,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-var exportRules = space.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
+const exportMove api.ContentID = "move.export_check"
 
 type exportOutcome struct {
 	terrain   []api.ContentID
@@ -44,6 +45,7 @@ func newExportWorld(t *testing.T, seed uint64) *exportWorld {
 		def.Spawns = nil
 		bundle.Places[id] = def
 	}
+	bundle.Moves[string(exportMove)] = content.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
 	bundle.World.Geography = "geography.deep"
 	bundle.World.Cols, bundle.World.Rows, bundle.World.MaxDepth = 100, 40, 7
 	bundle.World.PocketExits = 4
@@ -186,11 +188,11 @@ func (ew *exportWorld) routeToPlace(from api.Cell) bool {
 			return true
 		}
 		for dir := range api.Dir(api.DirCount) {
-			step, can, err := ew.w.Space().Step(cell, dir, exportRules)
+			step, refusal, err := ew.w.Space().Step(cell, dir, exportMove)
 			if err != nil {
 				ew.t.Fatal(err)
 			}
-			if to := step.To.Cell; can && !seen[to] {
+			if to := step.To.Cell; !refusal.Refused() && !seen[to] {
 				seen[to] = true
 				frontier = append(frontier, to)
 			}
@@ -313,7 +315,7 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 		for _, member := range members {
 			for _, cell := range ew.w.Space().CellsIn(member.Hex, 2, member.Depth-1, member.Depth) {
 				if !slices.Contains(members, cell) {
-					if err := ew.w.Space().Edit(cell, floor); err != nil {
+					if err := ew.w.Space().Edit(cell, floor.ID); err != nil {
 						t.Fatal(err)
 					}
 				}

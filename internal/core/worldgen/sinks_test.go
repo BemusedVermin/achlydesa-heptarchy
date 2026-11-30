@@ -18,7 +18,21 @@ const (
 	sinkFloor = 7
 )
 
-var walkRules = space.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8}
+const (
+	walkMove   api.ContentID = "move.walk"
+	verifyMove api.ContentID = "move.verify"
+)
+
+var testMoves = space.Fixed{Moves: map[api.ContentID]space.MoveProfile{
+	walkMove:   {MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8},
+	verifyMove: {MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1},
+}}
+
+// tryStep is Space.Step with a plain ok, for tests that only ask whether a step exists.
+func tryStep(m *space.Space, from api.Cell, dir api.Dir, move api.ContentID) (space.Step, bool, error) {
+	step, refusal, err := m.Step(from, dir, move)
+	return step, !refusal.Refused(), err
+}
 
 type sinkWorld struct {
 	m      *space.Space
@@ -64,7 +78,7 @@ func newSinkWorld(tb testing.TB, seed, exportCount uint64, riserChance float64) 
 	if err != nil {
 		tb.Fatal(err)
 	}
-	m := space.New(src, space.Prisms{})
+	m := space.New(src, space.Prisms{}, testMoves)
 	m.SetBounds(fixed.Bounds(), edge)
 	return sinkWorld{m: m, src: src, open: open, bounds: fixed.Bounds()}
 }
@@ -123,7 +137,7 @@ func (w sinkWorld) walkable(tb testing.TB, from, to api.Cell) bool {
 			return true
 		}
 		for dir := range api.DirCount {
-			step, ok, err := w.m.Step(cur, api.Dir(dir), walkRules)
+			step, ok, err := tryStep(w.m, cur, api.Dir(dir), walkMove)
 			if err != nil {
 				tb.Fatal(err)
 			}
@@ -179,7 +193,7 @@ func TestSinkShaftIsAFall(t *testing.T) {
 			continue
 		}
 		for dir := range api.DirCount {
-			step, ok, err := w.m.Step(from, api.Dir(dir), walkRules)
+			step, ok, err := tryStep(w.m, from, api.Dir(dir), walkMove)
 			if err != nil {
 				t.Fatal(err)
 			}

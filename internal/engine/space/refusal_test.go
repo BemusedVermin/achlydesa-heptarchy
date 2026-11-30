@@ -28,7 +28,7 @@ func TestRefusal(t *testing.T) {
 			m := floorWorld()
 			raise(t, m, tt.raise...)
 			dig(t, m, tt.dig...)
-			got, err := m.Refusal(cell(0, 0, 0), kernel.DirE, defaultStepRules())
+			_, got, err := m.Step(cell(0, 0, 0), kernel.DirE, walk)
 			if err != nil {
 				t.Fatal(err)
 			}

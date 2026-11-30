@@ -40,11 +40,26 @@ type World struct {
 // through its methods.
 func (w *World) Space() *space.Space { return w.space }
 
-// BuildSpace replaces the world's cells with a space that loads chunks from src on first use.
+// BuildSpace replaces the world's cells with a space that loads chunks from src on first use and
+// resolves terrain and move profile IDs through the world's content.
 func (w *World) BuildSpace(src space.Source, topo space.Topology) *space.Space {
-	w.space = space.New(src, topo)
+	w.space = space.New(src, topo, catalog{w})
 	return w.space
 }
+
+// catalog resolves the space's IDs through the world's content as it is at each call, so a content
+// reload reaches the space.
+type catalog struct{ w *World }
+
+func (c catalog) TerrainOf(id api.ContentID) (space.Terrain, bool) {
+	t, ok := c.w.Content.Terrain(id)
+	if !ok {
+		return space.Terrain{}, false
+	}
+	return space.Terrain{ID: id, Solid: t.Solid, Opaque: t.Opaque}, true
+}
+
+func (c catalog) MoveOf(id api.ContentID) (space.MoveProfile, bool) { return c.w.Content.Move(id) }
 
 // NewWorld returns an empty world whose random streams derive from seed.
 func NewWorld(seed uint64) *World {

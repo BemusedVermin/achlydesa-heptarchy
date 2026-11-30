@@ -18,8 +18,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-var verifyRules = space.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
-
 // newVerifiedWorld builds the test world's deep; a budget above zero replaces verify's max_chunks.
 func newVerifiedWorld(tb testing.TB, seed, exportCount uint64, budget int) (*worldgen.Source, *space.Space) {
 	tb.Helper()
@@ -79,7 +77,7 @@ func verifiedWorldOf(
 	if err != nil {
 		tb.Fatal(err)
 	}
-	m := space.New(src, space.Prisms{})
+	m := space.New(src, space.Prisms{}, testMoves)
 	m.SetBounds(fixed.Bounds(), edge)
 	return src, m
 }
@@ -120,7 +118,7 @@ func TestVerifyEveryPlaceReachesEveryOther(t *testing.T) {
 			from := frontier[0]
 			frontier = frontier[1:]
 			for dir := range api.Dir(api.DirCount) {
-				step, ok, err := m.Step(from, dir, verifyRules)
+				step, ok, err := tryStep(m, from, dir, verifyMove)
 				if err != nil {
 					rt.Fatal(err)
 				}
@@ -149,7 +147,7 @@ func reaches(rt *rapid.T, m *space.Space, seen map[api.Cell]bool, opening worldg
 			return true
 		}
 		for dir := range api.Dir(api.DirCount) {
-			step, ok, err := m.Step(base, dir, verifyRules)
+			step, ok, err := tryStep(m, base, dir, verifyMove)
 			if err != nil {
 				rt.Fatal(err)
 			}

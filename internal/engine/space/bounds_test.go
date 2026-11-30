@@ -67,7 +67,7 @@ func TestBoundedAtMatchesSourceInsideAndEdgeOutside(t *testing.T) {
 			MinRow: minRow, MaxRow: minRow + rapid.IntRange(0, 40).Draw(rt, "height"),
 			MinDepth: minDepth, MaxDepth: minDepth + rapid.IntRange(0, 20).Draw(rt, "depths"),
 		}
-		m := New(FuncSource(checkerSource), Prisms{})
+		m := New(FuncSource(checkerSource), Prisms{}, catalog)
 		m.SetBounds(b, edgeRock)
 		coord := rapid.IntRange(-70, 70)
 		c := offsetCell(coord.Draw(rt, "col"), coord.Draw(rt, "row"), coord.Draw(rt, "depth"))
@@ -84,7 +84,7 @@ func TestBoundedAtMatchesSourceInsideAndEdgeOutside(t *testing.T) {
 			rt.Fatalf("At(%v) = %v, want %v (inside: %v)", c, got, want, b.Contains(c))
 		}
 
-		err = m.Edit(c, air)
+		err = m.Edit(c, air.ID)
 		if b.Contains(c) != (err == nil) {
 			rt.Fatalf("Edit(%v) inside=%v gave error %v", c, b.Contains(c), err)
 		}
@@ -123,7 +123,7 @@ func TestUniformChunkStoresNoSlots(t *testing.T) {
 func TestSteppingOffTheEdgeIsRefused(t *testing.T) {
 	m := floorWorld()
 	m.SetBounds(Bounds{MinCol: 0, MaxCol: 5, MinRow: 0, MaxRow: 5, MinDepth: -3, MaxDepth: 5}, edgeRock)
-	rules := defaultStepRules()
+	rules := walk
 	lastCol := offsetCell(5, 2, 0)
 	beyond := offsetCell(6, 2, 0)
 
@@ -133,8 +133,8 @@ func TestSteppingOffTheEdgeIsRefused(t *testing.T) {
 	if ok, err := m.Standable(lastCol); err != nil || !ok {
 		t.Fatalf("Standable(last column) = %v, %v; want true", ok, err)
 	}
-	if step, ok, err := m.Step(lastCol, kernel.DirE, rules); err != nil || ok {
-		t.Errorf("Step east off the edge = %v, %v, %v; want refused", step, ok, err)
+	if step, refusal, err := m.Step(lastCol, kernel.DirE, rules); err != nil || !refusal.Refused() {
+		t.Errorf("Step east off the edge = %v, %v, %v; want refused", step, refusal, err)
 	}
 	if route, ok, err := m.Path(offsetCell(0, 2, 0), beyond, rules, nil, 500); err != nil || ok {
 		t.Errorf("Path beyond the edge = %v, %v, %v; want none", route, ok, err)
@@ -146,7 +146,7 @@ func TestSteppingOffTheEdgeIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for c := range reached {
+	for _, c := range reached {
 		if !m.bounds.Contains(c) {
 			t.Errorf("Reachable reached %v outside the bounds", c)
 		}
@@ -155,7 +155,7 @@ func TestSteppingOffTheEdgeIsRefused(t *testing.T) {
 
 func TestLargeUniformWorldStaysSmall(t *testing.T) {
 	const cols, rows, depths, limit = 400, 400, 60, 5 << 20
-	m := New(FuncSource(func(kernel.Cell) Terrain { return rock }), Prisms{})
+	m := New(FuncSource(func(kernel.Cell) Terrain { return rock }), Prisms{}, catalog)
 	m.SetBounds(Bounds{MaxCol: cols - 1, MaxRow: rows - 1, MaxDepth: depths - 1}, edgeRock)
 
 	var before, after runtime.MemStats

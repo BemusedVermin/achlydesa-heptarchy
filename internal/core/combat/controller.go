@@ -193,12 +193,12 @@ func stepToward(w *gameworld.World, body, prey ecs.Entity, startable []actions.I
 	if m == nil {
 		return nil
 	}
-	rules := actions.StepRules(w)
-	route, found, err := m.Path(from.At, to.At, rules, nil, huntPathNodes)
+	move := w.Content.Party().Move
+	route, found, err := m.Path(from.At, to.At, move, nil, huntPathNodes)
 	if err != nil || !found || len(route) < 2 {
 		return err
 	}
-	dir, can, err := m.DirTo(from.At, route[1], rules)
+	dir, can, err := m.DirTo(from.At, route[1], move)
 	if err != nil || !can {
 		return err
 	}

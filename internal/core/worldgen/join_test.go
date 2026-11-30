@@ -59,9 +59,9 @@ func newJoinWorld(tb testing.TB, seed, exportCount uint64) joinWorld {
 	if err != nil {
 		tb.Fatal(err)
 	}
-	m := space.New(src, space.Prisms{})
+	m := space.New(src, space.Prisms{}, testMoves)
 	m.SetBounds(fixed.Bounds(), edge)
-	caves := space.New(cavesOnly, space.Prisms{})
+	caves := space.New(cavesOnly, space.Prisms{}, testMoves)
 	caves.SetBounds(fixed.Bounds(), edge)
 	return joinWorld{fixed: fixed, src: src, m: m, caves: caves}
 }
@@ -85,7 +85,7 @@ func (w joinWorld) walkOut(tb testing.TB, opening worldgen.Opening) []api.Cell {
 		var next []api.Cell
 		for _, from := range frontier {
 			for dir := range api.Dir(api.DirCount) {
-				step, ok, err := w.m.Step(from, dir, walkRules)
+				step, ok, err := tryStep(w.m, from, dir, walkMove)
 				if err != nil {
 					tb.Fatal(err)
 				}

@@ -8,7 +8,6 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
@@ -17,7 +16,7 @@ import (
 // loadedOpenings lists every step out of a chunk the world's own map offers, chunk by chunk.
 func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]worldgen.ChunkOpening {
 	ew.t.Helper()
-	rules := actions.StepRules(ew.w)
+	move := ew.w.Content.Party().Move
 	bounds := ew.src.Bounds()
 	out := map[space.ChunkKey][]worldgen.ChunkOpening{}
 	for _, from := range ew.cells {
@@ -33,11 +32,11 @@ func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]worldgen.ChunkOpeni
 			continue
 		}
 		for dir := range api.Dir(api.DirCount) {
-			step, ok, err := ew.w.Space().Step(from, dir, rules)
+			step, refusal, err := ew.w.Space().Step(from, dir, move)
 			if err != nil {
 				ew.t.Fatal(err)
 			}
-			if to := step.To.Cell; ok && space.KeyOf(to) != key && bounds.Contains(to) {
+			if to := step.To.Cell; !refusal.Refused() && space.KeyOf(to) != key && bounds.Contains(to) {
 				out[key] = append(
 					out[key],
 					worldgen.ChunkOpening{From: from, To: to, Cost: space.CellDistance(from, to)},

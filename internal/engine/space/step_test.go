@@ -1,9 +1,12 @@
 package space
 
 import (
+	"cmp"
+	"errors"
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
 // floorWorld is open air above depth 1 and rock from depth 1 down, so a body at depth 0 stands on solid ground.
@@ -13,13 +16,13 @@ func floorWorld() *Space {
 			return rock
 		}
 		return air
-	}), Prisms{})
+	}), Prisms{}, catalog)
 }
 
 func dig(t *testing.T, m *Space, cells ...kernel.Cell) {
 	t.Helper()
 	for _, c := range cells {
-		if err := m.Edit(c, air); err != nil {
+		if err := m.Edit(c, air.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -28,13 +31,24 @@ func dig(t *testing.T, m *Space, cells ...kernel.Cell) {
 func raise(t *testing.T, m *Space, cells ...kernel.Cell) {
 	t.Helper()
 	for _, c := range cells {
-		if err := m.Edit(c, rock); err != nil {
+		if err := m.Edit(c, rock.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-func defaultStepRules() MoveProfile { return MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8} }
+const (
+	walk  registry.MoveID = "move.walk"
+	climb registry.MoveID = "move.climb"
+)
+
+var catalog = Fixed{
+	Terrains: map[registry.TerrainID]Terrain{air.ID: air, rock.ID: rock, marker.ID: marker},
+	Moves: map[registry.MoveID]MoveProfile{
+		walk:  {MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 8},
+		climb: {MaxStepUp: 2, MaxStepDown: 1, MaxDrop: 8},
+	},
+}
 
 func shaft(depth int) []kernel.Cell {
 	cells := make([]kernel.Cell, 0, depth)
@@ -47,13 +61,12 @@ func shaft(depth int) []kernel.Cell {
 func TestStep(t *testing.T) {
 	from := cell(0, 0, 0)
 	east := cell(1, 0, 0)
-	rules := defaultStepRules()
 
 	tests := []struct {
 		name   string
 		raise  []kernel.Cell
 		dig    []kernel.Cell
-		rules  MoveProfile
+		move   registry.MoveID
 		want   Step
 		wantOK bool
 	}{
@@ -75,7 +88,7 @@ func TestStep(t *testing.T) {
 		{
 			name:   "up two allowed with a higher limit",
 			raise:  []kernel.Cell{east, cell(1, 0, -1)},
-			rules:  MoveProfile{MaxStepUp: 2, MaxStepDown: 1, MaxDrop: 8},
+			move:   climb,
 			want:   Step{To: Link{Cell: cell(1, 0, -2)}, Kind: StepUp},
 			wantOK: true,
 		},
@@ -111,14 +124,12 @@ func TestStep(t *testing.T) {
 			m := floorWorld()
 			raise(t, m, tt.raise...)
 			dig(t, m, tt.dig...)
-			r := tt.rules
-			if r == (MoveProfile{}) {
-				r = rules
-			}
-			got, ok, err := m.Step(from, kernel.DirE, r)
+			move := cmp.Or(tt.move, walk)
+			got, refusal, err := m.Step(from, kernel.DirE, move)
 			if err != nil {
 				t.Fatal(err)
 			}
+			ok := !refusal.Refused()
 			if ok != tt.wantOK || (ok && got != tt.want) {
 				t.Errorf("Step = %+v, %v; want %+v, %v", got, ok, tt.want, tt.wantOK)
 			}
@@ -126,9 +137,22 @@ func TestStep(t *testing.T) {
 	}
 }
 
+func TestIDsTheCatalogLacksAreErrors(t *testing.T) {
+	m := floorWorld()
+	if _, _, err := m.Step(cell(0, 0, 0), kernel.DirE, "move.nope"); !errors.Is(err, ErrUnknownMove) {
+		t.Errorf("Step with an unknown move = %v, want ErrUnknownMove", err)
+	}
+	if _, _, err := m.Path(cell(0, 0, 0), cell(1, 0, 0), "move.nope", nil, 10); !errors.Is(err, ErrUnknownMove) {
+		t.Errorf("Path with an unknown move = %v, want ErrUnknownMove", err)
+	}
+	if err := m.Edit(cell(0, 0, 0), "terrain.nope"); !errors.Is(err, ErrUnknownTerrain) {
+		t.Errorf("Edit to an unknown terrain = %v, want ErrUnknownTerrain", err)
+	}
+}
+
 func TestStepRejectsBadDirection(t *testing.T) {
-	if _, ok, err := floorWorld().Step(cell(0, 0, 0), kernel.Dir(9), defaultStepRules()); ok || err == nil {
-		t.Errorf("Step with a bad direction = %v, %v; want an error", ok, err)
+	if _, _, err := floorWorld().Step(cell(0, 0, 0), kernel.Dir(9), walk); err == nil {
+		t.Error("Step with a bad direction gave no error")
 	}
 }
 
@@ -142,17 +166,17 @@ func TestStepKeepsOverlappingTunnelsApart(t *testing.T) {
 			return air
 		}
 		return rock
-	}), Prisms{})
+	}), Prisms{}, catalog)
 
 	for _, depth := range []int{0, 4} {
 		for q := range 6 {
 			from := cell(q, 0, depth)
 			for dir := kernel.DirE; dir.Valid(); dir++ {
-				step, ok, err := m.Step(from, dir, defaultStepRules())
+				step, refusal, err := m.Step(from, dir, walk)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if !ok {
+				if refusal.Refused() {
 					continue
 				}
 				if step.To.Cell.Depth != depth || step.Kind != StepLevel || !inTunnel(step.To.Cell) {

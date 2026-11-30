@@ -32,7 +32,7 @@ func TestCellDistanceAddsTheDepthDifference(t *testing.T) {
 
 func TestDirTo(t *testing.T) {
 	from := cell(0, 0, 0)
-	rules := defaultStepRules()
+	rules := walk
 
 	tests := []struct {
 		name   string
@@ -60,9 +60,9 @@ func TestDirTo(t *testing.T) {
 			if !ok {
 				return
 			}
-			step, stepped, err := m.Step(from, dir, rules)
-			if err != nil || !stepped || step.To.Cell != to {
-				t.Fatalf("Step(%v) = %+v, %v, %v; want a step to %v", dir, step, stepped, err, to)
+			step, refusal, err := m.Step(from, dir, rules)
+			if err != nil || refusal.Refused() || step.To.Cell != to {
+				t.Fatalf("Step(%v) = %+v, %+v, %v; want a step to %v", dir, step, refusal, err, to)
 			}
 		})
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 func TestSeesAgreesWithVisible(t *testing.T) {
-	m := New(FuncSource(checkerSource), Prisms{})
+	m := New(FuncSource(checkerSource), Prisms{}, catalog)
 	rapid.Check(t, func(rt *rapid.T) {
 		from := cell(
 			rapid.IntRange(-10, 10).Draw(rt, "q"),
@@ -53,7 +53,7 @@ func TestVisibleOpenRoomAndWalls(t *testing.T) {
 			return rock
 		}
 		return air
-	}), Prisms{})
+	}), Prisms{}, catalog)
 	seen := visibleSet(t, m, cell(0, 0, 0), 6, 0)
 	for _, c := range m.CellsIn(kernel.Hex{}, 3, 0, 0) {
 		if !seen[c] {
@@ -78,7 +78,7 @@ func TestVisibleShaftAndRock(t *testing.T) {
 			return air
 		}
 		return rock
-	}), Prisms{})
+	}), Prisms{}, catalog)
 	dig(t, m, cell(1, 0, 1), cell(1, 0, 2), cell(1, 0, 3), cell(1, 0, 4))
 	dig(t, m, cell(-3, 0, 4))
 	seen := visibleSet(t, m, cell(0, 0, 0), 4, 4)
@@ -99,7 +99,7 @@ func TestVisibleRampDown(t *testing.T) {
 			return rock
 		}
 		return air
-	}), Prisms{})
+	}), Prisms{}, catalog)
 	seen := visibleSet(t, m, cell(0, 0, 0), 4, 4)
 	for q := 1; q <= 4; q++ {
 		if !seen[cell(q, 0, q)] {
@@ -127,7 +127,7 @@ func TestVisibleSortedAndStable(t *testing.T) {
 func BenchmarkVisible(b *testing.B) {
 	m := floorWorld()
 	for _, c := range m.CellsIn(kernel.Hex{Q: 2, R: -1}, 1, 0, 0) {
-		_ = m.Edit(c, rock)
+		_ = m.Edit(c, rock.ID)
 	}
 	b.ReportAllocs()
 	for b.Loop() {
@@ -143,7 +143,7 @@ func TestVisibleRemembersUntilAnEdit(t *testing.T) {
 			return rock
 		}
 		return air
-	}), Prisms{})
+	}), Prisms{}, catalog)
 	from := cell(0, 0, 0)
 	first, err := m.Visible(from, 4, 0)
 	if err != nil {
@@ -163,7 +163,7 @@ func TestVisibleRemembersUntilAnEdit(t *testing.T) {
 	if !slices.Contains(again, cell(3, 0, 0)) {
 		t.Fatal("setup: the open room should show (3,0)")
 	}
-	if err := m.Edit(wall, rock); err != nil {
+	if err := m.Edit(wall, rock.ID); err != nil {
 		t.Fatal(err)
 	}
 	after, err := m.Visible(from, 4, 0)

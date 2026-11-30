@@ -190,7 +190,7 @@ func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bound
 // carve opens every cell on the path from end back to the region.
 func carve(w *gameworld.World, parent map[api.Cell]api.Cell, end api.Cell, open space.Terrain) error {
 	for cell := end; parent[cell] != cell; cell = parent[cell] {
-		if err := w.Space().Edit(cell, open); err != nil {
+		if err := w.Space().Edit(cell, open.ID); err != nil {
 			return err
 		}
 	}
@@ -265,7 +265,7 @@ func snapshot(m *space.Space, key space.ChunkKey) (*space.Chunk, error) {
 func pocketExits(
 	w *gameworld.World, fixed *pocketFixed, members []api.Cell, bounds space.Bounds, most int,
 ) (exits, reached []api.Cell, err error) {
-	rules := stateOf(w).rules
+	move := partyMove(w)
 	topo := space.Prisms{}
 	seen := map[api.Cell]bool{}
 	var frontier []api.Cell
@@ -284,11 +284,11 @@ func pocketExits(
 			if next := topo.Neighbor(cell, dir).Cell; bounds.Contains(next) && !fixed.Covers(next) {
 				borders = true
 			}
-			step, can, err := w.Space().Step(cell, dir, rules)
+			step, refusal, err := w.Space().Step(cell, dir, move)
 			if err != nil {
 				return nil, nil, err
 			}
-			if to := step.To.Cell; can && fixed.Covers(to) && !seen[to] {
+			if to := step.To.Cell; !refusal.Refused() && fixed.Covers(to) && !seen[to] {
 				seen[to] = true
 				frontier = append(frontier, to)
 			}

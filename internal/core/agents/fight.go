@@ -125,14 +125,14 @@ func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Int
 		return nearest
 	}
 	held := cellsHeldByOthers(w, body)
-	rules := actions.StepRules(w)
+	move := w.Content.Party().Move
 	best, bestDir, found := gap(from), api.Dir(0), false
 	for dir := range api.Dir(api.DirCount) {
-		step, can, err := w.Space().Step(from, dir, rules)
+		step, refusal, err := w.Space().Step(from, dir, move)
 		if err != nil {
 			return actions.Intent{}, false, fmt.Errorf("agents: flee: %w", err)
 		}
-		if !can || held[step.To.Cell] {
+		if refusal.Refused() || held[step.To.Cell] {
 			continue
 		}
 		if d := gap(step.To.Cell); d > best {

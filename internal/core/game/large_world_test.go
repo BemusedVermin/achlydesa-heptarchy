@@ -66,7 +66,7 @@ func TestLargeWorldSurvivesSaveAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Space().Edit(api.Cell{Hex: api.Hex{Q: 60, R: 100}, Depth: 9}, air); err != nil {
+	if err := w.Space().Edit(api.Cell{Hex: api.Hex{Q: 60, R: 100}, Depth: 9}, air.ID); err != nil {
 		t.Fatal(err)
 	}
 	want, err := g.Hash()

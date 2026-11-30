@@ -61,7 +61,7 @@ func Wake(w *gameworld.World) error {
 		if dead.Has(member) {
 			continue
 		}
-		at, err := nearestFree(m, place.At, stateOf(w).rules, taken)
+		at, err := nearestFree(m, place.At, partyMove(w), taken)
 		if err != nil {
 			return fmt.Errorf("explore: wake: %w", err)
 		}

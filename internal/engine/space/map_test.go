@@ -10,8 +10,9 @@ import (
 )
 
 var (
-	air  = Terrain{ID: "terrain.air"}
-	rock = Terrain{ID: "terrain.rock", Solid: true, Opaque: true}
+	air    = Terrain{ID: "terrain.air"}
+	rock   = Terrain{ID: "terrain.rock", Solid: true, Opaque: true}
+	marker = Terrain{ID: "terrain.edit"}
 )
 
 // countingSource counts how often each chunk is requested.
@@ -45,13 +46,13 @@ func TestChunkKeyFloorsAcrossBoundaries(t *testing.T) {
 
 func TestEditAtRoundTrips(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
-		m := New(FuncSource(func(kernel.Cell) Terrain { return air }), Prisms{})
+		m := New(FuncSource(func(kernel.Cell) Terrain { return air }), Prisms{}, catalog)
 		coord := rapid.IntRange(-40, 40)
 		c := cell(coord.Draw(rt, "q"), coord.Draw(rt, "r"), coord.Draw(rt, "depth"))
 		if rapid.Bool().Draw(rt, "edge") {
 			c.Hex.Q = rapid.SampledFrom([]int{-17, -16, -1, 0, 15, 16}).Draw(rt, "edgeQ")
 		}
-		if err := m.Edit(c, rock); err != nil {
+		if err := m.Edit(c, rock.ID); err != nil {
 			rt.Fatalf("Edit: %v", err)
 		}
 		got, err := m.At(c)
@@ -68,11 +69,11 @@ func TestEditAtRoundTrips(t *testing.T) {
 
 func TestChunkLoadedOnceAndEditsSurvive(t *testing.T) {
 	src := &countingSource{inner: FuncSource(func(kernel.Cell) Terrain { return air }), calls: map[ChunkKey]int{}}
-	m := New(src, Prisms{})
+	m := New(src, Prisms{}, catalog)
 
 	edited := []kernel.Cell{cell(5, 5, 5), cell(-1, 0, 0), cell(5, 4, 5), cell(5, 5, 4)}
 	for _, c := range edited {
-		if err := m.Edit(c, rock); err != nil {
+		if err := m.Edit(c, rock.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -106,7 +107,7 @@ func TestChunkLoadedOnceAndEditsSurvive(t *testing.T) {
 }
 
 func TestCellsInSortedAndStable(t *testing.T) {
-	m := New(FuncSource(func(kernel.Cell) Terrain { return air }), Prisms{})
+	m := New(FuncSource(func(kernel.Cell) Terrain { return air }), Prisms{}, catalog)
 	center := kernel.Hex{Q: -3, R: 2}
 	first := m.CellsIn(center, 2, 0, 1)
 	if want := 2 * 19; len(first) != want {
@@ -138,14 +139,14 @@ func TestAnUnloadedChunkReloadsTheSameWithItsEdits(t *testing.T) {
 				return rock
 			}
 			return air
-		}), Prisms{})
+		}), Prisms{}, catalog)
 		coord := rapid.IntRange(-40, 40)
 		cells := make([]kernel.Cell, 8)
 		for i := range cells {
 			cells[i] = cell(coord.Draw(rt, "q"), coord.Draw(rt, "r"), coord.Draw(rt, "depth"))
 		}
 		edited := cells[0]
-		if err := m.Edit(edited, Terrain{ID: "terrain.edit"}); err != nil {
+		if err := m.Edit(edited, marker.ID); err != nil {
 			rt.Fatal(err)
 		}
 		before := make([]Terrain, len(cells))
@@ -169,7 +170,7 @@ func TestAnUnloadedChunkReloadsTheSameWithItsEdits(t *testing.T) {
 
 func TestUnloadKeepsWhatKeepAccepts(t *testing.T) {
 	src := &countingSource{inner: FuncSource(func(kernel.Cell) Terrain { return air }), calls: map[ChunkKey]int{}}
-	m := New(src, Prisms{})
+	m := New(src, Prisms{}, catalog)
 	for _, q := range []int{0, 16, 32} {
 		if _, err := m.At(cell(q, 0, 0)); err != nil {
 			t.Fatal(err)
@@ -189,7 +190,7 @@ func TestUnloadKeepsWhatKeepAccepts(t *testing.T) {
 
 func TestPreparedChunksLoadNothingOnRead(t *testing.T) {
 	src := &countingSource{inner: FuncSource(func(kernel.Cell) Terrain { return air }), calls: map[ChunkKey]int{}}
-	m := New(src, Prisms{})
+	m := New(src, Prisms{}, catalog)
 	keys := []ChunkKey{{0, 0, 0}, {-1, 2, 0}}
 	for range 2 {
 		if err := m.Prepare(keys); err != nil {

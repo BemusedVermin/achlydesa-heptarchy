@@ -10,7 +10,6 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
@@ -21,7 +20,6 @@ import (
 
 // state is what explore keeps on the world, as an Ark resource.
 type state struct {
-	rules space.MoveProfile
 	world *WorldSource
 	// generated is the world's generated ground, nil when the world has none.
 	generated *worldgen.Source
@@ -35,9 +33,6 @@ func stateOf(w *gameworld.World) *state {
 		return res.Get()
 	}
 	st := &state{}
-	if w.Content != nil {
-		st.rules = actions.StepRules(w)
-	}
 	res.Add(st)
 	return st
 }
@@ -217,11 +212,12 @@ func setGraph(w *gameworld.World, cells space.Source, src *WorldSource) {
 		res.Get().Reset(cells, exportCount)
 		return
 	}
+	rules, _ := w.Content.Move(partyMove(w))
 	res.Add(worldgen.NewGraph(worldgen.GraphConfig{
 		Source:      cells,
 		Bounds:      src.Bounds(),
 		Edge:        src.Edge(),
-		Rules:       stateOf(w).rules,
+		Rules:       rules,
 		ExportCount: exportCount,
 	}))
 }
@@ -271,7 +267,7 @@ func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error
 	for i, member := range membersOf(w, party) {
 		at := mark
 		if i > 0 {
-			if at, err = nearestFree(w.Space(), mark, stateOf(w).rules, taken); err != nil {
+			if at, err = nearestFree(w.Space(), mark, partyMove(w), taken); err != nil {
 				return err
 			}
 		}
@@ -297,7 +293,7 @@ const searchRadius = 8
 // nearestFree finds the free standable cell fewest steps from the mark, searching breadth-first
 // over Step. Ties go to the first cell by depth, then R, then Q.
 func nearestFree(
-	m *space.Space, mark api.Cell, rules space.MoveProfile, taken map[api.Cell]bool,
+	m *space.Space, mark api.Cell, move api.ContentID, taken map[api.Cell]bool,
 ) (api.Cell, error) {
 	seen := map[api.Cell]bool{mark: true}
 	frontier := []api.Cell{mark}
@@ -314,11 +310,11 @@ func nearestFree(
 		var next []api.Cell
 		for _, cell := range frontier {
 			for dir := range api.Dir(api.DirCount) {
-				step, can, err := m.Step(cell, dir, rules)
+				step, refusal, err := m.Step(cell, dir, move)
 				if err != nil {
 					return api.Cell{}, err
 				}
-				if !can || seen[step.To.Cell] {
+				if refusal.Refused() || seen[step.To.Cell] {
 					continue
 				}
 				seen[step.To.Cell] = true

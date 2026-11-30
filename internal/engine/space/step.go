@@ -4,10 +4,12 @@ import (
 	"errors"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// MoveProfile bound how far a body can climb or fall in one step.
-type MoveProfile struct{ MaxStepUp, MaxStepDown, MaxDrop int }
+// MoveProfile bounds how far a body can climb or fall in one step. Content declares profiles, and a
+// space's [Catalog] resolves them by ID.
+type MoveProfile = registry.MoveProfile
 
 // StepKind says how a step changed depth.
 type StepKind uint8
@@ -31,28 +33,69 @@ type Step struct {
 // ErrBadDir is returned by [Space.Step] for a direction that is not one of the six.
 var ErrBadDir = errors.New("space: invalid direction")
 
-// Step finds where a body at from ends up moving one hex in dir, if anywhere. Bodies are one cell tall.
-func (m *Space) Step(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, bool, error) {
+// Step finds where a body at from ends up moving one hex in dir under the move profile, if anywhere.
+// When there is no step, the refusal says why. Bodies are one cell tall.
+func (m *Space) Step(from kernel.Cell, dir kernel.Dir, move registry.MoveID) (Step, Refusal, error) {
 	if !dir.Valid() {
-		return Step{}, false, ErrBadDir
+		return Step{}, Refusal{}, ErrBadDir
 	}
+	profile, err := m.move(move)
+	if err != nil {
+		return Step{}, Refusal{}, err
+	}
+	return m.explainedStep(from, dir, profile)
+}
+
+// explainedStep is step, saying why when there is none. A wall costs one more cell of climbing
+// than step looks at, to tell a ledge just too high from a wall.
+func (m *Space) explainedStep(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, Refusal, error) {
 	link := m.topo.Neighbor(from, dir)
 	n := link.Cell
 	t, err := m.At(n)
 	if err != nil {
+		return Step{}, Refusal{}, err
+	}
+	if t.Solid {
+		up, k, err := m.climb(from, n, rules.MaxStepUp+1)
+		switch {
+		case err != nil:
+			return Step{}, Refusal{}, err
+		case up == nil:
+			return Step{}, Refusal{Kind: RefusedSolid}, nil
+		case k > rules.MaxStepUp:
+			return Step{}, Refusal{Kind: RefusedTooHigh, Height: k}, nil
+		}
+		return Step{To: *up, Kind: StepUp}, Refusal{}, nil
+	}
+	step, ok, err := m.open(link, rules)
+	if err != nil || ok {
+		return step, Refusal{}, err
+	}
+	return Step{}, Refusal{Kind: RefusedTooFar}, nil
+}
+
+func (m *Space) step(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Step, bool, error) {
+	link := m.topo.Neighbor(from, dir)
+	t, err := m.At(link.Cell)
+	if err != nil {
 		return Step{}, false, err
 	}
 	if t.Solid {
-		return m.stepUp(from, n, rules)
+		return m.stepUp(from, link.Cell, rules)
 	}
-	standable, err := m.Standable(n)
+	return m.open(link, rules)
+}
+
+// open steps into the open cell at link: onto it, or down from it.
+func (m *Space) open(link Link, rules MoveProfile) (Step, bool, error) {
+	standable, err := m.Standable(link.Cell)
 	if err != nil {
 		return Step{}, false, err
 	}
 	if standable {
 		return Step{To: link, Kind: StepLevel}, true, nil
 	}
-	return m.stepDown(n, rules)
+	return m.stepDown(link.Cell, rules)
 }
 
 // stepUp climbs onto a standable cell above the solid cell n, needing headroom above from.
@@ -113,8 +156,10 @@ type RefusalKind uint8
 
 // The kinds of refusal.
 const (
+	// NotRefused is the refusal of a step that was offered.
+	NotRefused RefusalKind = iota
 	// RefusedSolid is a wall, or a ledge with no floor just above the climb limit.
-	RefusedSolid RefusalKind = iota
+	RefusedSolid
 	// RefusedTooHigh is a ledge one cell above what can be climbed.
 	RefusedTooHigh
 	// RefusedTooFar is open ground with no floor within MaxDrop.
@@ -128,23 +173,5 @@ type Refusal struct {
 	Height int
 }
 
-// Refusal explains why [Space.Step] offers no step from from in dir. Call it only after Step
-// reported none.
-func (m *Space) Refusal(from kernel.Cell, dir kernel.Dir, rules MoveProfile) (Refusal, error) {
-	if !dir.Valid() {
-		return Refusal{}, ErrBadDir
-	}
-	n := m.topo.Neighbor(from, dir).Cell
-	t, err := m.At(n)
-	if err != nil {
-		return Refusal{}, err
-	}
-	if !t.Solid {
-		return Refusal{Kind: RefusedTooFar}, nil
-	}
-	link, k, err := m.climb(from, n, rules.MaxStepUp+1)
-	if err != nil || link == nil {
-		return Refusal{Kind: RefusedSolid}, err
-	}
-	return Refusal{Kind: RefusedTooHigh, Height: k}, nil
-}
+// Refused reports whether the step was refused.
+func (r Refusal) Refused() bool { return r.Kind != NotRefused }

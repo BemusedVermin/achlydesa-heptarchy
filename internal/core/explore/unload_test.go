@@ -38,7 +38,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 	home := space.KeyOf(fx.pos(leader).At)
 	edited := home.Cell(space.SlotOf(api.Cell{Hex: api.Hex{Q: 5, R: 6}, Depth: 0}))
 	open := space.Terrain{ID: "terrain.air"}
-	if err := fx.w.Space().Edit(edited, open); err != nil {
+	if err := fx.w.Space().Edit(edited, open.ID); err != nil {
 		t.Fatal(err)
 	}
 	before := make([]space.Terrain, space.ChunkCells)

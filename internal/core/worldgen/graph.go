@@ -84,7 +84,7 @@ type Route struct {
 // function of cfg and key, reading the ground only through its own map, so it may run on any goroutine. A
 // chunk with no cell inside the bounds has none.
 func Summarize(cfg GraphConfig, key space.ChunkKey) (OpeningSummary, error) {
-	ground := space.New(cfg.Source, space.Prisms{})
+	ground := groundSpace(cfg.Source, cfg.Rules, nil)
 	ground.SetBounds(cfg.Bounds, cfg.Edge)
 	scan := chunkScan{cfg: cfg, ground: ground, key: key, summary: OpeningSummary{Key: key}}
 	if err := scan.flood(); err != nil {
@@ -146,11 +146,11 @@ func (s *chunkScan) flood() error {
 func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
 	var reached []api.Cell
 	for dir := range api.Dir(api.DirCount) {
-		step, ok, err := s.ground.Step(from, dir, s.cfg.Rules)
+		step, refusal, err := s.ground.Step(from, dir, walking)
 		if err != nil {
 			return nil, err
 		}
-		if !ok {
+		if refusal.Refused() {
 			continue
 		}
 		to := step.To.Cell
@@ -171,11 +171,11 @@ func (s *chunkScan) visit(from api.Cell, area int) ([]api.Cell, error) {
 		}
 		back := false
 		if step.Kind != space.StepDrop {
-			reverse, ok, err := s.ground.Step(to, (dir+api.DirCount/2)%api.DirCount, s.cfg.Rules)
+			reverse, refusal, err := s.ground.Step(to, (dir+api.DirCount/2)%api.DirCount, walking)
 			if err != nil {
 				return nil, err
 			}
-			back = ok && reverse.To.Cell == from
+			back = !refusal.Refused() && reverse.To.Cell == from
 		}
 		if !back {
 			s.oneWays = append(s.oneWays, oneWay{from: area, to: to, cost: cost})

@@ -2,23 +2,29 @@ package space
 
 import (
 	"iter"
+	"maps"
+	"slices"
 
 	"github.com/fzipp/astar"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// Path finds a walking route using Step in six directions, so it climbs, descends and drops by the same rules as
-// the party. cost prices each step (nil prices every step at 1); the heuristic is hex distance plus depth
+// Path finds a walking route using Step in six directions under the move profile. cost prices each step (nil prices every step at 1); the heuristic is hex distance plus depth
 // difference. It gives up after maxNodes expansions, so a search in an endless space always ends. The route
 // includes both ends; ok is false when there is none. The first error from loading a
 // chunk is returned.
 func (m *Space) Path(
 	from, to kernel.Cell,
-	rules MoveProfile,
+	move registry.MoveID,
 	cost func(Step) float64,
 	maxNodes int,
 ) ([]kernel.Cell, bool, error) {
+	rules, err := m.move(move)
+	if err != nil {
+		return nil, false, err
+	}
 	if cost == nil {
 		cost = func(Step) float64 { return 1 }
 	}
@@ -65,17 +71,21 @@ func (g *walkGraph) Neighbours(n kernel.Cell) iter.Seq[kernel.Cell] {
 	}
 }
 
-// Reachable finds every cell a body can walk to from the start, using Step in six directions like Path, within
-// maxSteps steps. It returns each cell with the fewest steps that reach it; the start is included at 0. allow, if
-// not nil, limits the search to cells it accepts (the start is always kept). The first
+// Reachable lists every cell a body can walk to from the start under the move profile, using Step in
+// six directions like Path, within maxSteps steps, sorted by Depth, R, Q. The start is included.
+// allow, if not nil, limits the search to cells it accepts (the start is always kept). The first
 // error from loading a chunk is returned.
 func (m *Space) Reachable(
 	from kernel.Cell,
-	rules MoveProfile,
+	move registry.MoveID,
 	maxSteps int,
 	allow func(kernel.Cell) bool,
-) (map[kernel.Cell]int, error) {
-	reached := map[kernel.Cell]int{from: 0}
+) ([]kernel.Cell, error) {
+	rules, err := m.move(move)
+	if err != nil {
+		return nil, err
+	}
+	reached := map[kernel.Cell]bool{from: true}
 	frontier := []kernel.Cell{from}
 	for steps := 1; steps <= maxSteps && len(frontier) > 0; steps++ {
 		var next []kernel.Cell
@@ -85,16 +95,18 @@ func (m *Space) Reachable(
 					return nil, err
 				}
 				to := step.To.Cell
-				if _, seen := reached[to]; seen || (allow != nil && !allow(to)) {
+				if reached[to] || (allow != nil && !allow(to)) {
 					continue
 				}
-				reached[to] = steps
+				reached[to] = true
 				next = append(next, to)
 			}
 		}
 		frontier = next
 	}
-	return reached, nil
+	cells := slices.Collect(maps.Keys(reached))
+	slices.SortFunc(cells, CompareCells)
+	return cells, nil
 }
 
 // legalSteps yields the legal steps from the cell in direction order. A loading error is
@@ -102,7 +114,7 @@ func (m *Space) Reachable(
 func (m *Space) legalSteps(from kernel.Cell, rules MoveProfile) iter.Seq2[Step, error] {
 	return func(yield func(Step, error) bool) {
 		for dir := range kernel.Dir(kernel.DirCount) {
-			step, ok, err := m.Step(from, dir, rules)
+			step, ok, err := m.step(from, dir, rules)
 			if err != nil {
 				yield(Step{}, err)
 				return
@@ -117,10 +129,15 @@ func (m *Space) legalSteps(from kernel.Cell, rules MoveProfile) iter.Seq2[Step, 
 	}
 }
 
-// DirTo finds the direction of the one legal step from a cell that ends in the target cell.
-func (m *Space) DirTo(from, to kernel.Cell, rules MoveProfile) (kernel.Dir, bool, error) {
+// DirTo finds the direction of the one legal step under the move profile from a cell that ends in
+// the target cell.
+func (m *Space) DirTo(from, to kernel.Cell, move registry.MoveID) (kernel.Dir, bool, error) {
+	rules, err := m.move(move)
+	if err != nil {
+		return 0, false, err
+	}
 	for dir := range kernel.Dir(kernel.DirCount) {
-		step, ok, err := m.Step(from, dir, rules)
+		step, ok, err := m.step(from, dir, rules)
 		if err != nil {
 			return 0, false, err
 		}

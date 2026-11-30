@@ -181,18 +181,14 @@ func loadBodyChunks(w *gameworld.World) error {
 	return w.Space().Prepare(slices.Compact(keys))
 }
 
-// applyEdits reapplies saved edits to the world, resolving each terrain from content.
+// applyEdits reapplies saved edits to the world; the space resolves each terrain from content.
 func applyEdits(w *gameworld.World, edits []save.Edit) error {
 	if len(edits) > 0 && w.Space() == nil {
 		return errors.New("saved edits but the world has no cells")
 	}
 	for _, edit := range edits {
-		terrain, err := explore.Terrain(w.Content, edit.Terrain)
-		if err != nil {
+		if err := w.Space().Edit(edit.At, edit.Terrain); err != nil {
 			return fmt.Errorf("saved edit: %w", err)
-		}
-		if err := w.Space().Edit(edit.At, terrain); err != nil {
-			return err
 		}
 	}
 	return nil

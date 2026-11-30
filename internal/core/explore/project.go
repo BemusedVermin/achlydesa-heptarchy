@@ -128,14 +128,16 @@ func buildMap(w *gameworld.World, v *api.View) error {
 		seenColumns.add(cell)
 		known[cell] = true
 	}
-	reached, err := m.Reachable(here.At, stateOf(w).rules, w.Content.Party().PlanRange,
+	reached, err := m.Reachable(here.At, partyMove(w), w.Content.Party().PlanRange,
 		func(cell api.Cell) bool { return known[cell] })
 	if err != nil {
 		return fmt.Errorf("explore: plan view reach: %w", err)
 	}
 	reachColumns := column{}
-	for cell := range reached {
+	reachable := make(map[api.Cell]bool, len(reached))
+	for _, cell := range reached {
 		reachColumns.add(cell)
+		reachable[cell] = true
 	}
 	hexes := make([]api.Hex, 0, len(visibleColumns)+len(seenColumns))
 	for h := range visibleColumns {
@@ -176,7 +178,7 @@ func buildMap(w *gameworld.World, v *api.View) error {
 		}
 		if !best.wall {
 			markHeight(&cell, cfg)
-			_, canReach := reached[api.Cell{Hex: h, Depth: best.depth}]
+			canReach := reachable[api.Cell{Hex: h, Depth: best.depth}]
 			cell.Unreachable = isVisible && !canReach && space.Distance(h, here.At.Hex) <= cfg.PlanRange
 		}
 		view.Cells = append(view.Cells, cell)

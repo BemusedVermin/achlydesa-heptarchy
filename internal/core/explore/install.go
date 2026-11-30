@@ -78,16 +78,12 @@ func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 	if ctx.Dir == nil || !m.IsLoaded(space.KeyOf(pos.At)) {
 		return false, bump()
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(ctx.World).rules)
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
 	if err != nil {
 		return false, api.Text{ID: "text.explore.broken", Args: map[string]string{"error": err.Error()}}
 	}
-	if !can {
-		reason, err := refusalText(m, pos.At, *ctx.Dir, stateOf(ctx.World).rules)
-		if err != nil {
-			return false, api.Text{ID: "text.explore.broken", Args: map[string]string{"error": err.Error()}}
-		}
-		return false, reason
+	if refusal.Refused() {
+		return false, refusalText(ctx.World, refusal)
 	}
 	if _, occupied, swappable := occupant(ctx.World, ctx.Source, step); occupied && !swappable {
 		return false, api.Text{ID: "text.explore.occupied"}
@@ -101,8 +97,8 @@ func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
 	if !ok || ctx.Dir == nil {
 		return api.Text{}
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(ctx.World).rules)
-	if err != nil || !can || step.Kind != space.StepDrop {
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
+	if err != nil || refusal.Refused() || step.Kind != space.StepDrop {
 		return api.Text{}
 	}
 	return api.Text{ID: "text.explore.confirm_drop", Args: map[string]string{"cells": strconv.Itoa(step.Fall)}}
@@ -178,11 +174,11 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 	if ctx.Dir == nil {
 		return errors.New("explore: step needs a direction")
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(w).rules)
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(w))
 	switch {
 	case err != nil:
 		return fmt.Errorf("explore: step: %w", err)
-	case !can:
+	case refusal.Refused():
 		return errors.New("explore: step is blocked")
 	}
 	other, occupied, swappable := occupant(w, ctx.Source, step)

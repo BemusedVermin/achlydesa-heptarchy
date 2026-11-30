@@ -216,7 +216,7 @@ func TestAnEditSurvivesSaveAndLoad(t *testing.T) {
 	if before.ID == want.ID {
 		want = space.Terrain{ID: "terrain.air"}
 	}
-	if err := m.Edit(at, want); err != nil {
+	if err := m.Edit(at, want.ID); err != nil {
 		t.Fatal(err)
 	}
 	if hash(t, r.g) == hash(t, newRig(t, newBundle(t)).g) {

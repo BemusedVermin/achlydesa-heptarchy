@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
 // Edit is one cell changed from what the source supplied.
@@ -16,12 +17,45 @@ type Edit struct {
 	Terrain Terrain
 }
 
+// Catalog resolves the content IDs a space is given. A space reads it on every call that takes an
+// ID, so a catalog that reads the current content follows a content reload.
+type Catalog interface {
+	TerrainOf(id registry.TerrainID) (Terrain, bool)
+	MoveOf(id registry.MoveID) (MoveProfile, bool)
+}
+
+// Fixed is a [Catalog] of fixed tables, for spaces built without content, such as generation's
+// own and tests'.
+type Fixed struct {
+	Terrains map[registry.TerrainID]Terrain
+	Moves    map[registry.MoveID]MoveProfile
+}
+
+// TerrainOf implements [Catalog].
+func (f Fixed) TerrainOf(id registry.TerrainID) (Terrain, bool) {
+	t, ok := f.Terrains[id]
+	return t, ok
+}
+
+// MoveOf implements [Catalog].
+func (f Fixed) MoveOf(id registry.MoveID) (MoveProfile, bool) {
+	move, ok := f.Moves[id]
+	return move, ok
+}
+
+// ErrUnknownTerrain is returned by [Space.Edit] for a terrain the catalog does not know.
+var ErrUnknownTerrain = errors.New("space: unknown terrain")
+
+// ErrUnknownMove is returned by the calls that take a move profile, for one the catalog does not know.
+var ErrUnknownMove = errors.New("space: unknown move profile")
+
 // Space is the world's cells: a chunk source, a topology, and an overlay of edits. It is not safe for concurrent use.
 type Space struct {
-	src    Source
-	topo   Topology
-	chunks map[ChunkKey]*Chunk
-	edits  map[kernel.Cell]Terrain
+	src     Source
+	topo    Topology
+	catalog Catalog
+	chunks  map[ChunkKey]*Chunk
+	edits   map[kernel.Cell]Terrain
 	// bounded is false for an endless space, which ignores bounds and edge.
 	bounded bool
 	bounds  Bounds
@@ -30,17 +64,17 @@ type Space struct {
 	sights map[sightKey][]kernel.Cell
 }
 
-// New returns a space that loads chunks from src on first use.
-func New(src Source, topo Topology) *Space {
+// New returns a space that loads chunks from src on first use and resolves IDs through catalog.
+func New(src Source, topo Topology, catalog Catalog) *Space {
 	return &Space{
-		src: src, topo: topo,
+		src: src, topo: topo, catalog: catalog,
 		chunks: map[ChunkKey]*Chunk{},
 		edits:  map[kernel.Cell]Terrain{},
 	}
 }
 
 // ErrOutOfBounds is returned by [Space.Edit] for a cell outside the space's bounds.
-var ErrOutOfBounds = errors.New("space: cell outside the map's bounds")
+var ErrOutOfBounds = errors.New("space: cell outside the bounds")
 
 // SetBounds limits the space to b. Every cell outside it reads as edge, which should be solid and opaque so that
 // nothing stands on, walks into or sees through it, and no chunk outside is ever loaded.
@@ -137,14 +171,34 @@ func CompareKeys(a, b ChunkKey) int {
 	return cmp.Or(cmp.Compare(a.Depth, b.Depth), cmp.Compare(a.R, b.R), cmp.Compare(a.Q, b.Q))
 }
 
-// Edit edits c. The edit lives in an overlay, so it can be saved and survives reloading the chunk.
-func (m *Space) Edit(c kernel.Cell, t Terrain) error {
+// Terrain returns the ID of c's terrain, loading its chunk on first use. Outside the bounds it is
+// the edge terrain.
+func (m *Space) Terrain(c kernel.Cell) (registry.TerrainID, error) {
+	t, err := m.At(c)
+	return t.ID, err
+}
+
+// Edit changes c's terrain. The edit lives in an overlay, so it can be saved and survives reloading
+// the chunk.
+func (m *Space) Edit(c kernel.Cell, id registry.TerrainID) error {
 	if m.bounded && !m.bounds.Contains(c) {
-		return fmt.Errorf("set %v: %w", c, ErrOutOfBounds)
+		return fmt.Errorf("edit %v: %w", c, ErrOutOfBounds)
+	}
+	t, ok := m.catalog.TerrainOf(id)
+	if !ok {
+		return fmt.Errorf("edit %v to %q: %w", c, id, ErrUnknownTerrain)
 	}
 	m.edits[c] = t
 	clear(m.sights)
 	return nil
+}
+
+func (m *Space) move(id registry.MoveID) (MoveProfile, error) {
+	move, ok := m.catalog.MoveOf(id)
+	if !ok {
+		return MoveProfile{}, fmt.Errorf("%q: %w", id, ErrUnknownMove)
+	}
+	return move, nil
 }
 
 // Edits lists every edit, sorted by Depth, R, Q.

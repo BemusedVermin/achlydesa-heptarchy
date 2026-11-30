@@ -15,40 +15,38 @@ var dirNames = [api.DirCount]string{"e", "ne", "nw", "w", "sw", "se"}
 
 func bump() api.Text { return api.Text{ID: "text.explore.bump"} }
 
-// refusalText is the reason no step leads from from in dir.
-func refusalText(m *space.Space, from api.Cell, dir api.Dir, rules space.MoveProfile) (api.Text, error) {
-	refusal, err := m.Refusal(from, dir, rules)
-	if err != nil {
-		return api.Text{}, err
-	}
+// partyMove is the move profile the party's members step by.
+func partyMove(w *gameworld.World) api.ContentID { return w.Content.Party().Move }
+
+// refusalText is the reason the party's move profile offers no step.
+func refusalText(w *gameworld.World, refusal space.Refusal) api.Text {
+	rules, _ := w.Content.Move(partyMove(w))
 	switch refusal.Kind {
 	case space.RefusedTooHigh:
 		return api.Text{ID: "text.explore.too_high", Args: map[string]string{
 			"cells": strconv.Itoa(refusal.Height), "limit": strconv.Itoa(rules.MaxStepUp),
-		}}, nil
-	case space.RefusedSolid:
-		return bump(), nil
+		}}
 	case space.RefusedTooFar:
-		return api.Text{ID: "text.explore.too_far", Args: map[string]string{"limit": strconv.Itoa(rules.MaxDrop)}}, nil
+		return api.Text{ID: "text.explore.too_far", Args: map[string]string{"limit": strconv.Itoa(rules.MaxDrop)}}
 	}
-	return bump(), nil
+	return bump()
 }
 
 // movesFrom lists what a step from the body's cell in each direction would do.
 func movesFrom(w *gameworld.World, body ecs.Entity, from api.Cell, m *space.Space) ([]api.MoveView, error) {
-	rules := stateOf(w).rules
+	move := partyMove(w)
 	moves := make([]api.MoveView, 0, api.DirCount)
 	for dir := range api.Dir(api.DirCount) {
 		args := map[string]string{
 			"dir": w.Content.Render(api.Text{ID: api.ContentID("text.actions.dir." + dirNames[dir])}),
 		}
 		view := api.MoveView{Dir: dir, Kind: api.MoveBlocked}
-		step, can, err := m.Step(from, dir, rules)
+		step, refusal, err := m.Step(from, dir, move)
 		if err != nil {
 			return nil, err
 		}
 		var label api.Text
-		if can {
+		if !refusal.Refused() {
 			view.Below = step.To.Cell.Depth - from.Depth
 			args["cells"] = strconv.Itoa(max(view.Below, -view.Below))
 			if step.Kind == space.StepDrop {
@@ -61,10 +59,6 @@ func movesFrom(w *gameworld.World, body ecs.Entity, from api.Cell, m *space.Spac
 				label.ID = "text.explore.move.occupied"
 			}
 		} else {
-			refusal, err := m.Refusal(from, dir, rules)
-			if err != nil {
-				return nil, err
-			}
 			label = api.Text{ID: "text.explore.move.solid"}
 			switch refusal.Kind {
 			case space.RefusedTooHigh:

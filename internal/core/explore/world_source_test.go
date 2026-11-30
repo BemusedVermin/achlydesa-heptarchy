@@ -43,7 +43,7 @@ func TestWorldSourcePlacesEachPlaceInTheFill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	world := space.New(src, space.Prisms{})
+	world := space.New(src, space.Prisms{}, space.Fixed{})
 	world.SetBounds(src.Bounds(), src.Edge())
 
 	cell := func(col, row, depth int) api.Cell {

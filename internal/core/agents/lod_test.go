@@ -7,7 +7,6 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
@@ -165,13 +164,14 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 // setGround makes the ground the world's map and chunk graph, over a world wider than the fixture's.
 func setGround(w *gameworld.World, ground space.Source) {
 	w.BuildSpace(ground, space.Prisms{})
+	walk, _ := w.Content.Move(w.Content.Party().Move)
 	graph := ecs.NewResource[worldgen.Graph](w.ECS)
 	graph.Remove()
 	graph.Add(worldgen.NewGraph(worldgen.GraphConfig{
 		Source: ground,
 		Bounds: space.Bounds{MaxCol: 599, MaxRow: 399, MaxDepth: 7},
 		Edge:   space.Terrain{ID: "terrain.packed_clay", Solid: true},
-		Rules:  actions.StepRules(w),
+		Rules:  walk,
 	}))
 }
 

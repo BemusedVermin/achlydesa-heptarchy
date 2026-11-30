@@ -63,7 +63,7 @@ func TestATownAndItsLandmarkConnectToTheDeep(t *testing.T) {
 			from := frontier[0]
 			frontier = frontier[1:]
 			for dir := range api.Dir(api.DirCount) {
-				step, ok, err := m.Step(from, dir, verifyRules)
+				step, ok, err := tryStep(m, from, dir, verifyMove)
 				if err != nil {
 					t.Fatal(err)
 				}
