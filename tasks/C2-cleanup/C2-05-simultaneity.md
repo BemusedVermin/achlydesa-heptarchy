@@ -1,7 +1,7 @@
 ---
 id: C2-05
 title: "When several agents are ready on one tick, does each see the ones before it?"
-status: todo
+status: done
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -54,3 +54,6 @@ The options:
 - Building it: C2-21.
 
 ## Notes
+
+- The owner answer (option 2, together) was already recorded here, in the proposal part 3.8 and in `docs/go-technical-design.md` "Simulation loop and determinism". Checked each; no edit needed.
+- No code changed. No follow-ups filed.
