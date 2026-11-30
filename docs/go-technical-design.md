@@ -75,7 +75,7 @@ Every subsystem below reuses a library; the last column is all that's left to wr
 | Pathfinding | [fzipp/astar](https://github.com/fzipp/astar) | Generic A\*: supply neighbours and costs | Hex neighbour and cost functions |
 | Procgen noise | opensimplex-go | Seeded 3D noise for caves, and for depth and material fields | The generation rules |
 | Randomness | `math/rand/v2` (PCG) | Seedable, deterministic, in the standard library | A registry of named streams |
-| Saves | ark-serde | Serializes the whole ECS world | RNG states and content IDs |
+| Saves | `encoding/json` over the store's columns | Columns are plain slices, so the store writes and reads itself; ark-serde goes with Ark | RNG states and content IDs |
 | Hot reload | fsnotify | Watches the content folder in dev builds | The reload trigger |
 | Rumor and dream text | `text/template` | Templates live in content | Nothing |
 | CLI | cobra | `play`, `harness` and other subcommands | Nothing |

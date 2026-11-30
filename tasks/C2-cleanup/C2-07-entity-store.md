@@ -1,7 +1,7 @@
 ---
 id: C2-07
 title: "How does the store hold content-declared state?"
-status: todo
+status: done
 milestone: C2
 kind: question
 depends_on: ["[[C2-04-map-and-propose]]"]
@@ -52,3 +52,6 @@ The options:
 - Building it: C2-13.
 
 ## Notes
+
+- The owner's answer was already in this file's Spec, the proposal's part 6 (choice 1) and the tech design's "Library choices" and "Saves and replays" (commit 6fdab1d, #271). This task ticked the criterion and fixed the one stale line left: the tech design's Saves row still named ark-serde.
+- No follow-ups. Other `docs/` passages that describe Ark stay until C2-13 builds the store.
