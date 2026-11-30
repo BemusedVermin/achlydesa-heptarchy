@@ -65,3 +65,68 @@ Before the refactor moves packages around, every behavior the game has today get
 - Deleting or merging the existing package tests: the refactor tasks do that as their packages move.
 
 ## Notes
+
+**The tests.** 71 new game-level tests in `internal/core/game/*_behavior_test.go` and `internal/harness/run_test.go`; every row of [coverage.md](coverage.md) names at least one. They drive the game only through commands, events and views: `scene_test.go` holds the helpers (a `scene` wrapping the game, an `arena` content edit that replaces every place with one room drawn in the test, and goldens). Every scene is set up by editing a copy of the test content's bundle, so `content/test` needed no additions, and no golden of another package changed. Goldens: `internal/core/game/testdata/plan_view.txt` (the plan view on the descent) and `internal/harness/testdata/run.golden` (a two-seed run).
+
+**What the refactor must keep for these tests to pass unchanged** (assumptions, worth the owner's eye):
+
+- `gametest.New` and `Reload`, `game.Load`, `Replay`, `SwapContent`, `Hash`, `History`, `Codec`, and `Game.PositionOf`. The minds and world tests read positions through `PositionOf(uid).At.Hex` and `.At.Depth`, the one place they lean on a `comp` type's shape. A refactor that changes `PositionOf`'s result keeps the fields or adds an `api` view of positions.
+- `api.PlanMade` with `agents.trace_plans` (content). The minds tests read goals and steps from it, since a windup-0 action such as a take or a consume publishes no event.
+- The test content's IDs, names and numbers the scenes use (templates, the descent, `drive.*`, option ID shapes such as `step/e`, `consume/item.lake_water`, `graft/<piece>/<uid>`).
+
+**Pinned bugs**, each with a test named to say so and a follow-up: C2-03.F1 (a graft acting on its own strikes its host's ally), C2-03.F2 (a GOAP mind plans but never walks), C2-03.F3 (an export fails at the test descent's openings, leaving the game unusable), C2-03.F4 (no recipe meets `goal.flee`, so a terrified HTN creature freezes). Also seen, and written into F1: a hired guard whose graft acts on its own never walked off unpaid.
+
+**Rows I could not pin as directly as the package tests do,** and pinned through a wider outcome instead (coverage.md says which): chunk loading and unloading (a benchmark walks over chunk boundaries, and the same-seed test covers rebuilding), decay (an export runs it), reservations (the town scene where haulers and a resident share the water), a remnant seeking old ground (remnants live on in the populated deep). The package tests keep the edge cases.
+
+**Benchmarks** run on the embedded production content through `heptarchy.LoadContent("")`, so `bench_test.go` in both packages imports the module root. That is the one import outside the game-level list, and the spec asks for it. They are heavy on production content: `game.New` takes about 9 s, and `BenchmarkStep/combat` plays the random policy until an alert (about 150 steps at seed 1) before it measures. With `-count 6` the run needs more than go test's default 10-minute timeout, so I passed `-timeout 180m`. `BenchmarkHarnessRun` plays four games on goroutines, each its own world; they share only the immutable registry.
+
+**Helpers the tests leave behind**: `unknownCommand` and friends in the older `game_test.go` are not used by the new tests, so the refactor may rewrite those files freely.
+
+**Follow-ups filed:** C2-03.F1, C2-03.F2, C2-03.F3, C2-03.F4.
+
+**Baseline** (`go tool task bench BENCH=. -- -count 6 -timeout 180m ./internal/core/game ./internal/harness`, on a machine otherwise near idle). CPU: Intel(R) Xeon(R) Processor @ 2.30GHz, 4 threads, linux/amd64. `BenchmarkExplore` is 24 steps an op; the harness benchmarks are 20 steps a game, including `game.New`.
+
+```
+pkg: github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game
+cpu: Intel(R) Xeon(R) Processor @ 2.30GHz
+BenchmarkNewGame-4              1   9669923281 ns/op   5543667232 B/op   37135313 allocs/op
+BenchmarkNewGame-4              1   9302384052 ns/op   5543860480 B/op   37135171 allocs/op
+BenchmarkNewGame-4              1   9408195856 ns/op   5544139520 B/op   37135140 allocs/op
+BenchmarkNewGame-4              1   9056752140 ns/op   5543875752 B/op   37135119 allocs/op
+BenchmarkNewGame-4              1   8969917210 ns/op   5543584272 B/op   37135142 allocs/op
+BenchmarkNewGame-4              1   9097411534 ns/op   5543531456 B/op   37135078 allocs/op
+BenchmarkStep/explore-4        88     73297888 ns/op     39155635 B/op     734809 allocs/op
+BenchmarkStep/explore-4        84     75536978 ns/op     39527741 B/op     740882 allocs/op
+BenchmarkStep/explore-4        79     68881328 ns/op     36549149 B/op     683716 allocs/op
+BenchmarkStep/explore-4        78     69116276 ns/op     36892704 B/op     690657 allocs/op
+BenchmarkStep/explore-4        91     81712545 ns/op     43853204 B/op     829642 allocs/op
+BenchmarkStep/explore-4        97    102425745 ns/op     51050156 B/op     973633 allocs/op
+BenchmarkStep/combat-4         94    189777552 ns/op    107185334 B/op    1867240 allocs/op
+BenchmarkStep/combat-4         94    195887581 ns/op    107185276 B/op    1867239 allocs/op
+BenchmarkStep/combat-4         91    178120969 ns/op     99410466 B/op    1721373 allocs/op
+BenchmarkStep/combat-4         88    183882052 ns/op    101211227 B/op    1752499 allocs/op
+BenchmarkStep/combat-4         72    161524498 ns/op     96687048 B/op    1661958 allocs/op
+BenchmarkStep/combat-4         90    170792290 ns/op    100464371 B/op    1740092 allocs/op
+BenchmarkExplore-4              1  14625163623 ns/op   1965802872 B/op   29021576 allocs/op
+BenchmarkExplore-4              1  14258254078 ns/op   1965800720 B/op   29021525 allocs/op
+BenchmarkExplore-4              1  14597995028 ns/op   1965800584 B/op   29021538 allocs/op
+BenchmarkExplore-4              1  14228732012 ns/op   1965800080 B/op   29021519 allocs/op
+BenchmarkExplore-4              1  14802369923 ns/op   1965803160 B/op   29021566 allocs/op
+BenchmarkExplore-4              1  14270042073 ns/op   1965802336 B/op   29021553 allocs/op
+ok   github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game   760.026s
+
+pkg: github.com/BemusedVermin/achlydesa-heptarchy/internal/harness
+BenchmarkHarnessGame-4          1  22031413881 ns/op   7833015024 B/op   68254676 allocs/op
+BenchmarkHarnessGame-4          1  23096679560 ns/op   7832796088 B/op   68250191 allocs/op
+BenchmarkHarnessGame-4          1  23356428285 ns/op   7843298064 B/op   68250274 allocs/op
+BenchmarkHarnessGame-4          1  22984316070 ns/op   7832440976 B/op   68250229 allocs/op
+BenchmarkHarnessGame-4          1  22883283340 ns/op   7832436816 B/op   68250202 allocs/op
+BenchmarkHarnessGame-4          1  22658023863 ns/op   7843329032 B/op   68250206 allocs/op
+BenchmarkHarnessRun-4           1  47062518168 ns/op  31488642776 B/op  279363541 allocs/op
+BenchmarkHarnessRun-4           1  46888421445 ns/op  31457546816 B/op  279362905 allocs/op
+BenchmarkHarnessRun-4           1  47353100001 ns/op  31488052536 B/op  279362725 allocs/op
+BenchmarkHarnessRun-4           1  48064847237 ns/op  31488841240 B/op  279363010 allocs/op
+BenchmarkHarnessRun-4           1  48105756837 ns/op  31488230472 B/op  279362868 allocs/op
+BenchmarkHarnessRun-4           1  48521057483 ns/op  31487884120 B/op  279363058 allocs/op
+ok   github.com/BemusedVermin/achlydesa-heptarchy/internal/harness   423.761s
+```
