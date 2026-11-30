@@ -1,7 +1,7 @@
 ---
 id: C2-17
 title: "Rules: the legal set, the mask and resolving actions"
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-15-engine-verbs]]", "[[C2-16-observe]]"]
@@ -47,3 +47,5 @@ renames: [actions.Intent=rules.Action, actions.Startable=Rules.Legal, actions.Va
 - Controllers using the mask: C2-21.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

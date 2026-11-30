@@ -201,24 +201,24 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | todo | question | S | C2-04 |
 | [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | todo | question | S | C2-04 |
 | [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | todo | question | S | C2-04 |
-| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | proposed | debt | L | C2-03, C2-04 |
-| [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | proposed | debt | L | C2-08 |
-| [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | proposed | debt | L | C2-09 |
-| [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | proposed | debt | L | C2-10 |
-| [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | proposed | debt | L | C2-08 |
-| [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | proposed | debt | L | C2-07, C2-12 |
-| [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | proposed | debt | L | C2-06, C2-13 |
-| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | proposed | debt | L | C2-14 |
-| [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | proposed | debt | M | C2-10, C2-15 |
-| [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | proposed | debt | L | C2-15, C2-16 |
-| [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | proposed | debt | L | C2-17 |
-| [C2-19](C2-cleanup/C2-19-library-bodies.md) | Content library: bodies, statuses and death | proposed | debt | L | C2-17 |
-| [C2-20](C2-cleanup/C2-20-library-minds-and-things.md) | Content library: drives, things, telling and recruits | proposed | debt | L | C2-17 |
-| [C2-21](C2-cleanup/C2-21-control-and-detail.md) | Control and detail | proposed | debt | L | C2-05, C2-18, C2-19, C2-20 |
-| [C2-22](C2-cleanup/C2-22-session-and-env.md) | The session, measurement and the learning interface | proposed | debt | L | C2-11, C2-21 |
-| [C2-23](C2-cleanup/C2-23-reuse-check.md) | Prove the reuse boundary with a second game | proposed | debt | M | C2-22 |
-| [C2-24](C2-cleanup/C2-24-docs.md) | Rewrite the docs to the simulation core | proposed | debt | M | C2-23 |
-| [C2-25](C2-cleanup/C2-25-lock-in.md) | Lock in the simulation core (owner's session) | proposed | debt | M | C2-05, C2-06, C2-07, C2-08, C2-09, C2-10, C2-11, C2-12, C2-13, C2-14, C2-15, C2-16, C2-17, C2-18, C2-19, C2-20, C2-21, C2-22, C2-23, C2-24 |
+| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | todo | debt | L | C2-03, C2-04 |
+| [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | todo | debt | L | C2-08 |
+| [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | todo | debt | L | C2-09 |
+| [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | todo | debt | L | C2-10 |
+| [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | todo | debt | L | C2-08 |
+| [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | todo | debt | L | C2-07, C2-12 |
+| [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | todo | debt | L | C2-06, C2-13 |
+| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | todo | debt | L | C2-14 |
+| [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | todo | debt | M | C2-10, C2-15 |
+| [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | todo | debt | L | C2-15, C2-16 |
+| [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | todo | debt | L | C2-17 |
+| [C2-19](C2-cleanup/C2-19-library-bodies.md) | Content library: bodies, statuses and death | todo | debt | L | C2-17 |
+| [C2-20](C2-cleanup/C2-20-library-minds-and-things.md) | Content library: drives, things, telling and recruits | todo | debt | L | C2-17 |
+| [C2-21](C2-cleanup/C2-21-control-and-detail.md) | Control and detail | todo | debt | L | C2-05, C2-18, C2-19, C2-20 |
+| [C2-22](C2-cleanup/C2-22-session-and-env.md) | The session, measurement and the learning interface | todo | debt | L | C2-11, C2-21 |
+| [C2-23](C2-cleanup/C2-23-reuse-check.md) | Prove the reuse boundary with a second game | todo | debt | M | C2-22 |
+| [C2-24](C2-cleanup/C2-24-docs.md) | Rewrite the docs to the simulation core | todo | debt | M | C2-23 |
+| [C2-25](C2-cleanup/C2-25-lock-in.md) | Lock in the simulation core (owner's session) | todo | debt | M | C2-05, C2-06, C2-07, C2-08, C2-09, C2-10, C2-11, C2-12, C2-13, C2-14, C2-15, C2-16, C2-17, C2-18, C2-19, C2-20, C2-21, C2-22, C2-23, C2-24 |
 
 ## O1 · Obsidian
 

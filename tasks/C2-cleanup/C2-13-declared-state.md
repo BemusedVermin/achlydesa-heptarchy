@@ -1,7 +1,7 @@
 ---
 id: C2-13
 title: Content declares the state, and the store holds it
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-07-entity-store]]", "[[C2-12-timeline-owns-time]]"]
@@ -50,3 +50,5 @@ Content declares the state schema (fields, tags, relations, counter maps) on the
 - Moving rules: C2-14 onward.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

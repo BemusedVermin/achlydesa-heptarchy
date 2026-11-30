@@ -1,7 +1,7 @@
 ---
 id: C2-24
 title: Rewrite the docs to the simulation core
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-23-reuse-check]]"]
@@ -45,3 +45,5 @@ The design docs describe the code as C2 left it.
 - AGENTS.md and `.claude/`: C2-25.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

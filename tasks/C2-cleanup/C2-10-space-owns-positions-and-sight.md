@@ -1,7 +1,7 @@
 ---
 id: C2-10
 title: Space owns positions, sight and the chunk graph
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-09-space-owns-the-cells]]"]
@@ -48,3 +48,5 @@ Positions move from `comp.Pos` into `space`, with an occupancy index, so moving 
 - Moving the step itself to content: C2-18.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

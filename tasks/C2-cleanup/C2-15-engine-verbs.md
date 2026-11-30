@@ -1,7 +1,7 @@
 ---
 id: C2-15
 title: Engine verbs replace effect primitives
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-14-rule-language-runtime]]"]
@@ -48,3 +48,5 @@ renames: [effects.Primitive=rules.Verb, effects.Context=rules.Call, lock=occupy,
 - Moving the game's primitives: C2-18 to C2-20.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.

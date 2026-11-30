@@ -1,7 +1,7 @@
 ---
 id: C2-23
 title: Prove the reuse boundary with a second game
-status: proposed
+status: todo
 milestone: C2
 kind: debt
 depends_on: ["[[C2-22-session-and-env]]"]
@@ -45,3 +45,5 @@ Show that the engine runs a game that isn't this one, and keep it that way. A sm
 - Making the engine a public module: the owner decides later.
 
 ## Notes
+
+Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.
