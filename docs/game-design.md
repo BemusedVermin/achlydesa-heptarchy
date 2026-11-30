@@ -479,7 +479,7 @@ Example actions: lake water with Sweep douses every clay part on a body. A dayli
 ### Grafts
 
 - Pieces of Serilmen are the main progression: they replace what the deep takes.
-- Grafted parts sometimes take their action on their own, choosing their own target.
+- Grafted parts sometimes take their action on their own, choosing their own target among the host's foes.
 - They also quietly shape what the player is offered: which routes look reachable, which targets the menu suggests.
 - Over a full run the party gradually becomes Serilmen, which is heresy against Salumen.
 

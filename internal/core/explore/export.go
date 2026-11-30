@@ -42,9 +42,26 @@ func (p *pocketFixed) Covers(cell api.Cell) bool {
 	return ok || p.Fixed.Covers(cell)
 }
 
-// Places implements [worldgen.Fixed].
+// Places implements [worldgen.Fixed]. A place's opening walled in by the pocket is left out: the pocket
+// keeps the ground that joined it, and the pocket's own openings join that ground to the new deep.
 func (p *pocketFixed) Places() []hexmap.Footprint {
-	return append(p.Fixed.Places(), p.footprint)
+	places := p.Fixed.Places()
+	out := make([]hexmap.Footprint, 0, len(places)+1)
+	for _, place := range places {
+		place.Openings = slices.DeleteFunc(slices.Clone(place.Openings), p.walledIn)
+		out = append(out, place)
+	}
+	return append(out, p.footprint)
+}
+
+// walledIn reports whether every neighbour of the cell is the pocket's or a place's.
+func (p *pocketFixed) walledIn(cell api.Cell) bool {
+	for dir := range api.Dir(api.DirCount) {
+		if !p.Covers(hexmap.Prisms{}.Neighbor(cell, dir).Cell) {
+			return false
+		}
+	}
+	return true
 }
 
 // regenerate rebuilds the deep from the new export count around the party's pocket, forgets what the

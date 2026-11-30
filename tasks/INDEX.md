@@ -196,7 +196,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | --- | --- | --- | --- | --- | --- |
 | [C2-01](C2-cleanup/C2-01-test-content.md) | Test content apart from production content | done | debt | L | M6-27, M6-28, M1-11.F2 |
 | [C2-02](C2-cleanup/C2-02-embed-content.md) | One binary: embed the production content | done | feature | M | C2-01 |
-| [C2-03](C2-cleanup/C2-03-pin-behavior-and-benchmark.md) | Pin every behavior with a game-level test, and benchmark the slow paths | todo | debt | L | C2-02 |
+| [C2-03](C2-cleanup/C2-03-pin-behavior-and-benchmark.md) | Pin every behavior with a game-level test, and benchmark the slow paths | done | debt | L | C2-02 |
 | [C2-04](C2-cleanup/C2-04-map-and-propose.md) | Map the core as it is, and propose the simulation core | todo | debt | L | C2-02 |
 
 ## O1 · Obsidian
@@ -251,6 +251,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-01.F2](followups/C2-01.F2-production-effect-params.md) | Check the production content's effect params when it loads | done | seam | C2 | C2-01 |
 | [C2-01.F3](followups/C2-01.F3-affected-test-content.md) | Make check-ci test the packages that play the test content when it changes | done | debt | C2 | C2-01 |
 | [C2-01.F4](followups/C2-01.F4-protected-wording.md) | Say test content in AGENTS.md and the rules files | done | debt | C2 | C2-01 |
+| [C2-03.F1](followups/C2-03.F1-graft-strikes-ally.md) | A graft acting on its own strikes its host's ally | done | bug | C2 | C2-03 |
+| [C2-03.F2](followups/C2-03.F2-goap-never-walks.md) | A GOAP mind plans a walk but never takes its first step | done | bug | C2 | C2-03 |
+| [C2-03.F3](followups/C2-03.F3-export-fails-at-descent.md) | An export fails at the test descent's soop openings | done | bug | C2 | C2-03 |
+| [C2-03.F4](followups/C2-03.F4-no-flee-recipe.md) | Fleeing: no recipe meets goal.flee, so a terrified creature freezes | done | content | C2 | C2-03 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |
