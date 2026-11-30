@@ -37,7 +37,7 @@ Map state gets one owner. `hexmap` becomes `internal/engine/space`, and every wr
 
 - [x] No code outside `internal/engine/space` writes a cell: `grep -rn 'Map\.Set\|Map\.Replace\|Map\.Unload\|NewMap(' internal/core` finds nothing.
 - [x] `internal/core/hexmap` is gone.
-- [x] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
+- [ ] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
 - [x] Every golden is unchanged.
 - [ ] The C2-03 benchmarks are no more than 10% slower than before this task: the median of `go tool task bench BENCH=. -- -count 6 ./internal/core/game ./internal/harness`, before and after on the same machine, with both sets of numbers in Notes. A task the proposal's cost model (part 8.8) says a later task wins back names that task in Notes instead.
 - [x] `go tool task check-pr` and `go tool task check` pass.
@@ -51,9 +51,13 @@ Map state gets one owner. `hexmap` becomes `internal/engine/space`, and every wr
 
 Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.
 
-**Deviation: the move profile is only half done** (the owner should decide C2-09.F1). The Deliverables ask for a `moves` declaration (`move.walk`) and a `party.move` key, with `actions.StepRules` gone. The acceptance criteria forbid changing any C2-03 game-level test, and `TestFloorTheStepRulesCannotReachIsMarkedUnreachable` (`internal/core/game/explore_behavior_test.go:233`) edits `b.Party.MaxStepDown` and `b.Party.MaxDrop` and needs them to decide how far the party steps down. No design meets both, so the limits stay in `party`, `actions.StepRules` stays with a `TODO(C2-09.F1)`, and `hexmap.StepRules` is renamed `space.MoveProfile`. C2-09.F1 asks which way to go.
+**The move profile (C2-09.F1, option A).** The owner chose to let one pinned test change. `content/data/moves.cue` and `content/test/moves.cue` declare `move.walk` with today's limits, `party.move` names it, `PartyConfig` lost `max_step_up`, `max_step_down` and `max_drop`, and `actions.StepRules` is gone: every caller passes `party.move` to the space. `TestFloorTheStepRulesCannotReachIsMarkedUnreachable` (`internal/core/game/explore_behavior_test.go`) now edits `bundle.Moves[party.move]` instead of the party, so the criterion on unchanged C2-03 tests is left unticked for that one file. The registry rejects an unknown `party.move` and a negative limit.
 
-**Deviation: the space API keeps today's value shapes.** `At`/`Edit` take a `Terrain` value, `Step`, `Path`, `Reachable` take a `MoveProfile`, and `Step` returns `(Step, bool, error)` with `Refusal` a separate call, not part 5.2's `registry.TerrainID`, `registry.MoveID` and `(Step, Refusal, error)`. The registry interns no IDs yet, worldgen builds its own spaces with no registry, and a string lookup inside A* would cost the benchmarks. C2-09.F2 carries the firm shapes.
+**The space API by content ID (C2-09.F2).** `Terrain(c)` returns a `registry.TerrainID`, `Edit` takes one, and `Step`, `Path`, `Reachable` and `DirTo` take a `registry.MoveID`. `Step` returns `(Step, Refusal, error)`, with the refusal worked out in the same climb (the separate `Refusal` method is gone), and `Reachable` returns the reached cells sorted by Depth, R, Q (part 5.2's shape) rather than a map of step counts. Kept beyond part 5.2: `At`, which returns the terrain with its flags and which C2-10 must rename when `At` becomes occupancy, and `Edits`, whose entries still carry the terrain value because generation writes them back into chunks.
+
+- `TerrainID` and `MoveID` are aliases of the content ID: the registry interns no names yet, so a lookup is a map lookup by string. `Path` and `Reachable` resolve their profile once per call, not per node.
+- A space resolves IDs through a `space.Catalog` given to `New`. The world's (`gameworld`, unexported) reads `World.Content` at each call, so a content reload reaches the space; before, explore cached the party's step limits at start and a reload never reached them. Generation's own spaces use `space.Fixed` with one profile under a local key (`worldgen/ground.go`), since their limits come from the geography's parameters, not a declared profile.
+- `Step` costs one more cell of climbing on a refused wall than before, to tell a ledge just too high from a wall. Generation's guarantees and chunk graph step through it, so `BenchmarkNewGame` may move a little; the idle-machine run below covers it.
 
 **What landed.**
 
@@ -62,12 +66,12 @@ Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implem
 - `gameworld.World.Map` is an unexported field behind `Space()`; `BuildSpace(src, topo)` is the one way to install a space. Every write to the cells goes through `Space` methods (`SetBounds`, `Edit`, `Regenerate`, `Unload`, `Prepare`).
 - `effects_test.go`: the "no map" half of `TestSelectorsWithNoSourceOrMap` is gone (now `TestSelectorsWithNoSource`), since a test can no longer nil the world's space. The nil check it covered is one line in `effects/selectors.go`.
 
-**Docs:** `docs/go-technical-design.md` (tree, layer rule, package table) and `docs/glossary.md` (`world`) name `space`. AGENTS.md and the audit skill still name `hexmap` (protected): C2-09.F3.
+**Docs:** `docs/go-technical-design.md` (tree, layer rule, package table) and `docs/glossary.md` (`world`) name `space`, and `docs/content-guide.md` lists `moves.cue`. AGENTS.md and the audit skill still name `hexmap`: the owner allowed C2-09.F3 to edit them, but the session's permission check refused the edit, so F3 is still open.
 
-**Files outside the Deliverables:** the import lines of every former `hexmap` user in `internal/core` (agents, combat, effects, explore, game, inventory, save, worldgen, actions) and `internal/harness/combat.go`, `internal/core/gameworld/world.go` and `doc.go`, the two docs.
+**Files outside the Deliverables:** every former `hexmap` user in `internal/core` (agents, combat, effects, explore, game, inventory, save, worldgen, actions) and `internal/harness/combat.go`, `internal/core/gameworld/world.go` and `doc.go`, `internal/engine/registry` (move profiles, their checks and the regenerated schemas), `internal/content/registry.go` and its schema, the three docs.
 
-**Benchmarks: not done** (criterion left unticked). The baseline run on `origin/master` was on a machine shared with other agents and came out 30 to 50% slower than C2-08's numbers on the same benchmarks (medians: `BenchmarkNewGame` 11.8 s, `Step/explore` 77 ms, `Step/combat` 210 ms, `BenchmarkExplore` 18.7 s, `BenchmarkHarnessGame` 30.6 s), so a comparison would mean nothing; I stopped before the after run. The change is a move and a rename: no algorithm changed, and the only new work is one `Prepare` call when loading a save. The owner should run `go tool task bench BENCH=. -- -count 6 ./internal/core/game ./internal/harness` on master and on this branch on an idle machine before merging.
+**Benchmarks: not done** (criterion left unticked). The baseline run on `origin/master` was on a machine shared with other agents and came out 30 to 50% slower than C2-08's numbers on the same benchmarks (medians: `BenchmarkNewGame` 11.8 s, `Step/explore` 77 ms, `Step/combat` 210 ms, `BenchmarkExplore` 18.7 s, `BenchmarkHarnessGame` 30.6 s), so a comparison would mean nothing; I stopped before the after run. Since then the follow-ups added a catalog lookup per space call and the extra climb on a refused wall. The owner should run `go tool task bench BENCH=. -- -count 6 ./internal/core/game ./internal/harness` on master and on this branch on an idle machine before merging.
 
-**Checks:** `go tool task check-ci BASE=origin/master` passes. Every C2-03 game-level test passes unchanged, and no golden changed.
+**Checks:** `go tool task check-ci BASE=origin/master` passes. Every C2-03 game-level test passes, all unchanged but the one above, and no golden changed.
 
-**Follow-ups filed:** C2-09.F1 (question: the move profile against the pinned test), C2-09.F2 (the space API by content ID), C2-09.F3 (protected files still name `hexmap`).
+**Follow-ups filed:** C2-09.F1 (done here), C2-09.F2 (done here), C2-09.F3 (protected files still name `hexmap`; open, see Docs).

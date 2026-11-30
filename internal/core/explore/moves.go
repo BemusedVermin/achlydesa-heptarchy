@@ -28,6 +28,7 @@ func refusalText(w *gameworld.World, refusal space.Refusal) api.Text {
 		}}
 	case space.RefusedTooFar:
 		return api.Text{ID: "text.explore.too_far", Args: map[string]string{"limit": strconv.Itoa(rules.MaxDrop)}}
+	case space.NotRefused, space.RefusedSolid:
 	}
 	return bump()
 }
@@ -64,9 +65,9 @@ func movesFrom(w *gameworld.World, body ecs.Entity, from api.Cell, m *space.Spac
 			case space.RefusedTooHigh:
 				label.ID = "text.explore.move.too_high"
 				args["cells"] = strconv.Itoa(refusal.Height)
-			case space.RefusedSolid:
 			case space.RefusedTooFar:
 				label.ID = "text.explore.move.too_far"
+			case space.NotRefused, space.RefusedSolid:
 			}
 		}
 		label.Args = args
