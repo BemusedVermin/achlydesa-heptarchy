@@ -7,7 +7,7 @@ kind: debt
 depends_on: ["[[C2-08-kernel-and-registry]]"]
 discovered_by: "[[C2-04-map-and-propose]]"
 size: L
-renames: [comp.Pending=timeline.Pending, timeline.Schedule=Timeline.Start, timeline.Resolver=timeline.Lander, clock.Clock=timeline.Calendar, sim.PerEntry=timeline.EachStep, World.Now=Timeline.Now]
+renames: [comp.Pending=timeline.Pending, comp.Landing=timeline.Landing, timeline.Schedule=timeline.Start, timeline.Resolver=timeline.Lander, timeline.RegisterResolver=timeline.RegisterLander, clock.Clock=timeline.Calendar, gameworld.Scheduler=timeline.Systems, gameworld.PerEntry=timeline.EachStep, gameworld.PerPhase=timeline.EachPhase, gameworld.PerDay=timeline.EachDay, World.Now=Timeline.Now]
 ---
 
 # C2-12 · The timeline owns time
