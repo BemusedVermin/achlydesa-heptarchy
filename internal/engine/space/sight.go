@@ -15,8 +15,8 @@ import (
 // them by ID.
 type SightProfile = registry.SightProfile
 
-// ErrUnknownSight is returned by [Space.Visible] and [Space.Sees] for a sight profile the catalog
-// does not know.
+// ErrUnknownSight is returned by [Space.Sight], [Space.Visible] and [Space.Sees] for a sight
+// profile the catalog does not know.
 var ErrUnknownSight = errors.New("space: unknown sight profile")
 
 // Sight resolves a sight profile through the catalog.
