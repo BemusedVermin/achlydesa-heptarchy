@@ -18,6 +18,8 @@ import (
 )
 
 // StepRules reads the party config's limits on how far a body can climb or drop in one step.
+//
+// TODO(C2-09.F1): read the move profile that party.move names, and drop this.
 func StepRules(w *gameworld.World) space.MoveProfile {
 	cfg := w.Content.Party()
 	return space.MoveProfile{MaxStepUp: cfg.MaxStepUp, MaxStepDown: cfg.MaxStepDown, MaxDrop: cfg.MaxDrop}
