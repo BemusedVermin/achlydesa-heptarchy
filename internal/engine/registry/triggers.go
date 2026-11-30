@@ -60,7 +60,6 @@ func (r *Registry) TriggerSites() []TriggerSite {
 	return sites
 }
 
-
 // checkTriggers checks each trigger's role and effects, and compiles its condition. Whether the
 // event kind exists is for the game to check: only it knows which kinds are registered.
 func (r *Registry) checkTriggers() []error {

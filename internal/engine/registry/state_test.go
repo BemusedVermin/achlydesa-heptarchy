@@ -76,7 +76,11 @@ func TestTheSchemaRejects(t *testing.T) {
 		want string
 	}{
 		{"an unknown kind", func(s *SchemaDef) { s.Fields["odd"] = FieldDef{Kind: "shade"} }, `unknown kind "shade"`},
-		{"an unknown collection", func(s *SchemaDef) { s.Templates = append(s.Templates, "nowhere") }, `unknown collection "nowhere"`},
+		{
+			"an unknown collection",
+			func(s *SchemaDef) { s.Templates = append(s.Templates, "nowhere") },
+			`unknown collection "nowhere"`,
+		},
 		{"a value of the wrong kind", func(s *SchemaDef) {
 			s.Fields["glyph"] = FieldDef{Kind: KindNumber, From: "appearance.glyph"}
 		}, "a field of kind number"},
