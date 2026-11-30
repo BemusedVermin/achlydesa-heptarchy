@@ -2,6 +2,8 @@ package combat
 
 import (
 	"fmt"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
@@ -20,28 +22,21 @@ func livingMembers(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	return slices.DeleteFunc(anatomy.Members(w, party), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
 }
 
-// hostileCandidates lists every standing body with an allegiance, by UID.
+// hostileCandidates lists every standing body with a position and a faction, by UID.
 func hostileCandidates(w *gameworld.World) []ecs.Entity {
+	return slices.DeleteFunc(allegedBodies(w), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
+}
+
+// allegedBodies lists every body with a position and a faction, by UID, standing or not: the caller
+// tests OutOfFight only on the few it needs.
+func allegedBodies(w *gameworld.World) []ecs.Entity {
+	positions := ecs.NewMap[comp.Pos](w.ECS)
 	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
-	for query.Next() {
-		if e := query.Entity(); !anatomy.OutOfFight(w, e) {
+	for uid := range w.Store().Query(store.Query{Fields: []registry.FieldID{w.Lib().Faction}}) {
+		if e, ok := w.ByUID(uid); ok && positions.Has(e) {
 			out = append(out, e)
 		}
 	}
-	w.SortByUID(out)
-	return out
-}
-
-// allegedBodies lists every body with an allegiance, by UID, standing or not: the caller tests
-// OutOfFight only on the few it needs.
-func allegedBodies(w *gameworld.World) []ecs.Entity {
-	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
-	for query.Next() {
-		out = append(out, query.Entity())
-	}
-	w.SortByUID(out)
 	return out
 }
 

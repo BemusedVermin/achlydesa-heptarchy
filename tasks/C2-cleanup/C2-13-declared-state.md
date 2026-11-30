@@ -1,7 +1,7 @@
 ---
 id: C2-13
 title: Content declares the state, and the store holds it
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-07-entity-store]]", "[[C2-12-timeline-owns-time]]"]

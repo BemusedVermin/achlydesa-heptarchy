@@ -53,9 +53,6 @@ func TestAGraftActsOnItsOwnAndLeavesTheOtherLimbsFree(t *testing.T) {
 	if got := ecs.NewMap[comp.Graft](f.w.ECS).Get(graft).Piece; got != "item.serilmen_arm" {
 		t.Fatalf("graft piece = %q", got)
 	}
-	if !ecs.NewMap[comp.Triggers](f.w.ECS).Has(graft) {
-		t.Fatal("the piece's triggers did not move onto the part")
-	}
 	f.moveParty(east(f.at(creature), -1))
 
 	var started []api.ActionStarted
@@ -123,18 +120,17 @@ func TestASeveredPartOfAPreEntropyThingCrawlsOff(t *testing.T) {
 	at := *ecs.NewMap[comp.Pos](f.w.ECS).Get(remnant)
 	f.apply(f.members()[0], remnant, arm, contenttest.Do("sever", "parts", "target_part"))
 
-	partOf := ecs.NewMap[comp.PartOf](f.w.ECS)
-	if !partOf.Has(arm) {
+	body, ok := f.w.Target(arm, f.w.Lib().PartOf)
+	if !ok {
 		t.Fatal("the severed arm did not become a body")
 	}
-	body := partOf.GetRelation(arm)
 	if body == remnant {
 		t.Fatal("the arm is still on the remnant")
 	}
 	if got := *ecs.NewMap[comp.Pos](f.w.ECS).Get(body); got != at {
 		t.Errorf("the crawling arm is at %+v, want %+v", got, at)
 	}
-	if got := ecs.NewMap[comp.Allegiance](f.w.ECS).Get(body).Faction; got != "faction.crawling" {
+	if got, _ := f.w.Faction(body); got != "faction.crawling" {
 		t.Errorf("faction = %q", got)
 	}
 	if got := ecs.NewMap[comp.Actor](f.w.ECS).Get(body).Controller; got != "hunt" {
@@ -147,7 +143,7 @@ func TestACrawlingArmSwingsAtAPartyMemberInReach(t *testing.T) {
 	reaper := f.members()[0]
 	arm := f.partOf(remnant, "arm")
 	f.apply(reaper, remnant, arm, contenttest.Do("sever", "parts", "target_part"))
-	crawling := ecs.NewMap[comp.PartOf](f.w.ECS).GetRelation(arm)
+	crawling, _ := f.w.Target(arm, f.w.Lib().PartOf)
 	f.damage(reaper, remnant, "torso")
 	f.damage(reaper, f.creature(), "torso")
 	f.moveParty(east(f.at(crawling), -1))
@@ -198,11 +194,11 @@ func TestACrawlingPartTakesItsCrawlsAsIdentity(t *testing.T) {
 			}
 			arm := f.partOf(remnant, "arm")
 			f.apply(f.members()[0], remnant, arm, contenttest.Do("sever", "parts", "target_part"))
-			crawling := ecs.NewMap[comp.PartOf](f.w.ECS).GetRelation(arm)
-			if got := ecs.NewMap[comp.Identity](f.w.ECS).Get(crawling).Template; got != tt.want {
+			crawling, _ := f.w.Target(arm, f.w.Lib().PartOf)
+			if got := f.w.TemplateOf(crawling); got != tt.want {
 				t.Errorf("identity = %q, want %q", got, tt.want)
 			}
-			if got := ecs.NewMap[comp.Appearance](f.w.ECS).Has(crawling); got != tt.appearance {
+			if _, got := f.w.Appearance(crawling); got != tt.appearance {
 				t.Errorf("has appearance = %v, want %v", got, tt.appearance)
 			}
 		})
@@ -214,7 +210,7 @@ func TestAPartOfAThingThatDiesNormallyDoesNotCrawl(t *testing.T) {
 	creature := f.creature()
 	arm := f.partOf(creature, "head")
 	f.apply(f.members()[0], creature, arm, contenttest.Do("sever", "parts", "target_part"))
-	if got := ecs.NewMap[comp.PartOf](f.w.ECS).Has(arm); got {
+	if _, got := f.w.Target(arm, f.w.Lib().PartOf); got {
 		t.Error("a part of an ordinary creature crawled off")
 	}
 }

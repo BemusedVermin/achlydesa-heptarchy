@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 )
 
 func TestAFollowerStepsWithTheActionPartyFollowActionNames(t *testing.T) {
@@ -43,7 +42,7 @@ func TestTheSpeedFormulaIsContent(t *testing.T) {
 			b.Timeline.StepTicks = "speed >= 2 ? 10 : 25"
 			b.Timeline.Speed = speed
 			legs := b.Parts["part.human_legs"]
-			legs.Grants = []comp.Grant{{Kind: "speed", Value: 1}}
+			legs.Grants = []content.Grant{{Kind: "speed", Value: 1}}
 			b.Parts["part.human_legs"] = legs
 		})
 		before := fx.view().Tick

@@ -2,6 +2,7 @@ package agents
 
 import (
 	"fmt"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"math"
 	"runtime"
 	"slices"
@@ -70,10 +71,11 @@ func nearMembers(w *gameworld.World, key space.ChunkKey, members []space.ChunkKe
 // memberChunks lists the chunks party members stand in, each once, in key order.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		out = append(out, space.KeyOf(pos.At))
+		if _, ok := anatomy.PartyOf(w, query.Entity()); ok {
+			out = append(out, space.KeyOf(query.Get().At))
+		}
 	}
 	slices.SortFunc(out, space.CompareKeys)
 	return slices.Compact(out)

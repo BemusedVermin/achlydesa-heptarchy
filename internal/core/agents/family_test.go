@@ -1,6 +1,7 @@
 package agents_test
 
 import (
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"testing"
 
 	"github.com/mlange-42/ark/ecs"
@@ -51,9 +52,12 @@ func familyGame(
 			return spawn(w, here, there)
 		}
 	})
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
+		if _, member := anatomy.PartyOf(w, query.Entity()); !member {
+			continue
+		}
+		pos := query.Get()
 		pos.At = base
 		pos.At.Hex.R += 24
 	}

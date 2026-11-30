@@ -27,7 +27,7 @@ func spawnSource(w *gameworld.World, holder ecs.Entity, t content.Template) erro
 	if _, ok := w.Content.Item(def.Item); !ok {
 		return fmt.Errorf("source: unknown item %q", def.Item)
 	}
-	template := ecs.NewMap[comp.Identity](w.ECS).Get(holder).Template
+	template := w.TemplateOf(holder)
 	ecs.NewMap[comp.Source](w.ECS).Add(holder, &comp.Source{
 		Item: def.Item, Stock: def.Max, Max: def.Max, Refill: template,
 	})

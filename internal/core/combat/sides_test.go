@@ -97,9 +97,9 @@ func (f *field) creature() ecs.Entity {
 	from := positions.Get(f.members()[0]).At
 	var found ecs.Entity
 	best := 0
-	query := ecs.NewFilter1[comp.Identity](f.w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](f.w.ECS).Query()
 	for query.Next() {
-		if query.Get().Template != "template.creature.moving_clay" {
+		if f.w.TemplateOf(query.Entity()) != "template.creature.moving_clay" {
 			continue
 		}
 		distance := space.CellDistance(from, positions.Get(query.Entity()).At)
@@ -268,9 +268,9 @@ func TestLosingEveryVitalPartKillsABodyAndLeavesACorpse(t *testing.T) {
 		t.Error("the corpse is still on the timeline")
 	}
 	cfg := f.w.Content.Combat()
-	look := ecs.NewMap[comp.Appearance](f.w.ECS).Get(creature)
+	look, _ := f.w.Appearance(creature)
 	if look.Glyph != cfg.CorpseGlyph || look.Color != cfg.CorpseColor {
-		t.Errorf("corpse looks like %+v, want %q in %q", *look, cfg.CorpseGlyph, cfg.CorpseColor)
+		t.Errorf("corpse looks like %+v, want %q in %q", look, cfg.CorpseGlyph, cfg.CorpseColor)
 	}
 	if !ecs.NewMap[comp.Pos](f.w.ECS).Has(creature) {
 		t.Error("the corpse left the map")

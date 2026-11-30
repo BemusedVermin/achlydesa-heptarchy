@@ -1,6 +1,7 @@
 package agents_test
 
 import (
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"testing"
 
 	"github.com/mlange-42/ark/ecs"
@@ -89,9 +90,12 @@ func newFightFixture(t *testing.T, terror float64) *fightFixture {
 			return err
 		}
 	})
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](fx.w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](fx.w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
+		if _, member := anatomy.PartyOf(fx.w, query.Entity()); !member {
+			continue
+		}
+		pos := query.Get()
 		pos.At = ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.entity(fx.fighter)).At
 		pos.At.Hex.R += 24
 	}

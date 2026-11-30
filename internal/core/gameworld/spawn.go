@@ -13,8 +13,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 )
 
-// Spawner adds the components for one template field. Spawners run in registration order
-// after the core components (Identity, Pos, Appearance).
+// Spawner adds the components for one template field. Spawners run in registration order, after
+// the store has given the entity its UID and its template's declared fields, and after Pos.
 type Spawner struct {
 	Name  string
 	Apply func(w *World, e ecs.Entity, t content.Template) error
@@ -22,21 +22,12 @@ type Spawner struct {
 
 // mappers caches the Ark component maps spawning uses.
 type mappers struct {
-	identity   *ecs.Map[comp.Identity]
-	pos        *ecs.Map[comp.Pos]
-	appearance *ecs.Map[comp.Appearance]
-	party      *ecs.Map[comp.Party]
-	memberOf   *ecs.Map[comp.MemberOf]
+	pos   *ecs.Map[comp.Pos]
+	party *ecs.Map[comp.Party]
 }
 
 func newMappers(world *ecs.World) *mappers {
-	return &mappers{
-		identity:   ecs.NewMap[comp.Identity](world),
-		pos:        ecs.NewMap[comp.Pos](world),
-		appearance: ecs.NewMap[comp.Appearance](world),
-		party:      ecs.NewMap[comp.Party](world),
-		memberOf:   ecs.NewMap[comp.MemberOf](world),
-	}
+	return &mappers{pos: ecs.NewMap[comp.Pos](world), party: ecs.NewMap[comp.Party](world)}
 }
 
 // RegisterSpawner adds a spawner to run after those already registered. Names must be unique.
@@ -53,9 +44,9 @@ func (w *World) RegisterSpawner(s Spawner) error {
 	return nil
 }
 
-// Spawn builds an entity from a template: Identity with a new UID, Pos when at is not nil,
-// Appearance when the template has one, then whatever the spawners add.
-// If a spawner fails, the entity is removed again and the error returned.
+// Spawn builds an entity from a template: a new UID and the template's declared fields, Pos when at
+// is not nil, then whatever the spawners add. If a spawner fails, the entity is removed again and
+// the error returned.
 func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) {
 	if w.Content == nil {
 		return ecs.Entity{}, errors.New("gameworld: spawn: world has no content")
@@ -64,15 +55,12 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 	if !ok {
 		return ecs.Entity{}, fmt.Errorf("gameworld: spawn: unknown template %q", template)
 	}
-	uid := w.NewUID()
-	e := w.maps.identity.NewEntity(&comp.Identity{UID: uid, Template: template})
-	w.byUID[uid] = e
+	e, err := w.newEntity(template)
+	if err != nil {
+		return ecs.Entity{}, err
+	}
 	if at != nil {
 		w.maps.pos.Add(e, at)
-	}
-	if def.Appearance != nil {
-		appearance := comp.Appearance(*def.Appearance)
-		w.maps.appearance.Add(e, &appearance)
 	}
 	for _, spawner := range w.spawners {
 		if err := spawner.Apply(w, e, def); err != nil {
@@ -83,34 +71,46 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 	return e, nil
 }
 
-// NewIdentified makes an entity that has only an Identity with a new UID, for things that are not
-// spawned from a template of their own, such as body parts. The caller adds the rest.
+// NewIdentified makes an entity with a new UID and its template's declared fields, but none of what
+// spawners add, for things such as body parts and landmarks. The caller adds the rest. A name the
+// content doesn't declare as a template gives an entity of no template, which tests use.
 func (w *World) NewIdentified(template api.ContentID) ecs.Entity {
-	uid := w.NewUID()
-	e := w.maps.identity.NewEntity(&comp.Identity{UID: uid, Template: template})
-	w.byUID[uid] = e
+	e, err := w.newEntity(template)
+	if err != nil {
+		e, _ = w.newEntity("")
+	}
 	return e
 }
 
-// Despawn removes the entity and its UID index entry. The UID is never reused.
-// Parts still attached to it (comp.PartOf) go too, children first; parts severed earlier are left alone.
+func (w *World) newEntity(template api.ContentID) (ecs.Entity, error) {
+	st := w.Store()
+	id, ok := st.Schema().TemplateID(string(template))
+	if !ok && template != "" {
+		return ecs.Entity{}, fmt.Errorf("gameworld: %q is no template the content declares", template)
+	}
+	uid, err := st.Spawn(id)
+	if err != nil {
+		return ecs.Entity{}, err
+	}
+	e := w.ECS.NewEntity()
+	w.link(e, uid)
+	return e, nil
+}
+
+// Despawn removes the entity, its declared state and its UID index entry. The UID is never reused.
+// Parts still attached to it go too, children first; parts severed earlier are left alone.
 // Despawning a dead entity does nothing.
 func (w *World) Despawn(e ecs.Entity) {
 	if !w.ECS.Alive(e) {
 		return
 	}
-	// Collect before removing: Ark forbids changing the world during a query, and removing the
-	// body first would reset each part's PartOf target to the zero entity.
-	var attached []ecs.Entity
-	query := ecs.NewFilter1[comp.PartOf](w.ECS).Query(ecs.Rel[comp.PartOf](e))
-	for query.Next() {
-		attached = append(attached, query.Entity())
-	}
-	for _, part := range attached {
+	for _, part := range w.Sources(e, w.Lib().PartOf) {
 		w.Despawn(part)
 	}
-	if w.maps.identity.Has(e) {
-		delete(w.byUID, w.maps.identity.Get(e).UID)
+	if uid := w.UIDOf(e); uid != 0 {
+		w.Store().Despawn(uid)
+		delete(w.byUID, uid)
+		w.uids[e.ID()] = 0
 	}
 	w.ECS.RemoveEntity(e)
 }
@@ -121,23 +121,25 @@ func (w *World) ByUID(uid api.UID) (ecs.Entity, bool) {
 	return e, ok
 }
 
-// UIDOf returns the entity's UID, or 0 when it has no Identity.
+// UIDOf returns the entity's UID, or 0 when it is dead or has none.
 func (w *World) UIDOf(e ecs.Entity) api.UID {
-	if !w.ECS.Alive(e) || !w.maps.identity.Has(e) {
-		return 0
+	if index := int(e.ID()); index < len(w.uids) && w.ECS.Alive(e) {
+		return w.uids[index]
 	}
-	return w.maps.identity.Get(e).UID
+	return 0
 }
 
-// TemplateOf returns the entity's template ID, or "" when it is dead or has no Identity.
+// TemplateOf returns the entity's template ID, or "" when it is dead or has no template.
 func (w *World) TemplateOf(e ecs.Entity) api.ContentID {
-	if !w.Alive(e) || !w.maps.identity.Has(e) {
+	uid := w.UIDOf(e)
+	if uid == 0 {
 		return ""
 	}
-	return w.maps.identity.Get(e).Template
+	st := w.Store()
+	return api.ContentID(st.Schema().TemplateName(st.Template(uid)))
 }
 
-// CompareUID orders two entities by UID. An entity with no Identity has UID 0 and sorts first.
+// CompareUID orders two entities by UID. An entity with no UID has UID 0 and sorts first.
 func (w *World) CompareUID(a, b ecs.Entity) int {
 	return cmp.Compare(w.UIDOf(a), w.UIDOf(b))
 }
@@ -187,16 +189,22 @@ func spawnPartyMembers(w *World, e ecs.Entity, t content.Template) error {
 		return nil
 	}
 	members := make([]ecs.Entity, 0, len(t.Party.Members))
+	undo := func() {
+		for _, spawned := range members {
+			w.Despawn(spawned)
+		}
+	}
 	for _, template := range t.Party.Members {
 		member, err := w.Spawn(template, nil)
 		if err != nil {
-			for _, spawned := range members {
-				w.Despawn(spawned)
-			}
+			undo()
 			return err
 		}
-		w.maps.memberOf.Add(member, &comp.MemberOf{}, e)
 		members = append(members, member)
+		if err := w.Relate(member, w.Lib().MemberOf, e); err != nil {
+			undo()
+			return err
+		}
 	}
 	party := w.maps.party.Get(e)
 	for _, member := range members {
@@ -204,22 +212,6 @@ func spawnPartyMembers(w *World, e ecs.Entity, t content.Template) error {
 	}
 	if len(members) > 0 {
 		party.Leader = party.Order[0]
-	}
-	return nil
-}
-
-// ReindexUIDs rebuilds the UID index from the Identity components. Loading a save restores entities
-// without spawning them, so it calls this afterwards. It errors on a duplicate UID.
-func (w *World) ReindexUIDs() error {
-	w.byUID = map[api.UID]ecs.Entity{}
-	query := ecs.NewFilter1[comp.Identity](w.ECS).Query()
-	for query.Next() {
-		e, identity := query.Entity(), query.Get()
-		if _, dup := w.byUID[identity.UID]; dup {
-			query.Close()
-			return fmt.Errorf("gameworld: duplicate UID %d", identity.UID)
-		}
-		w.byUID[identity.UID] = e
 	}
 	return nil
 }

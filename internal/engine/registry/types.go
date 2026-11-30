@@ -58,6 +58,8 @@ type Bundle struct {
 	Operators map[string]Operator `json:"operators,omitempty"`
 	Goals     map[string]Goal     `json:"goals,omitempty"`
 	Recipes   map[string]Recipe   `json:"recipes,omitempty"`
+	// Schema declares the state entities hold; content/lib gives the library's part of it.
+	Schema SchemaDef `json:"schema"`
 }
 
 // Data is what a record carries for rules to read. Code never reads a tag, prop or list key;

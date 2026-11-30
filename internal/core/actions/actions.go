@@ -86,13 +86,12 @@ func (p *plan) context(w *gameworld.World) *effects.Context {
 // whom, what targets an action has and which values a choice offers, so it must not outlive the
 // operation: the world may change between operations.
 type evaluator struct {
-	w          *gameworld.World
-	st         *state
-	identities *ecs.Map[comp.Identity]
-	positions  *ecs.Map[comp.Pos]
-	actors     *ecs.Map[comp.Actor]
-	dead       *ecs.Map[comp.Dead]
-	sight      map[ecs.Entity]map[ecs.Entity]bool
+	w         *gameworld.World
+	st        *state
+	positions *ecs.Map[comp.Pos]
+	actors    *ecs.Map[comp.Actor]
+	dead      *ecs.Map[comp.Dead]
+	sight     map[ecs.Entity]map[ecs.Entity]bool
 	// Each actor's whole inventory, for choice offers.
 	inventory map[ecs.Entity]map[string]int
 	// Body targets, by what decides them.
@@ -104,20 +103,16 @@ type evaluator struct {
 func newEvaluator(w *gameworld.World) *evaluator {
 	return &evaluator{
 		w: w, st: stateOf(w),
-		identities: ecs.NewMap[comp.Identity](w.ECS),
-		positions:  ecs.NewMap[comp.Pos](w.ECS),
-		actors:     ecs.NewMap[comp.Actor](w.ECS),
-		dead:       ecs.NewMap[comp.Dead](w.ECS),
-		sight:      map[ecs.Entity]map[ecs.Entity]bool{},
+		positions: ecs.NewMap[comp.Pos](w.ECS),
+		actors:    ecs.NewMap[comp.Actor](w.ECS),
+		dead:      ecs.NewMap[comp.Dead](w.ECS),
+		sight:     map[ecs.Entity]map[ecs.Entity]bool{},
 	}
 }
 
 // known lists the actions the body knows, from its template.
 func (ev *evaluator) known(actor ecs.Entity) []api.ContentID {
-	if !ev.w.Alive(actor) || !ev.identities.Has(actor) {
-		return nil
-	}
-	template, ok := ev.w.Content.Template(ev.identities.Get(actor).Template)
+	template, ok := ev.w.Content.Template(ev.w.TemplateOf(actor))
 	if !ok {
 		return nil
 	}
@@ -258,8 +253,8 @@ func (ev *evaluator) passesTags(e ecs.Entity, filter content.TargetFilter) bool 
 		return true
 	}
 	var tags []string
-	if ev.identities.Has(e) {
-		record, _ := ev.w.Content.Record(ev.identities.Get(e).Template)
+	if ev.w.UIDOf(e) != 0 {
+		record, _ := ev.w.Content.Record(ev.w.TemplateOf(e))
 		tags = record.Tags
 	}
 	return filter.Allows(tags)

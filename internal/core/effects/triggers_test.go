@@ -97,8 +97,7 @@ func (r *triggerRig) part(body ecs.Entity, slot string) ecs.Entity {
 		if query.Get().Slot != slot {
 			continue
 		}
-		if ecs.NewMap[comp.PartOf](r.w.ECS).Has(query.Entity()) &&
-			ecs.NewMap[comp.PartOf](r.w.ECS).GetRelation(query.Entity()) == body {
+		if owner, ok := r.w.Target(query.Entity(), r.w.Lib().PartOf); ok && owner == body {
 			return query.Entity()
 		}
 	}

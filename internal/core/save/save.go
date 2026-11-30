@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 	"io"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
@@ -15,7 +17,7 @@ import (
 const Format = "heptarchy-save"
 
 // CurrentVersion is the version Write produces. Raise it together with a migration from the old one.
-const CurrentVersion = 19
+const CurrentVersion = 20
 
 // Header says what the file is and what it was made from.
 type Header struct {
@@ -67,8 +69,13 @@ type Pocket struct {
 // Snapshot is a whole game, as plain data.
 type Snapshot struct {
 	Header Header `json:"header"`
-	// World is the ECS world as ark-serde wrote it, canonicalized by the caller.
+	// World is the ECS world as ark-serde wrote it, canonicalized by the caller: the components the
+	// store doesn't hold yet.
 	World json.RawMessage `json:"world"`
+	// Store is the entities' declared state, by name.
+	Store store.Saved `json:"store"`
+	// Links ties each UID to its entity in World.
+	Links []gameworld.Link `json:"links"`
 	// RNG is the state of each named random stream.
 	RNG     map[string][]byte `json:"rng"`
 	NextUID api.UID           `json:"next_uid"`

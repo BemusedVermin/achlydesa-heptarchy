@@ -2,6 +2,7 @@ package explore
 
 import (
 	"cmp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
@@ -53,10 +54,11 @@ func unloadFar(w *gameworld.World) {
 // memberChunks lists the chunk of every party member that stands somewhere.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		out = append(out, space.KeyOf(pos.At))
+		if _, ok := anatomy.PartyOf(w, query.Entity()); ok {
+			out = append(out, space.KeyOf(query.Get().At))
+		}
 	}
 	return out
 }

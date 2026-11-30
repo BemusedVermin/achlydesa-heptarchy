@@ -14,7 +14,7 @@ import (
 )
 
 func newKnower(w *gameworld.World) ecs.Entity {
-	return ecs.NewMap1[comp.Identity](w.ECS).NewEntity(&comp.Identity{UID: w.NewUID()})
+	return w.NewIdentified("")
 }
 
 func TestLearnTwiceKeepsOneFactWithTheNewerValue(t *testing.T) {
@@ -114,12 +114,16 @@ func TestBestTieBreaks(t *testing.T) {
 
 func TestLearnAddsKnowledgeAndPublishesEvents(t *testing.T) {
 	w := gameworld.NewWorld(1)
+	w.Content = contenttest.Sample(t)
 	var learned []api.Event
 	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) { learned = append(learned, e) })
 	member := newKnower(w)
 	stranger := newKnower(w)
-	party := ecs.NewMap1[comp.Controlled](w.ECS).NewEntity(&comp.Controlled{})
-	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
+	party := newKnower(w)
+	ecs.NewMap[comp.Controlled](w.ECS).Add(party, &comp.Controlled{})
+	if err := w.Relate(member, w.Lib().MemberOf, party); err != nil {
+		t.Fatal(err)
+	}
 
 	fact := api.Fact{Subject: 2, Claim: "claim.material", Value: "material.clay", Origin: "origin.sweep"}
 	knowledge.Learn(w, member, fact)
@@ -229,8 +233,11 @@ func TestLearnPastTheCapForgetsTheLeastSureThenTheOldest(t *testing.T) {
 func TestThePartysFactsAreNotCapped(t *testing.T) {
 	w := cappedWorld(t, 2)
 	member := newKnower(w)
-	party := ecs.NewMap1[comp.Controlled](w.ECS).NewEntity(&comp.Controlled{})
-	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
+	party := newKnower(w)
+	ecs.NewMap[comp.Controlled](w.ECS).Add(party, &comp.Controlled{})
+	if err := w.Relate(member, w.Lib().MemberOf, party); err != nil {
+		t.Fatal(err)
+	}
 	for subject := range api.UID(5) {
 		knowledge.Learn(w, member, api.Fact{Subject: subject, Claim: "claim.at", Origin: "origin.seen"})
 	}

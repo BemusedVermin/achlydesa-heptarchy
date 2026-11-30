@@ -1,6 +1,7 @@
 package explore_test
 
 import (
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"slices"
 	"testing"
 
@@ -108,12 +109,8 @@ func (ew *exportWorld) placeMembersInDeep() {
 	}
 	ew.home, ew.deep = keys[0], keys[1]
 	positions := ecs.NewMap[comp.Pos](ew.w.ECS)
-	query := ecs.NewFilter1[comp.MemberOf](ew.w.ECS).Query()
-	var members []ecs.Entity
-	for query.Next() {
-		members = append(members, query.Entity())
-	}
-	slices.SortFunc(members, func(a, b ecs.Entity) int { return int(ew.w.UIDOf(a)) - int(ew.w.UIDOf(b)) })
+	party, _ := anatomy.ControlledParty(ew.w)
+	members := anatomy.Members(ew.w, party)
 	for i, member := range members {
 		positions.Get(member).At = candidates[ew.home][i]
 	}
@@ -233,13 +230,12 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 		t.Error("the deep around the pocket did not change")
 	}
 
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](ew.w.ECS).Query()
-	if !query.Next() {
+	party, _ := anatomy.ControlledParty(ew.w)
+	members := anatomy.Members(ew.w, party)
+	if len(members) == 0 {
 		t.Fatal("no party member")
 	}
-	_, pos := query.Get()
-	start := pos.At
-	query.Close()
+	start := ecs.NewMap[comp.Pos](ew.w.ECS).Get(members[0]).At
 	if !ew.routeToPlace(start) {
 		t.Errorf("no route from the party at %v to any place", start)
 	}
@@ -303,9 +299,12 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 	for _, seed := range []uint64{1, 2, 3} {
 		ew := newExportWorld(t, seed)
 		var members []api.Cell
-		query := ecs.NewFilter2[comp.MemberOf, comp.Pos](ew.w.ECS).Query()
+		query := ecs.NewFilter1[comp.Pos](ew.w.ECS).Query()
 		for query.Next() {
-			_, pos := query.Get()
+			if _, member := anatomy.PartyOf(ew.w, query.Entity()); !member {
+				continue
+			}
+			pos := query.Get()
 			members = append(members, pos.At)
 		}
 		floor, err := ew.w.Space().At(space.Prisms{}.Below(members[0]).Cell)

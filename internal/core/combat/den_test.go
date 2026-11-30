@@ -32,10 +32,10 @@ func TestEachCreatureOfTheDenSpawnsAndFightsBack(t *testing.T) {
 				b.Places["place.test.den"] = den
 			})
 			var creature api.UID
-			query := ecs.NewFilter1[comp.Identity](f.w.ECS).Query()
+			query := ecs.NewFilter1[comp.Pos](f.w.ECS).Query()
 			for query.Next() {
-				if identity := query.Get(); identity.Template == template {
-					creature = identity.UID
+				if f.w.TemplateOf(query.Entity()) == template {
+					creature = f.w.UIDOf(query.Entity())
 				}
 			}
 			if creature == 0 {

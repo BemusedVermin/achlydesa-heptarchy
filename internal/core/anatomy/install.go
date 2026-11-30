@@ -26,7 +26,7 @@ func Install(w *gameworld.World) error {
 	return nil
 }
 
-// spawnBody builds the body's parts from its plan: one part entity per plan entry, each PartOf the
+// spawnBody builds the body's parts from its plan: one part entity per plan entry, each part_of the
 // body, in plan order so UIDs follow it. Parts have no position while they are attached.
 func spawnBody(w *gameworld.World, body ecs.Entity, t content.Template) error {
 	if t.Body == nil {
@@ -38,7 +38,6 @@ func spawnBody(w *gameworld.World, body ecs.Entity, t content.Template) error {
 	}
 	bodies := ecs.NewMap[comp.Body](w.ECS)
 	partData := ecs.NewMap[comp.Part](w.ECS)
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
 	bodies.Add(body, &comp.Body{Plan: *t.Body})
 	for i, entry := range plan.Parts {
 		def, ok := w.Content.Part(entry.Part)
@@ -52,10 +51,11 @@ func spawnBody(w *gameworld.World, body ecs.Entity, t content.Template) error {
 		part := w.NewIdentified(entry.Part)
 		partData.Add(part, &comp.Part{
 			Template: entry.Part, Slot: def.Slot, Material: material,
-			Integrity: def.Integrity, MaxIntegrity: def.Integrity,
-			Grants: append([]comp.Grant(nil), def.Grants...), Vital: def.Vital,
+			Integrity: def.Integrity, MaxIntegrity: def.Integrity, Vital: def.Vital,
 		})
-		partOf.Add(part, &comp.PartOf{}, body)
+		if err := w.Relate(part, w.Lib().PartOf, body); err != nil {
+			return fmt.Errorf("body plan %q part %d: %w", *t.Body, i, err)
+		}
 	}
 	return nil
 }

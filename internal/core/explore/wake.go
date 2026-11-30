@@ -47,7 +47,6 @@ func Wake(w *gameworld.World) error {
 	}
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	downed := ecs.NewMap[comp.Downed](w.ECS)
-	identities := ecs.NewMap[comp.Identity](w.ECS)
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	actors := ecs.NewMap[comp.Actor](w.ECS)
 	taken := map[api.Cell]bool{}
@@ -76,7 +75,7 @@ func Wake(w *gameworld.World) error {
 			parts.Get(part).Integrity = parts.Get(part).MaxIntegrity
 		}
 		downed.Remove(member)
-		template, ok := w.Content.Template(identities.Get(member).Template)
+		template, ok := w.Content.Template(w.TemplateOf(member))
 		if !ok || template.Actor == nil {
 			return fmt.Errorf("explore: wake: member %d has no controller in its template", w.UIDOf(member))
 		}

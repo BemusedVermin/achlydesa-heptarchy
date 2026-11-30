@@ -119,18 +119,27 @@ func (fx *fixture) spawn(t tester, controller string, speed int) ecs.Entity {
 	if speed != fx.w.Content.Timeline().DefaultSpeed {
 		ecs.NewMap[comp.Body](fx.w.ECS).Add(e, &comp.Body{})
 		if speed > 0 {
-			fx.part(e, "leg", comp.Grant{Kind: "speed", Value: speed})
+			fx.part(t, e, "leg", speed)
 		}
 		timeline.Reschedule(fx.w, e)
 	}
 	return e
 }
 
-// part attaches a new part in slot to body.
-func (fx *fixture) part(body ecs.Entity, slot string, grants ...comp.Grant) {
+// part attaches a new part in slot to body, granting speed when it is above 0.
+func (fx *fixture) part(t tester, body ecs.Entity, slot string, speed int) {
+	t.Helper()
 	part := fx.w.NewIdentified("part.test")
-	ecs.NewMap[comp.Part](fx.w.ECS).Add(part, &comp.Part{Slot: slot, Integrity: 1, MaxIntegrity: 1, Grants: grants})
-	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(part, &comp.PartOf{}, body)
+	ecs.NewMap[comp.Part](fx.w.ECS).Add(part, &comp.Part{Slot: slot, Integrity: 1, MaxIntegrity: 1})
+	if err := fx.w.Relate(part, fx.w.Lib().PartOf, body); err != nil {
+		t.Fatal(err)
+	}
+	if speed > 0 {
+		kind, _ := fx.w.Store().Schema().NameID("speed")
+		if err := fx.w.Store().AddCount(fx.w.UIDOf(part), fx.w.Lib().Grants, kind, speed); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func (fx *fixture) stepTicks(t tester, speed int) int64 {
@@ -211,8 +220,9 @@ func TestOccupyAndExtendMoveTheNextDecision(t *testing.T) {
 }
 
 // twoChannels gives the body a second channel, an arm.
-func twoChannels(fx *fixture, body ecs.Entity) timeline.Channel {
-	fx.part(body, "arm")
+func twoChannels(t tester, fx *fixture, body ecs.Entity) timeline.Channel {
+	t.Helper()
+	fx.part(t, body, "arm", 0)
 	timeline.Reschedule(fx.w, body)
 	return timeline.Channels(fx.w, body)[1]
 }
@@ -220,7 +230,7 @@ func twoChannels(fx *fixture, body ecs.Entity) timeline.Channel {
 func TestSecondChannelLetsTheBodyDecideAgain(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	arm := twoChannels(fx, player)
+	arm := twoChannels(t, fx, player)
 	if channels := timeline.Channels(fx.w, player); channels[0].Entity != player || channels[1].Entity != arm.Entity {
 		t.Fatalf("channels = %+v; want the body first, then the arm", channels)
 	}
@@ -248,7 +258,7 @@ func TestSecondChannelLetsTheBodyDecideAgain(t *testing.T) {
 func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 	fx := newFixture(t, 1)
 	ai := fx.spawn(t, timeline.IdleController, 2)
-	arm := twoChannels(fx, ai)
+	arm := twoChannels(t, fx, ai)
 	timeline.SetUsable(
 		fx.w,
 		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity == arm.Entity },
@@ -287,7 +297,7 @@ func TestRescheduleBringsADecisionForwardWhenAHookChanges(t *testing.T) {
 func TestUnusableChannelsDoNotMakeABodyDecide(t *testing.T) {
 	fx := newFixture(t, 1)
 	player := fx.spawn(t, timeline.PlayerController, 2)
-	arm := twoChannels(fx, player)
+	arm := twoChannels(t, fx, player)
 	timeline.SetUsable(
 		fx.w,
 		func(_ *gameworld.World, _ ecs.Entity, c timeline.Channel) bool { return c.Entity != arm.Entity },
@@ -593,7 +603,7 @@ func TestUsableChannelsHookDecidesWhichChannelsCount(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fx := newFixture(t, 1)
 			ai := fx.spawn(t, timeline.IdleController, 2)
-			arm := twoChannels(fx, ai)
+			arm := twoChannels(t, fx, ai)
 			timeline.SetUsableChannels(fx.w, func(_ *gameworld.World, _ ecs.Entity, cs []timeline.Channel) []bool {
 				return tc.hook(cs, arm.Entity)
 			})

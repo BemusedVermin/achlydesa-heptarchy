@@ -31,11 +31,8 @@ const attachToSource = "source"
 
 // bodyOf is the body a part is attached to, or the zero entity.
 func bodyOf(w *gameworld.World, part ecs.Entity) ecs.Entity {
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
-	if !w.ECS.Alive(part) || !partOf.Has(part) {
-		return ecs.Entity{}
-	}
-	return partOf.GetRelation(part)
+	body, _ := w.Target(part, w.Lib().PartOf)
+	return body
 }
 
 // sever takes an attached part off its body: its pending actions are canceled, it keeps its
@@ -48,7 +45,7 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 	for _, pending := range effects.WindingUp(w, timeline.Channel{Entity: part, Body: body}) {
 		timeline.Cancel(w, pending, severedReason)
 	}
-	ecs.NewMap[comp.PartOf](w.ECS).Remove(part)
+	w.Unrelate(part, w.Lib().PartOf)
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if positions.Has(body) {
 		gameworld.Put(w, part, *positions.Get(body))
@@ -265,12 +262,11 @@ func severedNear(w *gameworld.World, body ecs.Entity) ecs.Entity {
 		return ecs.Entity{}
 	}
 	at := *positions.Get(body)
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
 	var found []ecs.Entity
 	query := ecs.NewFilter2[comp.Part, comp.Pos](w.ECS).Query()
 	for query.Next() {
 		_, pos := query.Get()
-		if *pos == at && !partOf.Has(query.Entity()) {
+		if *pos == at && bodyOf(w, query.Entity()).IsZero() {
 			found = append(found, query.Entity())
 		}
 	}
@@ -337,7 +333,9 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 			return err
 		}
 	}
-	ecs.NewMap[comp.PartOf](w.ECS).Add(part, &comp.PartOf{}, body)
+	if err := w.Relate(part, w.Lib().PartOf, body); err != nil {
+		return err
+	}
 	grafts, reattached := ecs.NewMap[comp.Graft](w.ECS), ecs.NewMap[comp.Reattached](w.ECS)
 	switch {
 	case from == api.AttachedFromSevered:
@@ -349,12 +347,8 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 		if err != nil {
 			return err
 		}
-		graft := &comp.Graft{Piece: api.ContentID(item)}
 		// The piece's triggers now belong to the part, so they fire for it and not its holder.
-		if ids := w.Content.ItemTriggerIDs(graft.Piece); len(ids) > 0 {
-			ecs.NewMap[comp.Triggers](w.ECS).Add(part, &comp.Triggers{IDs: ids})
-		}
-		grafts.Add(part, graft)
+		grafts.Add(part, &comp.Graft{Piece: api.ContentID(item)})
 	}
 	w.Bus.Publish(
 		api.PartAttached{
@@ -386,8 +380,7 @@ func takePiece(ctx *effects.Context, item api.ContentID) (ecs.Entity, error) {
 	part := w.NewIdentified(*def.Part)
 	ecs.NewMap[comp.Part](w.ECS).Add(part, &comp.Part{
 		Template: *def.Part, Slot: template.Slot, Material: template.Material,
-		Integrity: template.Integrity, MaxIntegrity: template.Integrity,
-		Grants: append([]comp.Grant(nil), template.Grants...), Vital: template.Vital,
+		Integrity: template.Integrity, MaxIntegrity: template.Integrity, Vital: template.Vital,
 	})
 	return part, nil
 }
@@ -529,44 +522,48 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 		return nil
 	}
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	identities := ecs.NewMap[comp.Identity](w.ECS)
 	at := *positions.Get(part)
-	identity := identities.Get(part).Template
-	var appearance *comp.Appearance
-	if def, ok := w.Content.Part(identity); ok && def.CrawlsAs != "" {
-		identity = def.CrawlsAs
-		template, ok := w.Content.Template(identity)
-		if !ok {
-			return fmt.Errorf("part %q crawls as unknown template %q", def.Name, identity)
-		}
-		if template.Appearance != nil {
-			looks := comp.Appearance(*template.Appearance)
-			appearance = &looks
-		}
-	}
-	body := w.NewIdentified(identity)
-	if appearance != nil {
-		ecs.NewMap[comp.Appearance](w.ECS).Add(body, appearance)
+	identity := w.TemplateOf(part)
+	body, err := crawlingBody(w, identity)
+	if err != nil {
+		return err
 	}
 	ecs.NewMap[comp.Body](w.ECS).Add(body, &comp.Body{})
 	positions.Add(body, &at)
 	positions.Remove(part)
-	ecs.NewMap[comp.Allegiance](w.ECS).Add(body, &comp.Allegiance{Faction: api.ContentID(faction)})
+	if err := w.SetFaction(body, api.ContentID(faction)); err != nil {
+		return err
+	}
 	ecs.NewMap[comp.Actor](w.ECS).Add(body, &comp.Actor{Controller: controller})
-	ecs.NewMap[comp.PartOf](w.ECS).Add(part, &comp.PartOf{}, body)
+	if err := w.Relate(part, w.Lib().PartOf, body); err != nil {
+		return err
+	}
 	timeline.Reschedule(w, body)
 	return nil
+}
+
+// crawlingBody makes the body a severed part of the template crawls as: an entity of its crawls_as
+// template, with that template's declared fields, or else of the part's own template, which declares
+// no appearance.
+func crawlingBody(w *gameworld.World, part api.ContentID) (ecs.Entity, error) {
+	def, ok := w.Content.Part(part)
+	if !ok || def.CrawlsAs == "" {
+		return w.NewIdentified(part), nil
+	}
+	if _, ok := w.Content.Template(def.CrawlsAs); !ok {
+		return ecs.Entity{}, fmt.Errorf("part %q crawls as unknown template %q", def.Name, def.CrawlsAs)
+	}
+	return w.NewIdentified(def.CrawlsAs), nil
 }
 
 // severedPart is the target part when it is severed and lying somewhere, otherwise the severed part
 // nearest the target body.
 func severedPart(ctx *effects.Context) ecs.Entity {
 	w := ctx.World
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	if part := ctx.TargetPart; w.ECS.Alive(part) && !part.IsZero() &&
-		parts.Has(part) && !partOf.Has(part) && positions.Has(part) {
+		parts.Has(part) && bodyOf(w, part).IsZero() && positions.Has(part) {
 		return part
 	}
 	return severedNear(w, ctx.Target)

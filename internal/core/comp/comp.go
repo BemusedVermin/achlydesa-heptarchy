@@ -4,26 +4,11 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
 // Pos is where an entity is.
 type Pos struct {
 	At api.Cell `json:"at"`
-}
-
-// Identity is what makes an entity an individual.
-type Identity struct {
-	UID      api.UID       `json:"uid"`
-	Template api.ContentID `json:"template"`
-}
-
-// Appearance is how an entity is drawn.
-type Appearance struct {
-	// One grapheme, for the terminal
-	Glyph  string `json:"glyph"`
-	Color  string `json:"color,omitempty"`
-	Sprite string `json:"sprite,omitempty"`
 }
 
 // Party is what a whole party shares. It sits on the party entity, which has no position.
@@ -54,11 +39,6 @@ type Calm struct {
 // into.
 type Trail struct {
 	Last api.Cell `json:"last"`
-}
-
-// MemberOf is the Ark relation from a party member to its party entity.
-type MemberOf struct {
-	ecs.RelationMarker `json:"-"`
 }
 
 // Actor puts a body on the timeline.
@@ -106,29 +86,20 @@ type Knowledge struct {
 	Facts []api.Fact `json:"facts"`
 }
 
-// Grant is something a part gives its body: the ability to act, to aim, or speed.
-type Grant = registry.Grant
-
 // Body marks an entity as a body made of parts.
 type Body struct {
 	Plan api.ContentID `json:"plan"`
 }
 
-// Part is one part of a body, an entity of its own. It belongs to a body while it has PartOf.
+// Part is one part of a body, an entity of its own. It belongs to a body while its part_of relation
+// points at one; what it grants is the declared grants counter map.
 type Part struct {
 	Template     api.ContentID `json:"template"`
 	Slot         string        `json:"slot"`
 	Material     api.ContentID `json:"material"`
 	Integrity    int           `json:"integrity"`
 	MaxIntegrity int           `json:"max_integrity"`
-	// Copied from content at spawn
-	Grants []Grant `json:"grants"`
-	Vital  bool    `json:"vital"`
-}
-
-// PartOf is the Ark relation from a part to the body it is attached to. Removing it severs the part.
-type PartOf struct {
-	ecs.RelationMarker `json:"-"`
+	Vital        bool          `json:"vital"`
 }
 
 // Protected gives a body plot armor: when it would die it is downed instead.
@@ -163,27 +134,13 @@ type Graft struct {
 // Reattached marks a body's own severed part that was put back. Unlike a Graft, Relic and Rot ignore it.
 type Reattached struct{}
 
-// Allegiance is the side a body fights for.
-type Allegiance struct {
-	Faction api.ContentID `json:"faction"`
-}
-
-// Triggers lists the content triggers an entity carries from its template, by trigger ID (see
-// content.TriggerID). The trigger runner reads it so it need not look at content for every event.
-type Triggers struct {
-	IDs []string `json:"ids"`
-}
-
 // Register registers every component type of this package with the world, in a fixed order. A world
 // restored from a save needs each type registered before it can read the components, and a fixed
 // order keeps component IDs the same in every world.
 func Register(world *ecs.World) {
 	ecs.ComponentID[Pos](world)
-	ecs.ComponentID[Identity](world)
-	ecs.ComponentID[Appearance](world)
 	ecs.ComponentID[Party](world)
 	ecs.ComponentID[Trail](world)
-	ecs.ComponentID[MemberOf](world)
 	ecs.ComponentID[Actor](world)
 	ecs.ComponentID[Controlled](world)
 	ecs.ComponentID[RestPlace](world)
@@ -191,7 +148,6 @@ func Register(world *ecs.World) {
 	ecs.ComponentID[Knowledge](world)
 	ecs.ComponentID[Body](world)
 	ecs.ComponentID[Part](world)
-	ecs.ComponentID[PartOf](world)
 	ecs.ComponentID[Protected](world)
 	ecs.ComponentID[Dead](world)
 	ecs.ComponentID[Downed](world)
@@ -199,8 +155,6 @@ func Register(world *ecs.World) {
 	ecs.ComponentID[Statuses](world)
 	ecs.ComponentID[Graft](world)
 	ecs.ComponentID[Reattached](world)
-	ecs.ComponentID[Allegiance](world)
-	ecs.ComponentID[Triggers](world)
 	ecs.ComponentID[Calm](world)
 	ecs.ComponentID[Delegate](world)
 	ecs.ComponentID[Source](world)

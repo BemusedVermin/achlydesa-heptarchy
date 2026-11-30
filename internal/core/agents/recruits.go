@@ -174,10 +174,14 @@ func applyHire(ctx *effects.Context, p effects.Params) error {
 	if err := handOver(ctx, party, content.RecruitBundle(def)); err != nil {
 		return err
 	}
-	if allegiances := ecs.NewMap[comp.Allegiance](w.ECS); allegiances.Has(ctx.Source) {
-		gameworld.Put(w, ctx.Target, *allegiances.Get(ctx.Source))
+	if faction, ok := w.Faction(ctx.Source); ok {
+		if err := w.SetFaction(ctx.Target, faction); err != nil {
+			return err
+		}
 	}
-	anatomy.Join(w, party, ctx.Target)
+	if err := anatomy.Join(w, party, ctx.Target); err != nil {
+		return err
+	}
 	timeline.Resume(w, ctx.Target)
 	drop(w, ctx.Target)
 	ecs.NewMap[comp.Mind](w.ECS).Get(ctx.Target).Goal = ""
@@ -284,7 +288,9 @@ func applyQuit(ctx *effects.Context, p effects.Params) error {
 	}
 	body := ctx.Source
 	anatomy.Leave(w, body)
-	gameworld.Put(w, body, comp.Allegiance{Faction: api.ContentID(faction)})
+	if err := w.SetFaction(body, api.ContentID(faction)); err != nil {
+		return err
+	}
 	if actors := ecs.NewMap[comp.Actor](w.ECS); actors.Has(body) {
 		actors.Get(body).Controller = MindController
 	}
@@ -321,9 +327,11 @@ func runRecruits(w *gameworld.World) error {
 	delegates := ecs.NewMap[comp.Delegate](w.ECS)
 	minds := ecs.NewMap[comp.Mind](w.ECS)
 	var bodies []ecs.Entity
-	query := ecs.NewFilter2[comp.Mind, comp.MemberOf](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Mind](w.ECS).Query()
 	for query.Next() {
-		bodies = append(bodies, query.Entity())
+		if _, member := anatomy.PartyOf(w, query.Entity()); member {
+			bodies = append(bodies, query.Entity())
+		}
 	}
 	for _, body := range w.SortByUID(bodies) {
 		if dead.Has(body) || anatomy.OutOfFight(w, body) || delegates.Has(body) ||

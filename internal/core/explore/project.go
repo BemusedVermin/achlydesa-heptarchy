@@ -47,7 +47,6 @@ func buildParty(w *gameworld.World, v *api.View) error {
 		return nil
 	}
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	appearances := ecs.NewMap[comp.Appearance](w.ECS)
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	leader := state.Leader
 	current, _ := timeline.Current(w)
@@ -63,8 +62,7 @@ func buildParty(w *gameworld.World, v *api.View) error {
 			Leader:  w.UIDOf(member) == leader,
 			Current: member == current,
 		}
-		if appearances.Has(member) {
-			look := appearances.Get(member)
+		if look, ok := w.Appearance(member); ok {
 			item.Glyph, item.Color = look.Glyph, look.Color
 		}
 		view.Members = append(view.Members, item)
@@ -277,18 +275,19 @@ func glyphOr(glyph string) string {
 
 // entitiesIn lists the entities standing in visible cells, by UID.
 func entitiesIn(w *gameworld.World, here comp.Pos, visible map[api.Cell]bool) []api.EntityView {
-	identities := ecs.NewMap[comp.Identity](w.ECS)
-	query := ecs.NewFilter2[comp.Pos, comp.Appearance](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	var out []api.EntityView
 	for query.Next() {
-		pos, look := query.Get()
-		if !visible[pos.At] || !identities.Has(query.Entity()) {
+		pos := query.Get()
+		if !visible[pos.At] {
 			continue
 		}
-		out = append(out, api.EntityView{
-			UID: identities.Get(query.Entity()).UID, Hex: pos.At.Hex, Glyph: look.Glyph, Color: look.Color,
-			Below: pos.At.Depth - here.At.Depth,
-		})
+		look, ok := w.Appearance(query.Entity())
+		if uid := w.UIDOf(query.Entity()); ok && uid != 0 {
+			out = append(out, api.EntityView{
+				UID: uid, Hex: pos.At.Hex, Glyph: look.Glyph, Color: look.Color, Below: pos.At.Depth - here.At.Depth,
+			})
+		}
 	}
 	slices.SortFunc(out, func(a, b api.EntityView) int { return cmp.Compare(a.UID, b.UID) })
 	return out

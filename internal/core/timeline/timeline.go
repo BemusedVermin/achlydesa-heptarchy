@@ -88,7 +88,6 @@ type state struct {
 	landers     map[string]Lander
 	landings    map[PendingID]Landing
 	actors      *ecs.Map[comp.Actor]
-	members     *ecs.Map[comp.MemberOf]
 	delegates   *ecs.Map[comp.Delegate]
 	bodies      *ecs.Map[comp.Body]
 	parts       *ecs.Map[comp.Part]
@@ -106,13 +105,15 @@ func stateOf(w *gameworld.World) *state {
 		landers:     map[string]Lander{},
 		landings:    map[PendingID]Landing{},
 		actors:      ecs.NewMap[comp.Actor](w.ECS),
-		members:     ecs.NewMap[comp.MemberOf](w.ECS),
 		delegates:   ecs.NewMap[comp.Delegate](w.ECS),
 		bodies:      ecs.NewMap[comp.Body](w.ECS),
 		parts:       ecs.NewMap[comp.Part](w.ECS),
 	}
 	st.usable = func(*gameworld.World, ecs.Entity, Channel) bool { return true }
-	st.visible = func(_ *gameworld.World, body ecs.Entity) bool { return st.members.Has(body) }
+	st.visible = func(w *gameworld.World, body ecs.Entity) bool {
+		_, member := anatomy.PartyOf(w, body)
+		return member
+	}
 	res.Add(st)
 	w.Time.Attach(host{w: w, st: st}, host{w: w, st: st})
 	return st
@@ -164,10 +165,11 @@ func (h host) Grants(uid api.UID) []string {
 	if !ok || !h.st.parts.Has(part) {
 		return nil
 	}
-	grants := h.st.parts.Get(part).Grants
+	grants := h.w.Grants(part)
+	schema := h.w.Store().Schema()
 	kinds := make([]string, len(grants))
 	for i, grant := range grants {
-		kinds[i] = grant.Kind
+		kinds[i] = schema.Name(grant.Key)
 	}
 	return kinds
 }

@@ -1,6 +1,7 @@
 package anatomy
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
@@ -26,12 +27,7 @@ func PartyOf(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 	if !w.Alive(body) {
 		return ecs.Entity{}, false
 	}
-	members := ecs.NewMap[comp.MemberOf](w.ECS)
-	if !members.Has(body) {
-		return ecs.Entity{}, false
-	}
-	party := members.GetRelation(body)
-	return party, !party.IsZero()
+	return w.Target(body, w.Lib().MemberOf)
 }
 
 // InControlledParty reports whether e is the controlled party or one of its members.
@@ -69,10 +65,13 @@ func nameOf(w *gameworld.World, uid api.UID) string {
 }
 
 // Join makes the body the last member of the party.
-func Join(w *gameworld.World, party, member ecs.Entity) {
+func Join(w *gameworld.World, party, member ecs.Entity) error {
+	if err := w.Relate(member, w.Lib().MemberOf, party); err != nil {
+		return fmt.Errorf("anatomy: join: %w", err)
+	}
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
-	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
 	state.Order = append(state.Order, w.UIDOf(member))
+	return nil
 }
 
 // Leave takes the member out of the party. It reports false for a body that is not a member or is
@@ -88,6 +87,6 @@ func Leave(w *gameworld.World, member ecs.Entity) bool {
 		return false
 	}
 	state.Order = slices.DeleteFunc(state.Order, func(other api.UID) bool { return other == uid })
-	ecs.NewMap[comp.MemberOf](w.ECS).Remove(member)
+	w.Unrelate(member, w.Lib().MemberOf)
 	return true
 }

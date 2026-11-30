@@ -37,6 +37,8 @@ type (
 	EffectSite        = registry.EffectSite
 	ExportSchedule    = registry.ExportSchedule
 	FactKind          = registry.FactKind
+	FieldDef          = registry.FieldDef
+	FieldKind         = registry.FieldKind
 	Faction           = registry.Faction
 	GeographyDef      = registry.GeographyDef
 	GeographyLandmark = registry.GeographyLandmark
@@ -76,6 +78,7 @@ type (
 	RefillEnv         = registry.RefillEnv
 	Registry          = registry.Registry
 	Requirement       = registry.Requirement
+	SchemaDef         = registry.SchemaDef
 	ScoreEnv          = registry.ScoreEnv
 	SettlementAt      = registry.SettlementAt
 	SettlementDef     = registry.SettlementDef

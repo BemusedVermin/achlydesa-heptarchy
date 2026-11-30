@@ -43,6 +43,7 @@ type Registry struct {
 	recipeWhen  map[kernel.ContentID]*vm.Program
 	warnings    []string
 	collections []collection
+	schema      *Schema
 	// rulesUsed is filled in while the registry loads, to warn about rules nothing uses.
 	rulesUsed map[string]bool
 }

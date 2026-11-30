@@ -91,7 +91,9 @@ func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 	}
 	ecs.NewMap[comp.Actor](fx.w.ECS).Remove(e)
 	ecs.NewMap[comp.Part](fx.w.ECS).Add(e, &comp.Part{Slot: tag, Integrity: 1, MaxIntegrity: 1})
-	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(e, &comp.PartOf{}, body)
+	if err := fx.w.Relate(e, fx.w.Lib().PartOf, body); err != nil {
+		t.Fatal(err)
+	}
 	fx.parts[body] = append(fx.parts[body], e)
 	fx.partTags[e] = []string{tag}
 	return e

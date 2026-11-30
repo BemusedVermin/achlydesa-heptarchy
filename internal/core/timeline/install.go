@@ -144,12 +144,8 @@ func (st *state) visibleEntries(w *gameworld.World) []api.TimelineEntry {
 	return entries
 }
 
-func appearanceOf(w *gameworld.World, e ecs.Entity) (comp.Appearance, bool) {
-	appearances := ecs.NewMap[comp.Appearance](w.ECS)
-	if !appearances.Has(e) {
-		return comp.Appearance{}, false
-	}
-	return *appearances.Get(e), true
+func appearanceOf(w *gameworld.World, e ecs.Entity) (gameworld.Appearance, bool) {
+	return w.Appearance(e)
 }
 
 // buildView fills the timeline section and, on a player's decision, the wait options.

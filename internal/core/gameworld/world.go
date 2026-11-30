@@ -10,6 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
 
@@ -38,7 +39,12 @@ type World struct {
 	// Spawning state belongs to the world's one writer, like the ECS.
 	maps     *mappers
 	spawners []Spawner
-	byUID    map[api.UID]ecs.Entity
+	// store holds the declared state, laid out by lib's content: use Store and Lib.
+	store *store.Store
+	lib   Lib
+	// byUID and uids link UIDs and Ark entities both ways; uids is indexed by the entity's ID.
+	byUID map[api.UID]ecs.Entity
+	uids  []api.UID
 }
 
 // Space returns the world's cells, or nil when content has built none. Every change to a cell goes

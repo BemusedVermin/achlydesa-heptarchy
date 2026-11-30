@@ -4,11 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 )
 
@@ -27,7 +24,7 @@ func TestATamedClayTakesThePartItSevers(t *testing.T) {
 	if got := r.partsOf(clay, "arm"); len(got) != 1 || got[0] != arm {
 		t.Errorf("the clay's arms = %v, want the severed one", got)
 	}
-	if got := ecs.NewMap[comp.Part](r.w.ECS).Get(arm).Grants; len(got) == 0 {
+	if got := r.w.Grants(arm); len(got) == 0 {
 		t.Error("the taken arm grants nothing")
 	}
 }

@@ -1,6 +1,7 @@
 package agents_test
 
 import (
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"slices"
 	"testing"
 
@@ -177,9 +178,12 @@ func setGround(w *gameworld.World, ground space.Source) {
 
 // placeParty puts every party member at the cell.
 func placeParty(w *gameworld.World, at api.Cell) {
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
+		if _, member := anatomy.PartyOf(w, query.Entity()); !member {
+			continue
+		}
+		pos := query.Get()
 		pos.At = at
 	}
 }

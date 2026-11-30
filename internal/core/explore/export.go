@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"maps"
 	"slices"
 
@@ -204,10 +205,11 @@ func memberCells(w *gameworld.World) []api.Cell {
 		at  api.Cell
 	}
 	var found []member
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		found = append(found, member{uid: w.UIDOf(query.Entity()), at: pos.At})
+		if _, ok := anatomy.PartyOf(w, query.Entity()); ok {
+			found = append(found, member{uid: w.UIDOf(query.Entity()), at: query.Get().At})
+		}
 	}
 	slices.SortFunc(found, func(a, b member) int { return cmp.Compare(a.uid, b.uid) })
 	cells := make([]api.Cell, len(found))
