@@ -65,10 +65,15 @@ func goapContent(tb testing.TB, edit func(*content.Bundle)) *content.Registry {
 	return contenttest.Registry(tb, bundle)
 }
 
+var (
+	waterAt = Target{Subject: 7, At: api.Cell{Hex: api.Hex{Q: 3}}}
+	storeAt = Target{Subject: 9, At: api.Cell{Hex: api.Hex{Q: -3}}}
+)
+
 func goapSnapshot(reg *content.Registry) Snapshot {
 	return Snapshot{Content: reg, Beliefs: State{
 		{Kind: content.FactKnown, Tag: storeTag}, {Kind: content.FactKnown, Tag: waterTag},
-	}}
+	}, Nearest: map[api.ContentID]Target{waterTag: waterAt, storeTag: storeAt}}
 }
 
 func operatorsOf(plan Plan) string {
@@ -93,7 +98,13 @@ func TestGOAPPlansFromBeliefsToTheGoal(t *testing.T) {
 	reg := goapContent(t, nil)
 	plan, ok := planGOAP(t, newGOAP(), reg)
 	if !ok || operatorsOf(plan) != stockedPlan {
-		t.Errorf("plan = %q, %v; want %q", operatorsOf(plan), ok, stockedPlan)
+		t.Fatalf("plan = %q, %v; want %q", operatorsOf(plan), ok, stockedPlan)
+	}
+	if to := plan.Steps[0].Target; to == nil || *to != waterAt {
+		t.Errorf("the walk to water goes to %v, want the nearest water %v", to, waterAt)
+	}
+	if to := plan.Steps[2].Target; to == nil || *to != storeAt {
+		t.Errorf("the walk to the store goes to %v, want the nearest store %v", to, storeAt)
 	}
 }
 

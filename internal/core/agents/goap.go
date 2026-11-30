@@ -53,11 +53,9 @@ func (g *goap) Plan(snapshot Snapshot, goal api.ContentID) (Plan, bool, error) {
 	if !result.found {
 		return Plan{}, false, nil
 	}
-	steps := make([]Step, len(result.steps))
-	for i, id := range result.steps {
-		steps[i] = Step{Operator: id}
-	}
-	return Plan{Steps: steps}, true, nil
+	// Targets are bound after the cache, since the same beliefs can hold of landmarks in other places.
+	plan, ok := walkOperators(snapshot, result.steps)
+	return plan, ok, nil
 }
 
 type goapNode struct {
