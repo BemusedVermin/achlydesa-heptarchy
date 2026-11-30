@@ -1,7 +1,7 @@
 ---
 id: C2-08
 title: The kernel and the registry
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-03-pin-behavior-and-benchmark]]", "[[C2-04-map-and-propose]]"]

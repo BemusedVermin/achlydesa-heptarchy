@@ -201,7 +201,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-05](C2-cleanup/C2-05-simultaneity.md) | When several agents are ready on one tick, does each see the ones before it? | done | question | S | C2-04 |
 | [C2-06](C2-cleanup/C2-06-rule-language.md) | Which language is behavior written in? | todo | question | S | C2-04 |
 | [C2-07](C2-cleanup/C2-07-entity-store.md) | How does the store hold content-declared state? | todo | question | S | C2-04 |
-| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | todo | debt | L | C2-03, C2-04 |
+| [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | in-progress | debt | L | C2-03, C2-04 |
 | [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | todo | debt | L | C2-08 |
 | [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | todo | debt | L | C2-09 |
 | [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | todo | debt | L | C2-10 |
