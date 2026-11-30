@@ -7,7 +7,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -35,22 +35,22 @@ func roadWorld(bundle *content.Bundle) {
 func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 	fx := newFixture(t, "", roadWorld)
 	leader := fx.view().Party.Members[0].UID
-	home := hexmap.KeyOf(fx.pos(leader).At)
-	edited := home.Cell(hexmap.SlotOf(api.Cell{Hex: api.Hex{Q: 5, R: 6}, Depth: 0}))
-	open := hexmap.Terrain{ID: "terrain.air"}
-	if err := fx.w.Map.Set(edited, open); err != nil {
+	home := space.KeyOf(fx.pos(leader).At)
+	edited := home.Cell(space.SlotOf(api.Cell{Hex: api.Hex{Q: 5, R: 6}, Depth: 0}))
+	open := space.Terrain{ID: "terrain.air"}
+	if err := fx.w.Space().Edit(edited, open.ID); err != nil {
 		t.Fatal(err)
 	}
-	before := make([]hexmap.Terrain, hexmap.ChunkCells)
+	before := make([]space.Terrain, space.ChunkCells)
 	for slot := range before {
 		var err error
-		if before[slot], err = fx.w.Map.At(home.Cell(slot)); err != nil {
+		if before[slot], err = fx.w.Space().At(home.Cell(slot)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	checkBudget := func(when string) {
 		t.Helper()
-		if loaded := fx.w.Map.Loaded(); len(loaded) > budget {
+		if loaded := fx.w.Space().Loaded(); len(loaded) > budget {
 			t.Fatalf("%s: %d chunks loaded, budget %d: %v", when, len(loaded), budget, loaded)
 		}
 	}
@@ -58,7 +58,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 		fx.stepLeader("e")
 		checkBudget("walking out")
 	}
-	if slices.Contains(fx.w.Map.Loaded(), home) {
+	if slices.Contains(fx.w.Space().Loaded(), home) {
 		t.Fatalf("the home chunk %v is still loaded %d hexes away", home, walk)
 	}
 	for range walk {
@@ -66,7 +66,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 		checkBudget("walking back")
 	}
 	for slot, want := range before {
-		got, err := fx.w.Map.At(home.Cell(slot))
+		got, err := fx.w.Space().At(home.Cell(slot))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +74,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 			t.Fatalf("%v after reload = %v, want %v", home.Cell(slot), got, want)
 		}
 	}
-	if got, _ := fx.w.Map.At(edited); got != open {
+	if got, _ := fx.w.Space().At(edited); got != open {
 		t.Errorf("edit at %v = %v after the chunk reloaded, want %v", edited, got, open)
 	}
 }

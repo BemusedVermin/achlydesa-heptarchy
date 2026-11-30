@@ -6,8 +6,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 func decayAt(tb testing.TB, exports uint64) *worldgen.Decay {
@@ -87,15 +87,15 @@ func TestSourceDecaysOnlySolidGround(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	chunk, err := src.Chunk(hexmap.ChunkKey{Q: 2, R: 1})
+	chunk, err := src.Chunk(space.ChunkKey{Q: 2, R: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	origin := hexmap.ChunkKey{Q: 2, R: 1}.Origin()
+	origin := space.ChunkKey{Q: 2, R: 1}.Origin()
 	var rotten, opened int
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				switch got := chunk.Get(q, r, depth); {
 				case got == open:
 					opened++

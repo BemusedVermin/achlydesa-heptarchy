@@ -11,9 +11,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -75,7 +75,7 @@ func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, err
 		if err != nil {
 			return nil, err
 		}
-		if hexmap.CellDistance(from, at) <= cfg.SightRadius {
+		if space.CellDistance(from, at) <= cfg.SightRadius {
 			out = append(out, hostileBelief{subject: fact.Subject, at: at})
 		}
 	}
@@ -104,7 +104,7 @@ type fleePicker struct{}
 
 func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Map == nil || !positions.Has(body) {
+	if w.Space() == nil || !positions.Has(body) {
 		return actions.Intent{}, false, nil
 	}
 	if err := sense(w, body); err != nil {
@@ -118,21 +118,21 @@ func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Int
 	gap := func(cell api.Cell) int {
 		nearest := -1
 		for _, foe := range foes {
-			if d := hexmap.CellDistance(cell, foe.at); nearest < 0 || d < nearest {
+			if d := space.CellDistance(cell, foe.at); nearest < 0 || d < nearest {
 				nearest = d
 			}
 		}
 		return nearest
 	}
 	held := cellsHeldByOthers(w, body)
-	rules := actions.StepRules(w)
+	move := w.Content.Party().Move
 	best, bestDir, found := gap(from), api.Dir(0), false
 	for dir := range api.Dir(api.DirCount) {
-		step, can, err := w.Map.Step(from, dir, rules)
+		step, refusal, err := w.Space().Step(from, dir, move)
 		if err != nil {
 			return actions.Intent{}, false, fmt.Errorf("agents: flee: %w", err)
 		}
-		if !can || held[step.To.Cell] {
+		if refusal.Refused() || held[step.To.Cell] {
 			continue
 		}
 		if d := gap(step.To.Cell); d > best {

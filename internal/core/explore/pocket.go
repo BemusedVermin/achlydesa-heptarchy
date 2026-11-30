@@ -6,7 +6,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Pocket is the fixed pocket of an export as plain data, so a save can keep it.
@@ -17,7 +17,7 @@ type Pocket struct {
 
 // PocketChunk is one pocket chunk: its terrain in slot order as runs.
 type PocketChunk struct {
-	Key  hexmap.ChunkKey
+	Key  space.ChunkKey
 	Runs []PocketRun
 }
 
@@ -29,7 +29,7 @@ type PocketRun struct {
 
 // slotCoords is the local coordinates of a slot, the inverse of the chunk's own indexing.
 func slotCoords(slot int) (q, r, depth int) {
-	return slot % hexmap.ChunkSize, slot / hexmap.ChunkSize % hexmap.ChunkSize, slot / (hexmap.ChunkSize * hexmap.ChunkSize)
+	return slot % space.ChunkSize, slot / space.ChunkSize % space.ChunkSize, slot / (space.ChunkSize * space.ChunkSize)
 }
 
 // SavedPocket returns the world's pocket, zero before the first export. Chunks are in key order.
@@ -38,16 +38,16 @@ func SavedPocket(w *gameworld.World) Pocket {
 	if st.pocket == nil {
 		return Pocket{}
 	}
-	keys := make([]hexmap.ChunkKey, 0, len(st.pocket.chunks))
+	keys := make([]space.ChunkKey, 0, len(st.pocket.chunks))
 	for key := range st.pocket.chunks {
 		keys = append(keys, key)
 	}
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	out := Pocket{Openings: slices.Clone(st.pocket.footprint.Openings)}
 	for _, key := range keys {
 		chunk := st.pocket.chunks[key]
 		saved := PocketChunk{Key: key}
-		for slot := range hexmap.ChunkCells {
+		for slot := range space.ChunkCells {
 			q, r, depth := slotCoords(slot)
 			id := chunk.Get(q, r, depth).ID
 			if last := len(saved.Runs) - 1; last >= 0 && saved.Runs[last].Terrain == id {
@@ -65,8 +65,8 @@ func SavedPocket(w *gameworld.World) Pocket {
 func (p Pocket) fixed(w *gameworld.World, base *WorldSource) (*pocketFixed, error) {
 	fixed := &pocketFixed{
 		Fixed:     base,
-		chunks:    make(map[hexmap.ChunkKey]*hexmap.Chunk, len(p.Chunks)),
-		footprint: hexmap.Footprint{Place: pocketPlace, Openings: slices.Clone(p.Openings)},
+		chunks:    make(map[space.ChunkKey]*space.Chunk, len(p.Chunks)),
+		footprint: space.Footprint{Place: pocketPlace, Openings: slices.Clone(p.Openings)},
 	}
 	for _, saved := range p.Chunks {
 		if len(saved.Runs) == 0 {
@@ -76,7 +76,7 @@ func (p Pocket) fixed(w *gameworld.World, base *WorldSource) (*pocketFixed, erro
 		if err != nil {
 			return nil, fmt.Errorf("pocket chunk %v: %w", saved.Key, err)
 		}
-		chunk := hexmap.NewChunk(fill)
+		chunk := space.NewChunk(fill)
 		slot := 0
 		for _, run := range saved.Runs {
 			t, err := Terrain(w.Content, run.Terrain)
@@ -84,16 +84,16 @@ func (p Pocket) fixed(w *gameworld.World, base *WorldSource) (*pocketFixed, erro
 				return nil, fmt.Errorf("pocket chunk %v: %w", saved.Key, err)
 			}
 			for range run.Count {
-				if slot >= hexmap.ChunkCells {
-					return nil, fmt.Errorf("pocket chunk %v has more than %d cells", saved.Key, hexmap.ChunkCells)
+				if slot >= space.ChunkCells {
+					return nil, fmt.Errorf("pocket chunk %v has more than %d cells", saved.Key, space.ChunkCells)
 				}
 				q, r, depth := slotCoords(slot)
 				chunk.Set(q, r, depth, t)
 				slot++
 			}
 		}
-		if slot != hexmap.ChunkCells {
-			return nil, fmt.Errorf("pocket chunk %v has %d cells, want %d", saved.Key, slot, hexmap.ChunkCells)
+		if slot != space.ChunkCells {
+			return nil, fmt.Errorf("pocket chunk %v has %d cells, want %d", saved.Key, slot, space.ChunkCells)
 		}
 		fixed.chunks[saved.Key] = chunk
 	}

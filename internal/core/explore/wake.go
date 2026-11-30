@@ -41,7 +41,7 @@ func Wake(w *gameworld.World) error {
 	}
 	party, _ := anatomy.ControlledParty(w)
 	place := *ecs.NewMap[comp.RestPlace](w.ECS).Get(party)
-	m := w.Map
+	m := w.Space()
 	if m == nil {
 		return errors.New("explore: wake: the world has no cells")
 	}
@@ -61,7 +61,7 @@ func Wake(w *gameworld.World) error {
 		if dead.Has(member) {
 			continue
 		}
-		at, err := nearestFree(m, place.At, stateOf(w).rules, taken)
+		at, err := nearestFree(m, place.At, partyMove(w), taken)
 		if err != nil {
 			return fmt.Errorf("explore: wake: %w", err)
 		}

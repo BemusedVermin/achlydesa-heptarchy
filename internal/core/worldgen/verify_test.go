@@ -14,14 +14,12 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-var verifyRules = hexmap.StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
-
 // newVerifiedWorld builds the test world's deep; a budget above zero replaces verify's max_chunks.
-func newVerifiedWorld(tb testing.TB, seed, exportCount uint64, budget int) (*worldgen.Source, *hexmap.Map) {
+func newVerifiedWorld(tb testing.TB, seed, exportCount uint64, budget int) (*worldgen.Source, *space.Space) {
 	tb.Helper()
 	return newVerifiedWorldWith(tb, seed, exportCount, budget, 0)
 }
@@ -29,14 +27,14 @@ func newVerifiedWorld(tb testing.TB, seed, exportCount uint64, budget int) (*wor
 // newVerifiedWorldWith is newVerifiedWorld with verify's summary workers fixed; zero leaves the default.
 func newVerifiedWorldWith(
 	tb testing.TB, seed, exportCount uint64, budget, workers int,
-) (*worldgen.Source, *hexmap.Map) {
+) (*worldgen.Source, *space.Space) {
 	tb.Helper()
 	return verifiedWorldOf(tb, contenttest.Sample(tb), seed, exportCount, budget, workers)
 }
 
 func verifiedWorldOf(
 	tb testing.TB, reg *content.Registry, seed, exportCount uint64, budget, workers int,
-) (*worldgen.Source, *hexmap.Map) {
+) (*worldgen.Source, *space.Space) {
 	tb.Helper()
 	fixed, err := explore.NewWorldSource(reg, 0)
 	if err != nil {
@@ -79,7 +77,7 @@ func verifiedWorldOf(
 	if err != nil {
 		tb.Fatal(err)
 	}
-	m := hexmap.NewMap(src, hexmap.Prisms{})
+	m := space.New(src, space.Prisms{}, testMoves)
 	m.SetBounds(fixed.Bounds(), edge)
 	return src, m
 }
@@ -120,7 +118,7 @@ func TestVerifyEveryPlaceReachesEveryOther(t *testing.T) {
 			from := frontier[0]
 			frontier = frontier[1:]
 			for dir := range api.Dir(api.DirCount) {
-				step, ok, err := m.Step(from, dir, verifyRules)
+				step, ok, err := tryStep(m, from, dir, verifyMove)
 				if err != nil {
 					rt.Fatal(err)
 				}
@@ -143,13 +141,13 @@ func TestVerifyEveryPlaceReachesEveryOther(t *testing.T) {
 }
 
 // reaches reports whether the walk met the opening's cell or ground a step from it or its exit leads to.
-func reaches(rt *rapid.T, m *hexmap.Map, seen map[api.Cell]bool, opening worldgen.Opening) bool {
+func reaches(rt *rapid.T, m *space.Space, seen map[api.Cell]bool, opening worldgen.Opening) bool {
 	for _, base := range []api.Cell{opening.Cell, opening.Exit} {
 		if seen[base] {
 			return true
 		}
 		for dir := range api.Dir(api.DirCount) {
-			step, ok, err := m.Step(base, dir, verifyRules)
+			step, ok, err := tryStep(m, base, dir, verifyMove)
 			if err != nil {
 				rt.Fatal(err)
 			}
@@ -167,7 +165,7 @@ func TestVerifyIsWorkerIndependent(t *testing.T) {
 		many, _ := newVerifiedWorldWith(t, seed, 1, 0, 5)
 		for q := range 6 {
 			for r := range 3 {
-				key := hexmap.ChunkKey{Q: q, R: r}
+				key := space.ChunkKey{Q: q, R: r}
 				first, err := one.Chunk(key)
 				if err != nil {
 					t.Fatal(err)
@@ -176,7 +174,7 @@ func TestVerifyIsWorkerIndependent(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				for slot := range hexmap.ChunkCells {
+				for slot := range space.ChunkCells {
 					cell := key.Cell(slot)
 					origin := key.Origin()
 					x, y, d := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth
@@ -193,13 +191,13 @@ func TestVerifyIsOrderIndependent(t *testing.T) {
 	for _, seed := range []uint64{3, 9} {
 		forward, _ := newVerifiedWorld(t, seed, 1, 0)
 		backward, _ := newVerifiedWorld(t, seed, 1, 0)
-		var keys []hexmap.ChunkKey
+		var keys []space.ChunkKey
 		for q := range 6 {
 			for r := range 3 {
-				keys = append(keys, hexmap.ChunkKey{Q: q, R: r})
+				keys = append(keys, space.ChunkKey{Q: q, R: r})
 			}
 		}
-		built := map[hexmap.ChunkKey]*hexmap.Chunk{}
+		built := map[space.ChunkKey]*space.Chunk{}
 		for _, key := range keys {
 			chunk, err := forward.Chunk(key)
 			if err != nil {
@@ -212,7 +210,7 @@ func TestVerifyIsOrderIndependent(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for slot := range hexmap.ChunkCells {
+			for slot := range space.ChunkCells {
 				cell := key.Cell(slot)
 				origin := key.Origin()
 				q, r, d := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth

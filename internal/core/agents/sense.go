@@ -13,9 +13,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 type sighting struct {
@@ -37,7 +37,7 @@ func sense(w *gameworld.World, body ecs.Entity) error {
 	cfg := w.Content.Agents()
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
-	if w.Map == nil || !w.Alive(body) || !positions.Has(body) || deaths.Has(body) {
+	if w.Space() == nil || !w.Alive(body) || !positions.Has(body) || deaths.Has(body) {
 		return nil
 	}
 	from := positions.Get(body).At
@@ -65,7 +65,7 @@ func sightings(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.A
 		if other == body {
 			return nil
 		}
-		visible, err := w.Map.Sees(from, at, cfg.SightRadius, cfg.SightDepth)
+		visible, err := w.Space().Sees(from, at, cfg.SightRadius, cfg.SightDepth)
 		if err != nil {
 			return fmt.Errorf("agents: sight: %w", err)
 		}
@@ -174,20 +174,20 @@ func senseGround(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content
 				candidates = appendRing(candidates, api.Cell{Hex: from.Hex, Depth: depth}, ring)
 			}
 		}
-		slices.SortFunc(candidates, hexmap.CompareCells)
+		slices.SortFunc(candidates, space.CompareCells)
 		for _, cell := range candidates {
 			level := levels[cell.Depth]
 			if !unfound[level] {
 				continue
 			}
-			terrain, err := w.Map.At(cell)
+			terrain, err := w.Space().At(cell)
 			if err != nil {
 				return fmt.Errorf("agents: ground: %w", err)
 			}
 			if terrain.Solid && cell != from {
 				continue
 			}
-			visible, err := w.Map.Sees(from, cell, cfg.SightRadius, cfg.SightDepth)
+			visible, err := w.Space().Sees(from, cell, cfg.SightRadius, cfg.SightDepth)
 			if err != nil {
 				return fmt.Errorf("agents: sight: %w", err)
 			}

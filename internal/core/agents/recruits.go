@@ -14,9 +14,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const recruitSystem = "agents.recruits"
@@ -359,7 +359,7 @@ func checkRob(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 			anatomy.Hostile(w, ctx.Source, member) {
 			continue
 		}
-		if hexmap.CellDistance(positions.Get(ctx.Source).At, positions.Get(member).At) <= 1 {
+		if space.CellDistance(positions.Get(ctx.Source).At, positions.Get(member).At) <= 1 {
 			return true, api.Text{}
 		}
 	}

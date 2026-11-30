@@ -22,9 +22,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
 )
 
@@ -207,23 +207,23 @@ func TestSavingTwiceGivesTheSameBytes(t *testing.T) {
 func TestAnEditSurvivesSaveAndLoad(t *testing.T) {
 	r := newRig(t, newBundle(t))
 	at := api.Cell{Hex: api.Hex{Q: 2, R: 2}, Depth: 1}
-	m := r.w.Map
+	m := r.w.Space()
 	before, err := m.At(at)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := hexmap.Terrain{ID: "terrain.packed_clay", Solid: true, Opaque: true}
+	want := space.Terrain{ID: "terrain.packed_clay", Solid: true, Opaque: true}
 	if before.ID == want.ID {
-		want = hexmap.Terrain{ID: "terrain.air"}
+		want = space.Terrain{ID: "terrain.air"}
 	}
-	if err := m.Set(at, want); err != nil {
+	if err := m.Edit(at, want.ID); err != nil {
 		t.Fatal(err)
 	}
 	if hash(t, r.g) == hash(t, newRig(t, newBundle(t)).g) {
 		t.Fatal("the edit is not in the hash")
 	}
 	loaded, _ := reload(t, r.cfg, r.g)
-	got, err := loaded.w.Map.At(at)
+	got, err := loaded.w.Space().At(at)
 	if err != nil || got != want {
 		t.Errorf("cell = %+v, %v; want %+v", got, err, want)
 	}

@@ -12,10 +12,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -176,7 +176,7 @@ func nearestHostile(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool, erro
 		if !seen[pos.At] || !anatomy.Hostile(w, body, other) {
 			continue
 		}
-		distance := hexmap.CellDistance(from.At, pos.At)
+		distance := space.CellDistance(from.At, pos.At)
 		if best.IsZero() || distance < bestDistance {
 			best, bestDistance = other, distance
 		}
@@ -189,16 +189,16 @@ func stepToward(w *gameworld.World, body, prey ecs.Entity, startable []actions.I
 	stepID := w.Content.Combat().StepAction
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	from, to := *positions.Get(body), *positions.Get(prey)
-	m := w.Map
+	m := w.Space()
 	if m == nil {
 		return nil
 	}
-	rules := actions.StepRules(w)
-	route, found, err := m.Path(from.At, to.At, rules, nil, huntPathNodes)
+	move := w.Content.Party().Move
+	route, found, err := m.Path(from.At, to.At, move, nil, huntPathNodes)
 	if err != nil || !found || len(route) < 2 {
 		return err
 	}
-	dir, can, err := m.DirTo(from.At, route[1], rules)
+	dir, can, err := m.DirTo(from.At, route[1], move)
 	if err != nil || !can {
 		return err
 	}

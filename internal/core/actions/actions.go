@@ -12,16 +12,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
-
-// StepRules reads the party config's limits on how far a body can climb or drop in one step.
-func StepRules(w *gameworld.World) hexmap.StepRules {
-	cfg := w.Content.Party()
-	return hexmap.StepRules{MaxStepUp: cfg.MaxStepUp, MaxStepDown: cfg.MaxStepDown, MaxDrop: cfg.MaxDrop}
-}
 
 // landKind marks the pending actions this package resolves.
 const landKind = "actions.land"
@@ -157,7 +151,7 @@ func (ev *evaluator) distance(a, b ecs.Entity) int {
 		return 0
 	}
 	pa, pb := ev.positions.Get(a), ev.positions.Get(b)
-	return hexmap.Distance(pa.At.Hex, pb.At.Hex)
+	return space.Distance(pa.At.Hex, pb.At.Hex)
 }
 
 // reach says whether the actor can reach the target body with the action: within range, and in sight when the action needs it. The empty Text means yes.

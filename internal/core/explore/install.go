@@ -13,9 +13,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Install registers stepping, party control and their views. It must run after effects
@@ -61,33 +61,29 @@ func Install(w *gameworld.World) error {
 
 // positioned returns the body's position and the world's cells. A body with no position, or a world with
 // no cells (test fixtures), reports false and steps in place.
-func positioned(w *gameworld.World, body ecs.Entity) (*comp.Pos, *hexmap.Map, bool) {
+func positioned(w *gameworld.World, body ecs.Entity) (*comp.Pos, *space.Space, bool) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Map == nil || !w.Alive(body) || !positions.Has(body) {
+	if w.Space() == nil || !w.Alive(body) || !positions.Has(body) {
 		return nil, nil, false
 	}
-	return positions.Get(body), w.Map, true
+	return positions.Get(body), w.Space(), true
 }
 
-// checkStep fails with the reason the hexmap rules offer no step that way.
+// checkStep fails with the reason the move profile offers no step that way.
 func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 	pos, m, ok := positioned(ctx.World, ctx.Source)
 	if !ok {
 		return true, api.Text{}
 	}
-	if ctx.Dir == nil || !m.IsLoaded(hexmap.KeyOf(pos.At)) {
+	if ctx.Dir == nil || !m.IsLoaded(space.KeyOf(pos.At)) {
 		return false, bump()
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(ctx.World).rules)
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
 	if err != nil {
 		return false, api.Text{ID: "text.explore.broken", Args: map[string]string{"error": err.Error()}}
 	}
-	if !can {
-		reason, err := refusalText(m, pos.At, *ctx.Dir, stateOf(ctx.World).rules)
-		if err != nil {
-			return false, api.Text{ID: "text.explore.broken", Args: map[string]string{"error": err.Error()}}
-		}
-		return false, reason
+	if refusal.Refused() {
+		return false, refusalText(ctx.World, refusal)
 	}
 	if _, occupied, swappable := occupant(ctx.World, ctx.Source, step); occupied && !swappable {
 		return false, api.Text{ID: "text.explore.occupied"}
@@ -101,8 +97,8 @@ func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
 	if !ok || ctx.Dir == nil {
 		return api.Text{}
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(ctx.World).rules)
-	if err != nil || !can || step.Kind != hexmap.StepDrop {
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
+	if err != nil || refusal.Refused() || step.Kind != space.StepDrop {
 		return api.Text{}
 	}
 	return api.Text{ID: "text.explore.confirm_drop", Args: map[string]string{"cells": strconv.Itoa(step.Fall)}}
@@ -113,7 +109,7 @@ func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
 func occupant(
 	w *gameworld.World,
 	source ecs.Entity,
-	step hexmap.Step,
+	step space.Step,
 ) (other ecs.Entity, occupied, swappable bool) {
 	other, occupied = bodyAt(w, step.To.Cell, source)
 	if !occupied {
@@ -121,7 +117,7 @@ func occupant(
 	}
 	party, member := anatomy.PartyOf(w, source)
 	otherParty, otherMember := anatomy.PartyOf(w, other)
-	swappable = member && otherMember && party == otherParty && step.Kind != hexmap.StepDrop
+	swappable = member && otherMember && party == otherParty && step.Kind != space.StepDrop
 	return other, true, swappable
 }
 
@@ -159,11 +155,11 @@ func swapWith(w *gameworld.World, other ecs.Entity, from, dest api.Cell, kind st
 	return nil
 }
 
-var moveKinds = map[hexmap.StepKind]string{
-	hexmap.StepLevel: api.MoveLevel,
-	hexmap.StepUp:    api.MoveUp,
-	hexmap.StepDown:  api.MoveDown,
-	hexmap.StepDrop:  api.MoveDrop,
+var moveKinds = map[space.StepKind]string{
+	space.StepLevel: api.MoveLevel,
+	space.StepUp:    api.MoveUp,
+	space.StepDown:  api.MoveDown,
+	space.StepDrop:  api.MoveDrop,
 }
 
 // applyStep moves the body at once, publishes what happened, records the new sight, and then keeps
@@ -178,11 +174,11 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 	if ctx.Dir == nil {
 		return errors.New("explore: step needs a direction")
 	}
-	step, can, err := m.Step(pos.At, *ctx.Dir, stateOf(w).rules)
+	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(w))
 	switch {
 	case err != nil:
 		return fmt.Errorf("explore: step: %w", err)
-	case !can:
+	case refusal.Refused():
 		return errors.New("explore: step is blocked")
 	}
 	other, occupied, swappable := occupant(w, ctx.Source, step)
@@ -199,7 +195,7 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 			return err
 		}
 	}
-	if step.Kind == hexmap.StepDrop {
+	if step.Kind == space.StepDrop {
 		w.Bus.Publish(api.Fell{Body: actor, Cells: step.Fall})
 	}
 	party, member := anatomy.PartyOf(w, ctx.Source)
@@ -230,7 +226,7 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 
 // stepCost is the ticks beyond the action's own recovery: the move cost of the floor under the
 // destination, plus the climb cost of a step up.
-func stepCost(w *gameworld.World, body ecs.Entity, m *hexmap.Map, to api.Cell, kind hexmap.StepKind) (int64, error) {
+func stepCost(w *gameworld.World, body ecs.Entity, m *space.Space, to api.Cell, kind space.StepKind) (int64, error) {
 	var cost int64
 	if floor, local := m.Topology().Below(to), true; local {
 		terrain, err := m.At(floor.Cell)
@@ -243,7 +239,7 @@ func stepCost(w *gameworld.World, body ecs.Entity, m *hexmap.Map, to api.Cell, k
 			}
 		}
 	}
-	if kind == hexmap.StepUp {
+	if kind == space.StepUp {
 		speed, err := timeline.Speed(w, body)
 		if err != nil {
 			return 0, err

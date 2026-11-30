@@ -166,6 +166,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	problems = append(problems, registry.checkStart()...)
 	problems = append(problems, registry.checkCombat()...)
 	problems = append(problems, registry.checkTerrains()...)
+	problems = append(problems, registry.checkMoves()...)
 	problems = append(problems, registry.compileTimeline()...)
 	if err := errors.Join(problems...); err != nil {
 		return nil, fmt.Errorf("content: invalid: %w", err)
@@ -384,6 +385,17 @@ func (r *Registry) checkCalendar() []error {
 	return p.errs
 }
 
+func (r *Registry) checkMoves() []error {
+	p := r.problems()
+	for _, key := range sortedKeys(r.bundle.Moves) {
+		move := r.bundle.Moves[key]
+		if move.MaxStepUp < 0 || move.MaxStepDown < 0 || move.MaxDrop < 0 {
+			p.addf("moves.%s: limits must not be negative, got %+v", key, move)
+		}
+	}
+	return p.errs
+}
+
 func (r *Registry) checkTerrains() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Terrains) {
@@ -521,17 +533,15 @@ func (r *Registry) checkParty() []error {
 		p.addf("party.sight_radius: must be at least 1, got %d", cfg.SightRadius)
 	}
 	counts := map[string]int{
-		"sight_depth":   cfg.SightDepth,
-		"plan_range":    cfg.PlanRange,
-		"max_step_up":   cfg.MaxStepUp,
-		"max_step_down": cfg.MaxStepDown,
-		"max_drop":      cfg.MaxDrop,
+		"sight_depth": cfg.SightDepth,
+		"plan_range":  cfg.PlanRange,
 	}
 	for _, name := range sortedKeys(counts) {
 		if counts[name] < 0 {
 			p.addf("party.%s: must not be negative, got %d", name, counts[name])
 		}
 	}
+	ref(p, r.bundle.Moves, "party.move", "move", cfg.Move)
 	if follow, ok := ref(p, r.bundle.Actions, "party.follow_action", "action", cfg.FollowAction); ok &&
 		follow.Target != TargetDirection {
 		p.addf("party.follow_action: %q must target a direction", cfg.FollowAction)

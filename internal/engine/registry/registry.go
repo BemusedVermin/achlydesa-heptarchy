@@ -105,6 +105,18 @@ func (r *Registry) Terrain(id kernel.ContentID) (Terrain, bool) {
 	return terrain, ok
 }
 
+// TerrainID names a terrain. It is the content ID until the registry interns names.
+type TerrainID = kernel.ContentID
+
+// MoveID names a move profile. It is the content ID until the registry interns names.
+type MoveID = kernel.ContentID
+
+// Move returns the move profile with the given ID.
+func (r *Registry) Move(id MoveID) (MoveProfile, bool) {
+	move, ok := r.bundle.Moves[string(id)]
+	return move, ok
+}
+
 // TerrainIDs lists every terrain ID in sorted order.
 func (r *Registry) TerrainIDs() []kernel.ContentID { return sortedIDs(r.bundle.Terrains) }
 

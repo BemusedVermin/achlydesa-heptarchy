@@ -9,20 +9,20 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-type stageFunc func(ctx *worldgen.Context, chunk *hexmap.Chunk) error
+type stageFunc func(ctx *worldgen.Context, chunk *space.Chunk) error
 
-func (f stageFunc) Run(ctx *worldgen.Context, chunk *hexmap.Chunk) error { return f(ctx, chunk) }
+func (f stageFunc) Run(ctx *worldgen.Context, chunk *space.Chunk) error { return f(ctx, chunk) }
 
-var noise = []hexmap.Terrain{{ID: "terrain.test.noise_a"}, {ID: "terrain.test.noise_b", Solid: true}}
+var noise = []space.Terrain{{ID: "terrain.test.noise_a"}, {ID: "terrain.test.noise_b", Solid: true}}
 
-func scatter(ctx *worldgen.Context, chunk *hexmap.Chunk) error {
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+func scatter(ctx *worldgen.Context, chunk *space.Chunk) error {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				chunk.Set(q, r, depth, noise[ctx.Rand.IntN(len(noise))])
 			}
 		}
@@ -69,16 +69,16 @@ func (f fixture) source(t *testing.T, seed, exportCount uint64) *worldgen.Source
 	return src
 }
 
-func cells(t *testing.T, src hexmap.Source, key hexmap.ChunkKey) []hexmap.Terrain {
+func cells(t *testing.T, src space.Source, key space.ChunkKey) []space.Terrain {
 	t.Helper()
 	chunk, err := src.Chunk(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out []hexmap.Terrain
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	var out []space.Terrain
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				out = append(out, chunk.Get(q, r, depth))
 			}
 		}
@@ -88,17 +88,17 @@ func cells(t *testing.T, src hexmap.Source, key hexmap.ChunkKey) []hexmap.Terrai
 
 func TestSourceChunkDependsOnlyOnSeedExportCountAndKey(t *testing.T) {
 	f := newFixture(t)
-	var keys []hexmap.ChunkKey
+	var keys []space.ChunkKey
 	for depth := -1; depth <= 1; depth++ {
 		for r := -1; r <= 2; r++ {
 			for q := -1; q <= 5; q++ {
-				keys = append(keys, hexmap.ChunkKey{Q: q, R: r, Depth: depth})
+				keys = append(keys, space.ChunkKey{Q: q, R: r, Depth: depth})
 			}
 		}
 	}
 
 	forward, backward := f.source(t, 1, 0), f.source(t, 1, 0)
-	built := map[hexmap.ChunkKey][]hexmap.Terrain{}
+	built := map[space.ChunkKey][]space.Terrain{}
 	for _, key := range keys {
 		built[key] = cells(t, forward, key)
 	}
@@ -113,14 +113,14 @@ func TestSourceChunkDependsOnlyOnSeedExportCountAndKey(t *testing.T) {
 		for _, key := range keys {
 			fixed := cells(t, f.fixed, key)
 			origin := key.Origin()
-			for depth := range hexmap.ChunkSize {
-				for r := range hexmap.ChunkSize {
-					for q := range hexmap.ChunkSize {
+			for depth := range space.ChunkSize {
+				for r := range space.ChunkSize {
+					for q := range space.ChunkSize {
 						cell := api.Cell{
 							Hex:   api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r},
 							Depth: origin.Depth + depth,
 						}
-						i := (depth*hexmap.ChunkSize+r)*hexmap.ChunkSize + q
+						i := (depth*space.ChunkSize+r)*space.ChunkSize + q
 						got := built[key][i]
 						if !f.fixed.Bounds().Contains(cell) || f.fixed.Covers(cell) {
 							kept++
@@ -140,7 +140,7 @@ func TestSourceChunkDependsOnlyOnSeedExportCountAndKey(t *testing.T) {
 	})
 
 	t.Run("export count and world seed change a chunk", func(t *testing.T) {
-		key := hexmap.ChunkKey{Q: 1, R: 1}
+		key := space.ChunkKey{Q: 1, R: 1}
 		if slices.Equal(cells(t, f.source(t, 1, 1), key), built[key]) {
 			t.Error("chunk unchanged after an export")
 		}

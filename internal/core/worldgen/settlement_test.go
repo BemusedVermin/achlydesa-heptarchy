@@ -8,8 +8,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const townID = "settlement.test.town"
@@ -83,7 +83,7 @@ func TestSettlementPiecesNeverOverlapAndEveryPieceJoinsAnEarlierOne(t *testing.T
 			}
 			if i > 0 && !slices.ContainsFunc(stamped.Doors, func(door api.Cell) bool {
 				return slices.ContainsFunc(earlier, func(other api.Cell) bool {
-					return door.Depth == other.Depth && hexmap.Distance(door.Hex, other.Hex) == 1
+					return door.Depth == other.Depth && space.Distance(door.Hex, other.Hex) == 1
 				})
 			}) {
 				t.Errorf("seed %d: piece %d (%s) has no door beside an earlier door", seed, i, placement.Piece)
@@ -113,9 +113,9 @@ func TestAnExportLeavesTheSettlementUnchanged(t *testing.T) {
 	geography, _ := reg.Geography("geography.deep")
 	geography.Stages = geography.Stages[:2]
 	_, layout := lay(t, townBundle(t), 5)
-	chunks := map[hexmap.ChunkKey]bool{}
+	chunks := map[space.ChunkKey]bool{}
 	for _, placement := range layout.Placements {
-		chunks[hexmap.KeyOf(placement.At)] = true
+		chunks[space.KeyOf(placement.At)] = true
 	}
 	var sources []*worldgen.Source
 	for exportCount := range uint64(2) {
@@ -140,7 +140,7 @@ func TestAnExportLeavesTheSettlementUnchanged(t *testing.T) {
 		origin := key.Origin()
 		for _, placement := range layout.Placements {
 			cell := placement.At
-			if hexmap.KeyOf(cell) != key || !fixed.Covers(cell) {
+			if space.KeyOf(cell) != key || !fixed.Covers(cell) {
 				continue
 			}
 			q, r, depth := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth

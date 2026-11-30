@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -112,10 +112,10 @@ func TestARingHoldsExactlyTheCellsAtItsRadius(t *testing.T) {
 		center := at(rapid.IntRange(-20, 20).Draw(rt, "q"), rapid.IntRange(-20, 20).Draw(rt, "r"), 3)
 		radius := rapid.IntRange(0, 9).Draw(rt, "radius")
 		got := appendRing(nil, center, radius)
-		slices.SortFunc(got, hexmap.CompareCells)
+		slices.SortFunc(got, space.CompareCells)
 		var want []api.Cell
-		for _, cell := range (&hexmap.Map{}).CellsIn(center.Hex, radius, 3, 3) {
-			if hexmap.Distance(center.Hex, cell.Hex) == radius {
+		for _, cell := range (&space.Space{}).CellsIn(center.Hex, radius, 3, 3) {
+			if space.Distance(center.Hex, cell.Hex) == radius {
 				want = append(want, cell)
 			}
 		}

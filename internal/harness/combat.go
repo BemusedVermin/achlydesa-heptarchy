@@ -7,7 +7,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Outcomes of a fight. OutcomeNone is a fight still going or never begun; OutcomeWon means a hostile
@@ -176,13 +176,13 @@ func (p *FightPolicy) closeIn(steps []api.Option, hostile map[api.UID]bool) (api
 		if !ok {
 			continue
 		}
-		to := hexmap.Prisms{}.Neighbor(from.At, *do.Dir).Cell
+		to := space.Prisms{}.Neighbor(from.At, *do.Dir).Cell
 		for uid := range hostile {
 			at, ok := p.g.PositionOf(uid)
 			if !ok {
 				continue
 			}
-			distance := hexmap.Distance(to.Hex, at.At.Hex)
+			distance := space.Distance(to.Hex, at.At.Hex)
 			if !found || distance < bestDistance {
 				best, bestDistance, found = option, distance, true
 			}

@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 func startLarge(t *testing.T, seed uint64) (*game.Game, *gameworld.World, game.Config) {
@@ -24,7 +24,7 @@ func deepAround(t *testing.T, w *gameworld.World) string {
 	for depth := 8; depth <= 14; depth++ {
 		for row := 80; row < 120; row++ {
 			for col := 50; col < 160; col++ {
-				terrain, err := w.Map.At(api.Cell{Hex: api.Hex{Q: col - row/2, R: row}, Depth: depth})
+				terrain, err := w.Space().At(api.Cell{Hex: api.Hex{Q: col - row/2, R: row}, Depth: depth})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -42,8 +42,8 @@ func deepAround(t *testing.T, w *gameworld.World) string {
 func TestLargeWorldStartsLazily(t *testing.T) {
 	_, w, cfg := startLarge(t, 1)
 	world := cfg.Content.World()
-	total := world.Cols * world.Rows * (world.MaxDepth + 1) / (hexmap.ChunkSize * hexmap.ChunkSize * hexmap.ChunkSize)
-	if loaded := len(w.Map.Loaded()); loaded*20 > total {
+	total := world.Cols * world.Rows * (world.MaxDepth + 1) / (space.ChunkSize * space.ChunkSize * space.ChunkSize)
+	if loaded := len(w.Space().Loaded()); loaded*20 > total {
 		t.Errorf("loaded %d of %d chunks at start", loaded, total)
 	}
 }
@@ -62,11 +62,11 @@ func TestLargeWorldDeepFollowsTheSeed(t *testing.T) {
 
 func TestLargeWorldSurvivesSaveAndLoad(t *testing.T) {
 	g, w, cfg := startLarge(t, 1)
-	air, err := w.Map.At(api.Cell{Hex: api.Hex{Q: 0, R: 0}, Depth: 0})
+	air, err := w.Space().At(api.Cell{Hex: api.Hex{Q: 0, R: 0}, Depth: 0})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Map.Set(api.Cell{Hex: api.Hex{Q: 60, R: 100}, Depth: 9}, air); err != nil {
+	if err := w.Space().Edit(api.Cell{Hex: api.Hex{Q: 60, R: 100}, Depth: 9}, air.ID); err != nil {
 		t.Fatal(err)
 	}
 	want, err := g.Hash()
@@ -81,7 +81,7 @@ func TestLargeWorldSurvivesSaveAndLoad(t *testing.T) {
 	if got != want {
 		t.Error("loaded game hashes differently")
 	}
-	if !slices.Equal(loadedWorld.Map.Edits(), w.Map.Edits()) || deepAround(t, loadedWorld) != deepAround(t, w) {
+	if !slices.Equal(loadedWorld.Space().Edits(), w.Space().Edits()) || deepAround(t, loadedWorld) != deepAround(t, w) {
 		t.Error("loaded world differs")
 	}
 }

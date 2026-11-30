@@ -4,13 +4,13 @@ import (
 	"fmt"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // cellSource generates the deep around the places from the world's seed. With no geography the places sit in
 // the world's fill.
-func cellSource(w *gameworld.World, fixed worldgen.Fixed, bounds hexmap.Bounds) (hexmap.Source, error) {
+func cellSource(w *gameworld.World, fixed worldgen.Fixed, bounds space.Bounds) (space.Source, error) {
 	world := w.Content.World()
 	if world.Geography == "" {
 		return fixed, nil

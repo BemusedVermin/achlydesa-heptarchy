@@ -11,17 +11,17 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Fixed is what worldgen needs of the hand-made layer: the fixed places set in the world's fill.
 type Fixed interface {
-	hexmap.Source
+	space.Source
 	// Covers reports whether a cell belongs to a place.
 	Covers(api.Cell) bool
 	// Places lists every fixed place's marked openings, in a fixed order.
-	Places() []hexmap.Footprint
+	Places() []space.Footprint
 }
 
 // Opening is a cell its place's author marked as a way out to the generated ground.
@@ -36,26 +36,26 @@ type Opening struct {
 type Config struct {
 	Seed        uint64
 	ExportCount uint64
-	Bounds      hexmap.Bounds
+	Bounds      space.Bounds
 	Geography   content.GeographyDef
 	Stages      *Stages
 	Fixed       Fixed
 	// Open is the terrain stages carve open cells with.
-	Open hexmap.Terrain
+	Open space.Terrain
 	// Decay, when set, turns the solid generated ground into decayed ground once every stage has run.
 	Decay *Decay
 }
 
 // Context is all a stage may read while it builds one chunk.
 type Context struct {
-	Key    hexmap.ChunkKey
-	Bounds hexmap.Bounds
+	Key    space.ChunkKey
+	Bounds space.Bounds
 	// Seed and ExportCount are the world's, for stages that sample world-space noise: a chunk's Rand differs
 	// from its neighbor's, so noise seeded from it would show seams.
 	Seed        uint64
 	ExportCount uint64
 	// Open is the terrain of a carved cell.
-	Open hexmap.Terrain
+	Open space.Terrain
 	// Rand depends only on the world seed, the export count, the chunk key and the stage's place in the
 	// geography, so a chunk comes out the same whatever order chunks are built in.
 	Rand *kernel.Stream
@@ -69,7 +69,7 @@ type Context struct {
 	// only be read.
 	Siblings map[string]map[string]float64
 	// Before builds chunks as the stages before this one leave them.
-	Before hexmap.Source
+	Before space.Source
 	// Shared runs compute once per source and stage, on whichever chunk asks first, and hands every later
 	// caller the same value, which must only be read. A failure is kept too.
 	Shared func(compute func() (any, error)) (any, error)
@@ -93,15 +93,15 @@ func (m *memo) do(compute func() (any, error)) (any, error) {
 	return m.value, m.err
 }
 
-// Source is a [hexmap.Source] that runs a geography's stages on the fixed layer's chunks. Fixed cells and
+// Source is a [space.Source] that runs a geography's stages on the fixed layer's chunks. Fixed cells and
 // cells outside the bounds always come out as the fixed layer has them. It never changes after NewSource, so
 // chunks may be built on several goroutines at once.
 type Source struct {
 	seed        uint64
 	streams     *kernel.Streams
-	open        hexmap.Terrain
+	open        space.Terrain
 	exportCount uint64
-	bounds      hexmap.Bounds
+	bounds      space.Bounds
 	fixed       Fixed
 	decay       *Decay
 	openings    []Opening
@@ -147,8 +147,8 @@ func NewSource(cfg Config) (*Source, error) {
 	return src, nil
 }
 
-// Chunk implements [hexmap.Source].
-func (s *Source) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+// Chunk implements [space.Source].
+func (s *Source) Chunk(key space.ChunkKey) (*space.Chunk, error) {
 	fixed, err := s.fixed.Chunk(key)
 	if err != nil {
 		return nil, fmt.Errorf("worldgen: fixed chunk %v: %w", key, err)
@@ -200,13 +200,13 @@ func (s *Source) before(count int) *Source {
 // Openings lists where the fixed places meet the generated ground, places in the fixed layer's order.
 func (s *Source) Openings() []Opening { return slices.Clone(s.openings) }
 
-func openingsOf(fixed Fixed, bounds hexmap.Bounds) ([]Opening, error) {
+func openingsOf(fixed Fixed, bounds space.Bounds) ([]Opening, error) {
 	var openings []Opening
 	for _, footprint := range fixed.Places() {
 		for _, cell := range footprint.Openings {
 			found := false
 			for dir := range api.Dir(api.DirCount) {
-				exit := hexmap.Prisms{}.Neighbor(cell, dir).Cell
+				exit := space.Prisms{}.Neighbor(cell, dir).Cell
 				if bounds.Contains(exit) && !fixed.Covers(exit) {
 					openings = append(openings, Opening{Place: footprint.Place, Cell: cell, Exit: exit})
 					found = true
@@ -223,7 +223,7 @@ func openingsOf(fixed Fixed, bounds hexmap.Bounds) ([]Opening, error) {
 }
 
 // salt gives each stage of each chunk its own stream under the export count's.
-func (s *Source) salt(key hexmap.ChunkKey, index int, name string) uint64 {
+func (s *Source) salt(key space.ChunkKey, index int, name string) uint64 {
 	hash := fnv.New64a()
 	var buf []byte
 	buf = binary.LittleEndian.AppendUint64(buf, s.exportCount)
@@ -236,14 +236,14 @@ func (s *Source) salt(key hexmap.ChunkKey, index int, name string) uint64 {
 }
 
 // touchesBounds reports whether any cell of the chunk lies inside the bounds.
-func (s *Source) touchesBounds(key hexmap.ChunkKey) bool {
+func (s *Source) touchesBounds(key space.ChunkKey) bool {
 	origin := key.Origin()
 	depth := max(origin.Depth, s.bounds.MinDepth)
-	if depth >= origin.Depth+hexmap.ChunkSize || depth > s.bounds.MaxDepth {
+	if depth >= origin.Depth+space.ChunkSize || depth > s.bounds.MaxDepth {
 		return false
 	}
-	for r := range hexmap.ChunkSize {
-		for q := range hexmap.ChunkSize {
+	for r := range space.ChunkSize {
+		for q := range space.ChunkSize {
 			if s.bounds.Contains(api.Cell{Hex: api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: depth}) {
 				return true
 			}
@@ -252,16 +252,16 @@ func (s *Source) touchesBounds(key hexmap.ChunkKey) bool {
 	return false
 }
 
-func copyChunk(from *hexmap.Chunk) *hexmap.Chunk {
-	chunk := hexmap.NewChunk(from.Get(0, 0, 0))
+func copyChunk(from *space.Chunk) *space.Chunk {
+	chunk := space.NewChunk(from.Get(0, 0, 0))
 	forEachCell(func(q, r, depth int) { chunk.Set(q, r, depth, from.Get(q, r, depth)) })
 	return chunk
 }
 
 func forEachCell(visit func(q, r, depth int)) {
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				visit(q, r, depth)
 			}
 		}

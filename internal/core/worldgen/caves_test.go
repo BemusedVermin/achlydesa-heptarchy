@@ -11,13 +11,13 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
-func caveSource(tb testing.TB, seed, exportCount uint64) (*worldgen.Source, hexmap.Terrain) {
+func caveSource(tb testing.TB, seed, exportCount uint64) (*worldgen.Source, space.Terrain) {
 	tb.Helper()
 	reg := contenttest.Sample(tb)
 	fixed, err := explore.NewWorldSource(reg, 0)
@@ -44,16 +44,16 @@ func caveSource(tb testing.TB, seed, exportCount uint64) (*worldgen.Source, hexm
 	return src, open
 }
 
-func drawChunk(tb testing.TB, src hexmap.Source, key hexmap.ChunkKey, open hexmap.Terrain) string {
+func drawChunk(tb testing.TB, src space.Source, key space.ChunkKey, open space.Terrain) string {
 	tb.Helper()
 	chunk, err := src.Chunk(key)
 	if err != nil {
 		tb.Fatal(err)
 	}
 	var out strings.Builder
-	for depth := range hexmap.ChunkSize {
-		for r := range hexmap.ChunkSize {
-			for q := range hexmap.ChunkSize {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
 				if chunk.Get(q, r, depth) == open {
 					out.WriteByte('.')
 				} else {
@@ -69,7 +69,7 @@ func drawChunk(tb testing.TB, src hexmap.Source, key hexmap.ChunkKey, open hexma
 
 func TestCavesGolden(t *testing.T) {
 	src, open := caveSource(t, 1, 0)
-	got := drawChunk(t, src, hexmap.ChunkKey{Q: 2, R: 1}, open)
+	got := drawChunk(t, src, space.ChunkKey{Q: 2, R: 1}, open)
 	path := filepath.Join("testdata", "caves_chunk.golden")
 	if *update {
 		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
@@ -96,7 +96,7 @@ func TestCavesKeepSurfaceSolid(t *testing.T) {
 	}
 	for q := range 4 {
 		for r := range 2 {
-			key := hexmap.ChunkKey{Q: q, R: r}
+			key := space.ChunkKey{Q: q, R: r}
 			chunk, err := src.Chunk(key)
 			if err != nil {
 				t.Fatal(err)
@@ -105,8 +105,8 @@ func TestCavesKeepSurfaceSolid(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for y := range hexmap.ChunkSize {
-				for x := range hexmap.ChunkSize {
+			for y := range space.ChunkSize {
+				for x := range space.ChunkSize {
 					if chunk.Get(x, y, 0) != base.Get(x, y, 0) {
 						t.Fatalf("chunk %v cell (%d,%d) is carved at depth 0", key, x, y)
 					}
@@ -117,14 +117,14 @@ func TestCavesKeepSurfaceSolid(t *testing.T) {
 }
 
 func TestCavesIgnoreChunkOrder(t *testing.T) {
-	var keys []hexmap.ChunkKey
+	var keys []space.ChunkKey
 	for r := range 3 {
 		for q := range 4 {
-			keys = append(keys, hexmap.ChunkKey{Q: q, R: r})
+			keys = append(keys, space.ChunkKey{Q: q, R: r})
 		}
 	}
 	reference, open := caveSource(t, 7, 2)
-	want := map[hexmap.ChunkKey]string{}
+	want := map[space.ChunkKey]string{}
 	for _, key := range keys {
 		want[key] = drawChunk(t, reference, key, open)
 	}

@@ -10,18 +10,16 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // state is what explore keeps on the world, as an Ark resource.
 type state struct {
-	rules hexmap.StepRules
 	world *WorldSource
 	// generated is the world's generated ground, nil when the world has none.
 	generated *worldgen.Source
@@ -35,9 +33,6 @@ func stateOf(w *gameworld.World) *state {
 		return res.Get()
 	}
 	st := &state{}
-	if w.Content != nil {
-		st.rules = actions.StepRules(w)
-	}
 	res.Add(st)
 	return st
 }
@@ -87,25 +82,25 @@ func markSeen(w *gameworld.World, party ecs.Entity, cells []api.Cell) {
 	}
 	known := seen.Get(party)
 	for _, cell := range cells {
-		key := hexmap.KeyOf(cell)
+		key := space.KeyOf(cell)
 		i, found := slices.BinarySearchFunc(known.Chunks, key, compareSeenChunk)
 		if !found {
 			chunk := comp.SeenChunk{Q: key.Q, R: key.R, Depth: key.Depth, Bits: make([]uint64, seenWords)}
 			known.Chunks = slices.Insert(known.Chunks, i, chunk)
 		}
-		slot := hexmap.SlotOf(cell)
+		slot := space.SlotOf(cell)
 		known.Chunks[i].Bits[slot/64] |= 1 << (slot % 64)
 	}
 }
 
-const seenWords = hexmap.ChunkCells / 64
+const seenWords = space.ChunkCells / 64
 
-func seenKey(chunk comp.SeenChunk) hexmap.ChunkKey {
-	return hexmap.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}
+func seenKey(chunk comp.SeenChunk) space.ChunkKey {
+	return space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}
 }
 
-func compareSeenChunk(chunk comp.SeenChunk, key hexmap.ChunkKey) int {
-	return hexmap.CompareKeys(seenKey(chunk), key)
+func compareSeenChunk(chunk comp.SeenChunk, key space.ChunkKey) int {
+	return space.CompareKeys(seenKey(chunk), key)
 }
 
 // seenIn returns the cells a party has seen, sorted by depth, then R, then Q.
@@ -125,16 +120,16 @@ func seenIn(w *gameworld.World, party ecs.Entity) []api.Cell {
 			}
 		}
 	}
-	slices.SortFunc(out, hexmap.CompareCells)
+	slices.SortFunc(out, space.CompareCells)
 	return out
 }
 
 func sightOf(w *gameworld.World, pos comp.Pos) ([]api.Cell, error) {
-	if w.Map == nil {
+	if w.Space() == nil {
 		return nil, nil
 	}
 	cfg := w.Content.Party()
-	cells, err := w.Map.Visible(pos.At, cfg.SightRadius, cfg.SightDepth)
+	cells, err := w.Space().Visible(pos.At, cfg.SightRadius, cfg.SightDepth)
 	if err != nil {
 		return nil, fmt.Errorf("explore: sight: %w", err)
 	}
@@ -173,8 +168,8 @@ func LoadWorld(w *gameworld.World, pocket Pocket) error {
 	return err
 }
 
-// buildWorld sets w.Map to the cells of the content's world and places, bounded by the world's
-// size. Content with no world leaves w.Map nil.
+// buildWorld builds the world's space from the cells of the content's world and places, bounded by the world's
+// size. Content with no world builds none.
 func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
 	if w.Content == nil {
 		return nil, errors.New("explore: start: world has no content")
@@ -202,26 +197,27 @@ func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
 	}
 	st.world = src
 	st.generated, _ = cells.(*worldgen.Source)
-	w.Map = hexmap.NewMap(cells, hexmap.Prisms{})
-	w.Map.SetBounds(src.Bounds(), src.Edge())
+	w.BuildSpace(cells, space.Prisms{})
+	w.Space().SetBounds(src.Bounds(), src.Edge())
 	setGraph(w, cells, src)
 	return src, nil
 }
 
 // setGraph points the world's chunk graph, an Ark resource other packages read, at the ground cells builds,
 // dropping every summary of the ground before.
-func setGraph(w *gameworld.World, cells hexmap.Source, src *WorldSource) {
+func setGraph(w *gameworld.World, cells space.Source, src *WorldSource) {
 	res := ecs.NewResource[worldgen.Graph](w.ECS)
 	exportCount := uint64(max(w.ExportCount, 0))
 	if res.Has() {
 		res.Get().Reset(cells, exportCount)
 		return
 	}
+	rules, _ := w.Content.Move(partyMove(w))
 	res.Add(worldgen.NewGraph(worldgen.GraphConfig{
 		Source:      cells,
 		Bounds:      src.Bounds(),
 		Edge:        src.Edge(),
-		Rules:       stateOf(w).rules,
+		Rules:       rules,
 		ExportCount: exportCount,
 	}))
 }
@@ -271,7 +267,7 @@ func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error
 	for i, member := range membersOf(w, party) {
 		at := mark
 		if i > 0 {
-			if at, err = nearestFree(w.Map, mark, stateOf(w).rules, taken); err != nil {
+			if at, err = nearestFree(w.Space(), mark, partyMove(w), taken); err != nil {
 				return err
 			}
 		}
@@ -297,7 +293,7 @@ const searchRadius = 8
 // nearestFree finds the free standable cell fewest steps from the mark, searching breadth-first
 // over Step. Ties go to the first cell by depth, then R, then Q.
 func nearestFree(
-	m *hexmap.Map, mark api.Cell, rules hexmap.StepRules, taken map[api.Cell]bool,
+	m *space.Space, mark api.Cell, move api.ContentID, taken map[api.Cell]bool,
 ) (api.Cell, error) {
 	seen := map[api.Cell]bool{mark: true}
 	frontier := []api.Cell{mark}
@@ -309,16 +305,16 @@ func nearestFree(
 			}
 		}
 		if len(free) > 0 {
-			return slices.MinFunc(free, hexmap.CompareCells), nil
+			return slices.MinFunc(free, space.CompareCells), nil
 		}
 		var next []api.Cell
 		for _, cell := range frontier {
 			for dir := range api.Dir(api.DirCount) {
-				step, can, err := m.Step(cell, dir, rules)
+				step, refusal, err := m.Step(cell, dir, move)
 				if err != nil {
 					return api.Cell{}, err
 				}
-				if !can || seen[step.To.Cell] {
+				if refusal.Refused() || seen[step.To.Cell] {
 					continue
 				}
 				seen[step.To.Cell] = true

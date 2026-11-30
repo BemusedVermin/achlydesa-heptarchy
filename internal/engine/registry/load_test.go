@@ -39,7 +39,8 @@ actions: "action.step": {
 	name: "text.action.step", key: "step", uses: [{tag: "body", count: 1}]
 	target: "direction", windup: "0", recovery: "step_ticks"
 }
-party: {slots: 4, sight_radius: 6, follow_action: "action.step"}
+party: {slots: 4, sight_radius: 6, follow_action: "action.step", move: "move.walk"}
+moves: "move.walk": {max_step_up: 1, max_step_down: 1, max_drop: 8}
 combat: {ai_score: "1.0", aims: "true", attack_tag: "attack", step_action: "action.step"}
 timeline: {step_ticks: "speed >= 2 ? 10 : 20", speed: "grant.speed", default_speed: 2, window_ticks: 30}
 knowledge: cap: 64
@@ -138,6 +139,16 @@ terrains: "terrain.wall": {name: "text.terrain.wall", solid: true, opaque: true}
 text: {"text.a": "a", "text.terrain.wall": "a"}
 `,
 			wantFragments: []string{`terrains["terrain.wall"].move_cost`, "required"},
+		},
+		{
+			name:          "party steps by an unknown move profile",
+			src:           `party: move: "move.nope"`,
+			wantFragments: []string{"party.move", "move.nope"},
+		},
+		{
+			name:          "move profile with a negative limit",
+			src:           `moves: "move.walk": max_drop: -1`,
+			wantFragments: []string{"moves.move.walk", "must not be negative"},
 		},
 		{
 			name: "party with unknown member",
