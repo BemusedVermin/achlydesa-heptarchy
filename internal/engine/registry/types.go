@@ -12,14 +12,14 @@ type Bundle struct {
 	Moves map[string]MoveProfile `json:"moves"`
 	// Sights are the sight profiles bodies see by ("sight." IDs).
 	Sights    map[string]SightProfile `json:"sights"`
-	Text      map[string]string      `json:"text"`
-	Calendar  Calendar               `json:"calendar"`
-	Templates map[string]Template    `json:"templates"`
-	Party     PartyConfig            `json:"party"`
-	Combat    CombatConfig           `json:"combat"`
-	Timeline  TimelineConfig         `json:"timeline"`
-	Actions   map[string]ActionDef   `json:"actions"`
-	World     WorldDef               `json:"world"`
+	Text      map[string]string       `json:"text"`
+	Calendar  Calendar                `json:"calendar"`
+	Templates map[string]Template     `json:"templates"`
+	Party     PartyConfig             `json:"party"`
+	Combat    CombatConfig            `json:"combat"`
+	Timeline  TimelineConfig          `json:"timeline"`
+	Actions   map[string]ActionDef    `json:"actions"`
+	World     WorldDef                `json:"world"`
 	// Places are the hand-made pieces of the world ("place." IDs).
 	Places map[string]PlaceDef `json:"places"`
 	// Pieces are the building blocks towns are laid out from ("piece." IDs).
