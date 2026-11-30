@@ -1,7 +1,7 @@
 ---
 id: C2-10
 title: Space owns positions, sight and the chunk graph
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-09-space-owns-the-cells]]"]
