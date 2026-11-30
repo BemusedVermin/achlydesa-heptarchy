@@ -74,7 +74,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // ActionLanded reports that a pending action has landed and been resolved.
 #ActionLanded: {
-	// The resolver's name
+	// The lander's name
 	kind:   string      @go(Kind)
 	source: kernel.#UID @go(Source,UID)
 	target: kernel.#UID @go(Target,UID)

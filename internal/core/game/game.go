@@ -24,7 +24,7 @@ type Config struct {
 	Seed uint64
 	// Content is required.
 	Content *content.Registry
-	// Install, when set, runs after the standard packages are installed and before the scheduler
+	// Install, when set, runs after the standard packages are installed and before the systems
 	// freezes. Tests and the harness use it to register hooks. It runs in New and in Load, so it
 	// must not spawn entities.
 	Install func(w *gameworld.World) error
@@ -70,7 +70,7 @@ func New(cfg Config) (*Game, error) {
 }
 
 // build is the path New and Load share: an empty world with every package installed, the content
-// checked and the scheduler frozen. scenario fills the world with its first entities and maps.
+// checked and the systems frozen. scenario fills the world with its first entities and maps.
 func build(
 	cfg Config,
 	scenario func(w *gameworld.World) error,

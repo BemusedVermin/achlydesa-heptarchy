@@ -67,14 +67,6 @@ import (
 // MemberOf is the Ark relation from a party member to its party entity.
 #MemberOf: {}
 
-// Busy marks a channel (a body or one of its parts) busy until a tick. No component means free.
-#Busy: {
-	until: int64 @go(Until)
-
-	// Locked is true when a lock effect, not the channel's own action, is holding it busy.
-	locked?: bool @go(Locked)
-}
-
 // Actor puts a body on the timeline.
 #Actor: {
 	// "player", "follow", "idle", ...
@@ -84,48 +76,10 @@ import (
 	wait_until: int64 @go(WaitUntil)
 }
 
-// Parked takes a body with an Actor off the timeline until it is removed. Use timeline.Park and
-// timeline.Unpark rather than changing it.
-#Parked: {}
-
 // Delegate is the controller deciding for a body in place of its Actor's own until the timeline's
 // Resume. Use timeline.DelegateTo and timeline.Resume rather than changing it.
 #Delegate: {
 	controller: string @go(Controller)
-}
-
-// Pending is an action in flight, on an entity of its own: one per action. Whatever the action
-// needs beyond this lives in a kind-specific component on the same entity.
-#Pending: {
-	// The resolver's name, e.g. "actions.land"
-	kind:  string      @go(Kind)
-	actor: kernel.#UID @go(Actor,api.UID)
-
-	// The channel it uses (an arm), or the body
-	channel: kernel.#UID @go(Channel,api.UID)
-
-	// The body it is aimed at, or 0
-	target:  kernel.#UID @go(Target,api.UID)
-	started: int64       @go(Started)
-	lands:   int64       @go(Lands)
-
-	// Scheduling order, for ties
-	seq: uint64 @go(Seq)
-}
-
-// Landing is what an action from content needs to land, on the same entity as its Pending. It
-// names every channel the action occupies, so a lock on any of them cancels it.
-#Landing: {
-	action: kernel.#ContentID @go(Action,api.ContentID)
-
-	// The channels it occupies, in UID order
-	channels: [...kernel.#UID] @go(Channels,[]api.UID)
-
-	// The part aimed at, or 0
-	target_part: kernel.#UID @go(TargetPart,api.UID)
-	has_dir:     bool        @go(HasDir)
-	dir:         kernel.#Dir @go(Dir,api.Dir)
-	choices?: {[string]: string} @go(Choices,map[string]string)
 }
 
 // RestPlace is the cell a party last rested at, on the party entity. A party that is wiped out wakes

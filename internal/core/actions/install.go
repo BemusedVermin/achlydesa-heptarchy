@@ -42,7 +42,7 @@ func AddModifier(w *gameworld.World, fn ModifierFunc) {
 	st.modifiers = append(st.modifiers, fn)
 }
 
-// Install registers the events, the actions.do command, the landing resolver, the option builder and
+// Install registers the events, the actions.do command, the lander, the option builder and
 // the usable hook. It needs effects and timeline installed first.
 func Install(w *gameworld.World) error {
 	if w.Content == nil {

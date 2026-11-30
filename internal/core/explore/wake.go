@@ -33,8 +33,8 @@ func CanWake(w *gameworld.World) bool {
 
 // Wake gets the controlled party's downed members up at its rest place: their parts mended to full
 // integrity and back on the timeline under their template's controller. Every member who is not
-// dead is set down around the rest cell; the dead stay where they fell. The caller advances the
-// clock first, so the members decide from the time they wake. It does nothing unless [CanWake].
+// dead is set down around the rest cell; the dead stay where they fell. The caller advances
+// time first, so the members decide from the time they wake. It does nothing unless [CanWake].
 func Wake(w *gameworld.World) error {
 	if !CanWake(w) {
 		return nil
