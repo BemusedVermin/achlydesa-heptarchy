@@ -142,7 +142,12 @@ func TestARouteWithANodeLimitStopsSearchingForAnUnreachableChunk(t *testing.T) {
 	})
 	cfg.Bounds = space.Bounds{MaxCol: 400, MaxRow: 400, MaxDepth: 40}
 	graph := space.NewChunkGraph(cfg)
-	if _, ok, err := graph.Route(whole(space.ChunkKey{Q: 5, R: 5}), whole(space.ChunkKey{Depth: 1}), 10); err != nil || ok {
+	if _, ok, err := graph.Route(
+		whole(space.ChunkKey{Q: 5, R: 5}),
+		whole(space.ChunkKey{Depth: 1}),
+		10,
+	); err != nil ||
+		ok {
 		t.Fatalf("route into the sealed chamber: ok %v, err %v; want none", ok, err)
 	}
 	if count := space.SummaryCount(graph); count > 100 {
