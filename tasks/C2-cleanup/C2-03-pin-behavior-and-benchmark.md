@@ -1,7 +1,7 @@
 ---
 id: C2-03
 title: Pin every behavior with a game-level test, and benchmark the slow paths
-status: in-progress
+status: done
 milestone: C2
 kind: debt
 depends_on: ["[[C2-02-embed-content]]"]
@@ -50,13 +50,13 @@ Before the refactor moves packages around, every behavior the game has today get
 
 ## Acceptance criteria
 
-- [ ] `coverage.md` lists every behavior, and each row names at least one game-level test.
-- [ ] No new test imports a package outside the game-level list (check the import blocks).
-- [ ] No new test reads `content/data`.
-- [ ] `go tool task bench BENCH=. -- ./internal/core/game ./internal/harness` runs every new benchmark, and the baseline is in Notes.
-- [ ] `git diff --name-only origin/master...HEAD` lists only `_test.go` files, `testdata/`, `content/test/` and `tasks/`.
-- [ ] `go tool task check-pr` passes.
-- [ ] `go tool task check` passes.
+- [x] `coverage.md` lists every behavior, and each row names at least one game-level test.
+- [x] No new test imports a package outside the game-level list (check the import blocks).
+- [x] No new test reads `content/data`.
+- [x] `go tool task bench BENCH=. -- ./internal/core/game ./internal/harness` runs every new benchmark, and the baseline is in Notes.
+- [x] `git diff --name-only origin/master...HEAD` lists only `_test.go` files, `testdata/`, `content/test/` and `tasks/`.
+- [x] `go tool task check-pr` passes.
+- [x] `go tool task check` passes.
 
 ## Out of scope
 
@@ -81,6 +81,8 @@ Before the refactor moves packages around, every behavior the game has today get
 **Benchmarks** run on the embedded production content through `heptarchy.LoadContent("")`, so `bench_test.go` in both packages imports the module root. That is the one import outside the game-level list, and the spec asks for it. They are heavy on production content: `game.New` takes about 9 s, and `BenchmarkStep/combat` plays the random policy until an alert (about 150 steps at seed 1) before it measures. With `-count 6` the run needs more than go test's default 10-minute timeout, so I passed `-timeout 180m`. `BenchmarkHarnessRun` plays four games on goroutines, each its own world; they share only the immutable registry.
 
 **Helpers the tests leave behind**: `unknownCommand` and friends in the older `game_test.go` are not used by the new tests, so the refactor may rewrite those files freely.
+
+**Test time.** The new tests add about 12 s to `internal/core/game` on this machine. Two run past a second: TestTheAlertEndsAfterTheCalmSpellAndOnlyAnAlertsModeIsUndone (the hall's world for a calm spell, twice) and the haulers' case of TestAResidentDrinksFromTheCisternHaulersFillAndGoesToTheLakeWhenNobodyDoes (a day of hauling before the resident is thirsty). Both need that much game time to show the behavior. The fight-policy harness test I tried took 6 s and only tested the harness, so I dropped it.
 
 **Follow-ups filed:** C2-03.F1, C2-03.F2, C2-03.F3, C2-03.F4.
 
