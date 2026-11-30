@@ -20,8 +20,16 @@ func beastPit(t *testing.T, reaperProtected, salkenProtected bool) (s *scene, re
 			"#.......#",
 			"#########",
 		}), func(b *content.Bundle) {
-		contenttest.Edit(b.Templates, "template.person.reaper", func(p *content.Template) { p.Protected = reaperProtected })
-		contenttest.Edit(b.Templates, "template.person.salken", func(p *content.Template) { p.Protected = salkenProtected })
+		contenttest.Edit(
+			b.Templates,
+			"template.person.reaper",
+			func(p *content.Template) { p.Protected = reaperProtected },
+		)
+		contenttest.Edit(
+			b.Templates,
+			"template.person.salken",
+			func(p *content.Template) { p.Protected = salkenProtected },
+		)
 	})
 	s.choose(api.ControlOption(api.ControlIndividual))
 	members := s.view().Party.Members
@@ -91,7 +99,13 @@ func TestAProtectedMemberIsDownedAndAWipedPartyWakesOnlyWhenThePlayerChooses(t *
 	for _, member := range []api.UID{reaper, salken} {
 		for _, c := range bodyByUID(t, view, member).Channels {
 			if c.Integrity != c.MaxIntegrity {
-				t.Errorf("member %d's %s is %d of %d after waking, want it mended", member, c.Slot, c.Integrity, c.MaxIntegrity)
+				t.Errorf(
+					"member %d's %s is %d of %d after waking, want it mended",
+					member,
+					c.Slot,
+					c.Integrity,
+					c.MaxIntegrity,
+				)
 			}
 		}
 	}
@@ -108,7 +122,10 @@ func TestAPartyWithNobodyDownedStaysLost(t *testing.T) {
 	if view.Wipe == nil || view.Wipe.CanWake || len(view.Options) != 0 {
 		t.Errorf("wipe = %+v, options = %v; want a wipe nobody can wake from", view.Wipe, view.Options)
 	}
-	if events := s.apply(api.Wake{}); len(events) != 1 || events[0].(api.Rejected).Reason.ID != "text.game.cannot_wake" {
+	if events := s.apply(
+		api.Wake{},
+	); len(events) != 1 ||
+		events[0].(api.Rejected).Reason.ID != "text.game.cannot_wake" {
 		t.Errorf("events = %v, want the wake refused", events)
 	}
 }

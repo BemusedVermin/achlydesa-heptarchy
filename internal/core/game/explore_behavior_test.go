@@ -282,7 +282,10 @@ func TestControlAndLeadAreThePlayersToChange(t *testing.T) {
 		t.Fatalf("control = %q at the start, want follow", party.Control)
 	}
 	events := s.choose(api.ControlOption(api.ControlIndividual))
-	if !has(events, func(c api.ControlChanged) bool { return c.Mode == api.ControlIndividual && c.By == api.ControlByPlayer }) {
+	if !has(
+		events,
+		func(c api.ControlChanged) bool { return c.Mode == api.ControlIndividual && c.By == api.ControlByPlayer },
+	) {
 		t.Errorf("events = %v, want control changed to individual by the player", events)
 	}
 	if got := s.view().Party.Control; got != api.ControlIndividual {

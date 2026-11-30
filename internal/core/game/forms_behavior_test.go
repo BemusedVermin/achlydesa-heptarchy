@@ -120,13 +120,18 @@ func TestGiveReadiesAnAlly(t *testing.T) {
 	}
 }
 
-
 // grafting starts a duo carrying a piece of Serilmen and salk dust. Once grafted, the piece acts on
 // its own whenever its host is ready when autonomous is set, and never otherwise.
 func grafting(t *testing.T, template api.ContentID, autonomous bool) (s *scene, reaper, salken api.UID) {
 	t.Helper()
-	return duo(t, template, still(string(template)),
-		carrying(content.StackDef{Item: "item.serilmen_arm", Count: 1}, content.StackDef{Item: "item.salk_dust", Count: 2}),
+	return duo(
+		t,
+		template,
+		still(string(template)),
+		carrying(
+			content.StackDef{Item: "item.serilmen_arm", Count: 1},
+			content.StackDef{Item: "item.salk_dust", Count: 2},
+		),
 		func(b *content.Bundle) {
 			contenttest.Edit(b.Items, "item.serilmen_arm", func(item *content.Item) {
 				if autonomous {
@@ -135,7 +140,8 @@ func grafting(t *testing.T, template api.ContentID, autonomous bool) (s *scene, 
 					item.Triggers = nil
 				}
 			})
-		})
+		},
+	)
 }
 
 // graftReaper has the Salken graft the piece onto the Reaper and returns the grafted arm.
@@ -176,7 +182,10 @@ func (s *scene) readyTo(member api.UID) {
 // its own picks the host's ally first, though an enemy stands beside it.
 func TestAGraftNeedsAPieceFitsAGraftableAllyAndActsOnItsOwnEvenAtAnAlly(t *testing.T) {
 	s, _, _ := duo(t, "template.creature.moving_clay", still("template.creature.moving_clay"))
-	if slices.ContainsFunc(s.view().Options, func(o api.Option) bool { return len(o.Path) > 0 && o.Path[0] == "Graft" }) {
+	if slices.ContainsFunc(
+		s.view().Options,
+		func(o api.Option) bool { return len(o.Path) > 0 && o.Path[0] == "Graft" },
+	) {
 		t.Fatal("Graft is offered with no piece carried")
 	}
 	s, reaper, salken := grafting(t, "template.creature.moving_clay", true)

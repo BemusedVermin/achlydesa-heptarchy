@@ -26,7 +26,10 @@ func production(b *testing.B) *content.Registry {
 func BenchmarkHarnessGame(b *testing.B) {
 	reg := production(b)
 	for b.Loop() {
-		if err := harness.Run(harness.RunConfig{Seeds: 1, SeedStart: 1, Steps: benchSteps, Content: reg}, io.Discard); err != nil {
+		if err := harness.Run(
+			harness.RunConfig{Seeds: 1, SeedStart: 1, Steps: benchSteps, Content: reg},
+			io.Discard,
+		); err != nil {
 			b.Fatal(err)
 		}
 	}

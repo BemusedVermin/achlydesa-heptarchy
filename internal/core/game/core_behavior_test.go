@@ -20,7 +20,8 @@ func TestAGameOpensAtDawnOnTheLeadersDecision(t *testing.T) {
 	if view.Clock == nil || view.Clock.Day != 1 || view.Clock.Phase != "dawn" || view.Tick != 0 {
 		t.Errorf("clock = %+v at tick %d, want day 1, dawn, tick 0", view.Clock, view.Tick)
 	}
-	if leader := s.leader(); s.g.Current() != leader || view.Timeline.Current != leader || !view.Party.Members[0].Current {
+	if leader := s.leader(); s.g.Current() != leader || view.Timeline.Current != leader ||
+		!view.Party.Members[0].Current {
 		t.Errorf("current = %d, timeline %+v; want the leader %d", s.g.Current(), view.Timeline, leader)
 	}
 	if view.Labels.Actions == "" || view.Labels.Look == "" {

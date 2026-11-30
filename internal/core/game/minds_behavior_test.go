@@ -173,8 +173,18 @@ func TestBothPlannersPlanADrinkButOnlyHTNWalksToTheWater(t *testing.T) {
 				t.Fatalf("no plan to drink: %+v", plans(s.events, resident))
 			}
 			reached := s.within(300, func() bool { return s.drankBeside(resident, lake) })
-			if walked := has(s.events, func(m api.Moved) bool { return m.Source == resident }); reached != tt.walks || walked != tt.walks {
-				t.Errorf("reached the lake %v, walked %v; want %v: %+v", reached, walked, tt.walks, plans(s.events, resident))
+			if walked := has(
+				s.events,
+				func(m api.Moved) bool { return m.Source == resident },
+			); reached != tt.walks ||
+				walked != tt.walks {
+				t.Errorf(
+					"reached the lake %v, walked %v; want %v: %+v",
+					reached,
+					walked,
+					tt.walks,
+					plans(s.events, resident),
+				)
 			}
 		})
 	}
@@ -250,7 +260,6 @@ func TestAClayThatNeedsTheDeadWalksToACorpseAndTakesIt(t *testing.T) {
 		t.Errorf("plans = %+v, want one to hold the dead", plans(s.events, clay))
 	}
 }
-
 
 // TestACreatureFightsAHostileItSeesButFreezesWhenTerrified pins that a terrified creature planning
 // with HTN finds no way to flee, since no recipe meets goal.flee, and stands where it is.

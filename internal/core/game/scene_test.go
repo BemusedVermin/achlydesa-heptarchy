@@ -22,8 +22,8 @@ var update = flag.Bool("update", false, "rewrite the golden files")
 
 // scene is a game driven only through its commands, events and views, as a frontend drives it.
 type scene struct {
-	tb  testing.TB
-	g   *game.Game
+	tb     testing.TB
+	g      *game.Game
 	cfg    game.Config
 	events []api.Event
 }
@@ -240,7 +240,10 @@ func (s *scene) hash() [32]byte {
 
 // started reports whether the action began, aimed at the target or, when it is 0, at anything.
 func started(events []api.Event, action api.ContentID, target api.UID) bool {
-	return has(events, func(e api.ActionStarted) bool { return e.Action == action && (target == 0 || e.Target == target) })
+	return has(
+		events,
+		func(e api.ActionStarted) bool { return e.Action == action && (target == 0 || e.Target == target) },
+	)
 }
 
 func uidText(uid api.UID) string { return strconv.FormatUint(uint64(uid), 10) }

@@ -200,7 +200,10 @@ func TestSoakAddsTwoToTheRecovery(t *testing.T) {
 		s.toMember(s.leader())
 		for {
 			reaper := bodyByUID(t, s.view(), s.leader())
-			if slices.ContainsFunc(reaper.Channels, func(c api.ChannelView) bool { return c.Slot == "arm" && c.FreeIn > 0 }) {
+			if slices.ContainsFunc(
+				reaper.Channels,
+				func(c api.ChannelView) bool { return c.Slot == "arm" && c.FreeIn > 0 },
+			) {
 				s.wait(1)
 				continue
 			}

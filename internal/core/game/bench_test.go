@@ -34,7 +34,12 @@ func start(b *testing.B, reg *content.Registry) *game.Game {
 }
 
 // warm starts a game and plays the random policy until ready holds or the steps run out.
-func warm(b *testing.B, reg *content.Registry, steps int, ready func(api.View) bool) (*game.Game, *harness.RandomPolicy) {
+func warm(
+	b *testing.B,
+	reg *content.Registry,
+	steps int,
+	ready func(api.View) bool,
+) (*game.Game, *harness.RandomPolicy) {
 	b.Helper()
 	g, policy := start(b, reg), harness.NewRandomPolicy(benchSeed)
 	for range steps {

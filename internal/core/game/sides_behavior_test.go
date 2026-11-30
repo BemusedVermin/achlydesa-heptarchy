@@ -38,7 +38,8 @@ func TestAHostileInSightRaisesTheAlertAndTakesEachMemberInHand(t *testing.T) {
 		t.Errorf("the alert names %d, want the hostile clay %+v", started.Hostile, clay)
 	}
 	party := s.view().Party
-	if !party.Alert || party.Control != api.ControlIndividual || !slices.Contains(party.Status, "ALERT: hostile in sight") {
+	if !party.Alert || party.Control != api.ControlIndividual ||
+		!slices.Contains(party.Status, "ALERT: hostile in sight") {
 		t.Errorf("party = %+v, want alert, individual control and the alert on the status line", party)
 	}
 	if !has(s.events, func(c api.ControlChanged) bool { return c.By == api.ControlByAlert }) {
@@ -132,7 +133,10 @@ func TestAHunterClosesInAndItsSwingIsAThreatUntilItLands(t *testing.T) {
 	if !has(s.events, func(e api.PartDamaged) bool { return e.Source == clay && e.Body == reaper }) {
 		t.Error("the swing did not land on the Reaper")
 	}
-	if threats := s.view().Bodies.Threats; slices.ContainsFunc(threats, func(th api.ThreatView) bool { return th.Tick == threat.Tick }) {
+	if threats := s.view().Bodies.Threats; slices.ContainsFunc(
+		threats,
+		func(th api.ThreatView) bool { return th.Tick == threat.Tick },
+	) {
 		t.Errorf("threats = %+v, want the landed swing gone", threats)
 	}
 }
@@ -185,7 +189,10 @@ func TestLosingAVitalPartKillsABodyAndLeavesACorpse(t *testing.T) {
 	if !has(s.events, func(e api.BodyDied) bool { return e.Body == dummy }) {
 		t.Fatalf("a Cut Strike through the torso did not kill: %v", s.events)
 	}
-	if !slices.ContainsFunc(s.view().Map.Entities, func(e api.EntityView) bool { return e.UID == dummy && e.Glyph == "%" }) {
+	if !slices.ContainsFunc(
+		s.view().Map.Entities,
+		func(e api.EntityView) bool { return e.UID == dummy && e.Glyph == "%" },
+	) {
 		t.Error("the dead dummy is not drawn as a corpse")
 	}
 }
@@ -201,7 +208,10 @@ func TestHostileFactionsFightEachOtherOutOfTheirSight(t *testing.T) {
 		}))
 	reaper := s.leader()
 	fought := func() bool {
-		return has(s.events, func(e api.PartDamaged) bool { return e.Source != 0 && e.Source != reaper && e.Body != reaper })
+		return has(
+			s.events,
+			func(e api.PartDamaged) bool { return e.Source != 0 && e.Source != reaper && e.Body != reaper },
+		)
 	}
 	if !s.within(200, fought) {
 		t.Error("the clay and the beast never fought")
@@ -211,7 +221,11 @@ func TestHostileFactionsFightEachOtherOutOfTheirSight(t *testing.T) {
 func TestACrawlingPartOfAPreEntropyThingFightsOnItsOwn(t *testing.T) {
 	s := newScene(t, 1, soloParty, contenttest.NoPartyNeeds, ring("template.creature.remnant"),
 		still("template.creature.remnant"), func(b *content.Bundle) {
-			contenttest.Edit(b.Templates, "template.creature.remnant", func(r *content.Template) { r.Triggers[0].If = "" })
+			contenttest.Edit(
+				b.Templates,
+				"template.creature.remnant",
+				func(r *content.Template) { r.Triggers[0].If = "" },
+			)
 		})
 	remnant := s.body("The remnant").UID
 	s.attack("sever", "type.rot", remnant, "arm")

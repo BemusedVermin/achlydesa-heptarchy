@@ -144,7 +144,11 @@ func TestAGreedyRecruitRobsThePartyAndALoyalOneStaysLonger(t *testing.T) {
 		t.Error("the guard, who is not greedy, robbed the party")
 	}
 	if loyal <= disloyal {
-		t.Errorf("the loyal guard left after %d phases, the disloyal one after %d; want the loyal to stay longer", loyal, disloyal)
+		t.Errorf(
+			"the loyal guard left after %d phases, the disloyal one after %d; want the loyal to stay longer",
+			loyal,
+			disloyal,
+		)
 	}
 }
 
