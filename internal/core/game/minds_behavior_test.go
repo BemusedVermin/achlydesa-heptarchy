@@ -288,7 +288,11 @@ func TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified(t *testing.T) {
 				t.Fatalf("plans %+v, want %s", plans(s.events, clay), tt.want)
 			}
 			if got := s.gap(clay, reaper); (got < start) != (tt.want == "goal.fight") || got == start {
-				t.Errorf("the clay went from %d to %d hexes of the Reaper; want it closer to fight, farther to flee", start, got)
+				t.Errorf(
+					"the clay went from %d to %d hexes of the Reaper; want it closer to fight, farther to flee",
+					start,
+					got,
+				)
 			}
 		})
 	}
