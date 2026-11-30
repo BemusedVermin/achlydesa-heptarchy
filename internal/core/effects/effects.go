@@ -16,9 +16,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -27,7 +27,7 @@ const rollStream = "effects"
 
 // Context is what an effect acts on.
 type Context struct {
-	World *sim.World
+	World *gameworld.World
 	// The acting body, or zero.
 	Source ecs.Entity
 	// The part acting for the body, when a part's own trigger fired; else zero.
@@ -140,11 +140,11 @@ type state struct {
 	// programsFor is the hash of the content the programs were compiled against: with rules
 	// inlined, one source can compile to something else after the content changes.
 	programsFor string
-	hostile     func(w *sim.World, a, b ecs.Entity) bool
+	hostile     func(w *gameworld.World, a, b ecs.Entity) bool
 	triggers    *triggerIndex
 }
 
-func stateOf(w *sim.World) *state {
+func stateOf(w *gameworld.World) *state {
 	res := ecs.NewResource[state](w.ECS)
 	if res.Has() {
 		return res.Get()
@@ -152,14 +152,14 @@ func stateOf(w *sim.World) *state {
 	st := &state{
 		primitives: map[string]Primitive{},
 		programs:   map[programKey]*program{},
-		hostile:    func(*sim.World, ecs.Entity, ecs.Entity) bool { return false },
+		hostile:    func(*gameworld.World, ecs.Entity, ecs.Entity) bool { return false },
 	}
 	res.Add(st)
 	return st
 }
 
 // Install registers the timing primitives and their events, and subscribes the trigger runner.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	stateOf(w)
 	for _, register := range []func(*api.Codec) error{
 		api.RegisterEvent[api.ChannelsLocked],
@@ -178,7 +178,7 @@ func Install(w *sim.World) error {
 }
 
 // Register makes p available to content by name. Names are unique.
-func Register(w *sim.World, p Primitive) error {
+func Register(w *gameworld.World, p Primitive) error {
 	if p.Name == "" || p.Apply == nil {
 		return errors.New("effects: a primitive needs a name and an Apply function")
 	}
@@ -204,10 +204,12 @@ func Register(w *sim.World, p Primitive) error {
 
 // SetHostile replaces the test for whether a is hostile to b. The default is that nobody is hostile;
 // combat sets it from factions.
-func SetHostile(w *sim.World, fn func(w *sim.World, a, b ecs.Entity) bool) { stateOf(w).hostile = fn }
+func SetHostile(w *gameworld.World, fn func(w *gameworld.World, a, b ecs.Entity) bool) {
+	stateOf(w).hostile = fn
+}
 
 // Hostile reports whether a is hostile to b, as the world's hostility hook says.
-func Hostile(w *sim.World, a, b ecs.Entity) bool { return stateOf(w).hostile(w, a, b) }
+func Hostile(w *gameworld.World, a, b ecs.Entity) bool { return stateOf(w).hostile(w, a, b) }
 
 // Apply runs each effect in order and stops at the first error.
 func Apply(ctx *Context, refs []content.EffectRef) error {
@@ -277,7 +279,7 @@ func Confirm(ctx *Context, refs []content.EffectRef) api.Text {
 // Validate checks effect references against the registered primitives: unknown primitives, unknown
 // or missing parameters, formulas that do not compile and malformed selectors. Every problem is
 // reported, each naming path.
-func Validate(w *sim.World, path string, refs []content.EffectRef) error {
+func Validate(w *gameworld.World, path string, refs []content.EffectRef) error {
 	st := stateOf(w)
 	var problems []error
 	for i, ref := range refs {
@@ -368,7 +370,7 @@ func validateFormula(reg *content.Registry, prim Primitive, src string, option e
 }
 
 // ValidateContent checks every effect site in the world's content.
-func ValidateContent(w *sim.World) error {
+func ValidateContent(w *gameworld.World) error {
 	var problems []error
 	for _, site := range w.Content.EffectSites() {
 		if err := Validate(w, site.Path, site.Refs); err != nil {

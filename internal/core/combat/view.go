@@ -12,9 +12,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -24,7 +24,7 @@ const bodiesView = "combat.bodies"
 const unknownMaterial = "?"
 
 // seenCells is the set of cells a body at a position sees, by the alert's sight.
-func seenCells(w *sim.World, from comp.Pos) (map[api.Cell]bool, error) {
+func seenCells(w *gameworld.World, from comp.Pos) (map[api.Cell]bool, error) {
 	cfg := w.Content.Combat()
 	m := w.Map
 	if m == nil {
@@ -47,7 +47,7 @@ func seenCells(w *sim.World, from comp.Pos) (map[api.Cell]bool, error) {
 
 // visibleBodies lists the standing bodies any living member of the party sees, and the whole party,
 // by UID.
-func visibleBodies(w *sim.World, party ecs.Entity) ([]ecs.Entity, error) {
+func visibleBodies(w *gameworld.World, party ecs.Entity) ([]ecs.Entity, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	chosen := map[ecs.Entity]bool{}
 	for _, member := range anatomy.Members(w, party) {
@@ -72,7 +72,7 @@ func visibleBodies(w *sim.World, party ecs.Entity) ([]ecs.Entity, error) {
 	return slices.SortedFunc(maps.Keys(chosen), w.CompareUID), nil
 }
 
-func buildBodies(w *sim.World, v *api.View) error {
+func buildBodies(w *gameworld.World, v *api.View) error {
 	party, ok := anatomy.ControlledParty(w)
 	if !ok {
 		return nil
@@ -99,7 +99,7 @@ func buildBodies(w *sim.World, v *api.View) error {
 	return nil
 }
 
-func bodyView(w *sim.World, party ecs.Entity, members []ecs.Entity, body ecs.Entity) api.BodyView {
+func bodyView(w *gameworld.World, party ecs.Entity, members []ecs.Entity, body ecs.Entity) api.BodyView {
 	view := api.BodyView{UID: w.UIDOf(body), Name: nameOf(w, body), Channels: []api.ChannelView{}}
 	view.Member = slices.Contains(members, body)
 	for _, member := range livingMembers(w, party) {
@@ -128,7 +128,7 @@ func bodyView(w *sim.World, party ecs.Entity, members []ecs.Entity, body ecs.Ent
 }
 
 // windupsOf maps each channel UID of a body to the action it is winding up.
-func windupsOf(w *sim.World, body ecs.Entity) map[api.UID]*api.WindupView {
+func windupsOf(w *gameworld.World, body ecs.Entity) map[api.UID]*api.WindupView {
 	out := map[api.UID]*api.WindupView{}
 	landings := ecs.NewMap[comp.Landing](w.ECS)
 	pendings := ecs.NewMap[comp.Pending](w.ECS)
@@ -152,7 +152,7 @@ func windupsOf(w *sim.World, body ecs.Entity) map[api.UID]*api.WindupView {
 	return out
 }
 
-func actionName(w *sim.World, id api.ContentID) string {
+func actionName(w *gameworld.World, id api.ContentID) string {
 	def, ok := w.Content.Action(id)
 	if !ok {
 		return string(id)
@@ -161,7 +161,7 @@ func actionName(w *sim.World, id api.ContentID) string {
 }
 
 func channelView(
-	w *sim.World, party ecs.Entity, member bool, part ecs.Entity, windups map[api.UID]*api.WindupView,
+	w *gameworld.World, party ecs.Entity, member bool, part ecs.Entity, windups map[api.UID]*api.WindupView,
 ) api.ChannelView {
 	data := ecs.NewMap[comp.Part](w.ECS).Get(part)
 	uid := w.UIDOf(part)
@@ -186,7 +186,7 @@ func channelView(
 	return view
 }
 
-func channelState(w *sim.World, view api.ChannelView) string {
+func channelState(w *gameworld.World, view api.ChannelView) string {
 	state := api.Text{ID: "text.combat.channel.ready"}
 	switch {
 	case view.Locked:
@@ -203,7 +203,7 @@ func channelState(w *sim.World, view api.ChannelView) string {
 	return rendered
 }
 
-func materialName(w *sim.World, id api.ContentID) string {
+func materialName(w *gameworld.World, id api.ContentID) string {
 	if material, ok := w.Content.Material(id); ok {
 		return w.Content.Render(api.Text{ID: material.Name})
 	}
@@ -211,7 +211,7 @@ func materialName(w *sim.World, id api.ContentID) string {
 }
 
 // threatsAt lists the actions in flight that are aimed at the body.
-func threatsAt(w *sim.World, target ecs.Entity) []api.ThreatView {
+func threatsAt(w *gameworld.World, target ecs.Entity) []api.ThreatView {
 	var out []api.ThreatView
 	landings := ecs.NewMap[comp.Landing](w.ECS)
 	pendings := ecs.NewMap[comp.Pending](w.ECS)
@@ -229,6 +229,6 @@ func threatsAt(w *sim.World, target ecs.Entity) []api.ThreatView {
 }
 
 // nameOf is the text of a body's name, "text.template.<template without its prefix>".
-func nameOf(w *sim.World, e ecs.Entity) string {
+func nameOf(w *gameworld.World, e ecs.Entity) string {
 	return w.Content.Render(w.Content.TemplateName(w.TemplateOf(e)))
 }

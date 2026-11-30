@@ -3,7 +3,7 @@ package combat
 import (
 	"github.com/mlange-42/ark/ecs"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -13,7 +13,7 @@ const stillController = "still"
 // idle controller, two of them don't advance time a tick at a time.
 type stiller struct{}
 
-func (stiller) Decide(w *sim.World, body ecs.Entity) error {
+func (stiller) Decide(w *gameworld.World, body ecs.Entity) error {
 	ticks := max(w.Content.Combat().StillTicks, 1)
 	for _, channel := range timeline.Channels(w, body) {
 		if !timeline.Free(w, channel) {

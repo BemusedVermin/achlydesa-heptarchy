@@ -5,7 +5,7 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -16,7 +16,7 @@ var IntentOf = intentOf
 var UsableChannels = usableChannels
 
 // UsableOneByOne is the slow per-channel usable test the batch hook must agree with.
-func UsableOneByOne(w *sim.World, body ecs.Entity, c timeline.Channel) bool {
+func UsableOneByOne(w *gameworld.World, body ecs.Entity, c timeline.Channel) bool {
 	ev := newEvaluator(w)
 	cands, err := ev.candidates(body, false)
 	if err != nil {

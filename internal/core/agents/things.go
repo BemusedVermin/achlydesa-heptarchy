@@ -11,9 +11,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -28,7 +28,7 @@ const (
 	ConsumePicker = "consume"
 )
 
-func installThings(w *sim.World) error {
+func installThings(w *gameworld.World) error {
 	if err := RegisterPicker(w, TakePicker, thingPicker{taking: true}); err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func installThings(w *sim.World) error {
 
 type consumePicker struct{}
 
-func (consumePicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (consumePicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	op, ok := w.Content.Operator(step.Operator)
 	if !ok {
 		return actions.Intent{}, false, fmt.Errorf("agents: unknown operator %q", step.Operator)
@@ -61,7 +61,7 @@ func (consumePicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Int
 }
 
 // PickFar is Pick, which looks only at what the agent carries.
-func (p consumePicker) PickFar(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (p consumePicker) PickFar(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	return p.Pick(w, body, step)
 }
 
@@ -69,7 +69,7 @@ func (p consumePicker) PickFar(w *sim.World, body ecs.Entity, step Step) (action
 // through the landmarks the agent remembers for the operator's near fact.
 type thingPicker struct{ taking bool }
 
-func (p thingPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (p thingPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(thing ecs.Entity, _ Landmark) bool {
 		return positions.Has(thing) && positions.Has(body) &&
@@ -79,7 +79,7 @@ func (p thingPicker) Pick(w *sim.World, body ecs.Entity, step Step) (actions.Int
 
 // PickFar aims at the step's named landmark, or else the nearest one the agent remembers for the
 // operator's near fact, provided the agent believes it stands in the agent's own chunk.
-func (p thingPicker) PickFar(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
+func (p thingPicker) PickFar(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(_ ecs.Entity, mark Landmark) bool {
 		return positions.Has(body) && hexmap.KeyOf(mark.At) == hexmap.KeyOf(positions.Get(body).At)
@@ -89,7 +89,7 @@ func (p thingPicker) PickFar(w *sim.World, body ecs.Entity, step Step) (actions.
 // pick aims at the first landmark within reach that holds an item with the tag to take, or has room
 // for one to put.
 func (p thingPicker) pick(
-	w *sim.World,
+	w *gameworld.World,
 	body ecs.Entity,
 	step Step,
 	reach func(thing ecs.Entity, mark Landmark) bool,
@@ -129,7 +129,7 @@ func (p thingPicker) pick(
 }
 
 // subjects lists the landmarks the step may be aimed at, nearest believed first.
-func (thingPicker) subjects(w *sim.World, body ecs.Entity, op content.Operator, step Step) ([]Landmark, error) {
+func (thingPicker) subjects(w *gameworld.World, body ecs.Entity, op content.Operator, step Step) ([]Landmark, error) {
 	if step.Target != nil && step.Target.Subject != 0 {
 		return []Landmark{{Subject: step.Target.Subject, At: step.Target.At}}, nil
 	}
@@ -143,7 +143,7 @@ func (thingPicker) subjects(w *sim.World, body ecs.Entity, op content.Operator, 
 
 // items lists, in ID order, the items with the tag that a take could draw from the thing or a put
 // could draw from the body's holder.
-func (p thingPicker) items(w *sim.World, body, thing ecs.Entity, tag string) []api.ContentID {
+func (p thingPicker) items(w *gameworld.World, body, thing ecs.Entity, tag string) []api.ContentID {
 	from := thing
 	if !p.taking {
 		from = inventory.HolderOf(w, body)
@@ -152,7 +152,7 @@ func (p thingPicker) items(w *sim.World, body, thing ecs.Entity, tag string) []a
 }
 
 // stockedWith lists the items with the tag that the entity holds, in its source and its inventory.
-func stockedWith(w *sim.World, holder ecs.Entity, tag string) []api.ContentID {
+func stockedWith(w *gameworld.World, holder ecs.Entity, tag string) []api.ContentID {
 	var items []api.ContentID
 	add := func(item api.ContentID, count int) {
 		def, ok := w.Content.Item(item)
@@ -189,7 +189,7 @@ func itemTag(op content.Operator, taking bool) (string, bool) {
 // operator's effect adds, from the thing the step names. A planner adds it to its plan's claims, so
 // that two agents never count on the same last unit. It reports false when the step names no thing,
 // or the thing holds no item with the tag.
-func TakeClaim(w *sim.World, step Step) (comp.Claim, bool, error) {
+func TakeClaim(w *gameworld.World, step Step) (comp.Claim, bool, error) {
 	op, ok := w.Content.Operator(step.Operator)
 	if !ok {
 		return comp.Claim{}, false, fmt.Errorf("agents: unknown operator %q", step.Operator)

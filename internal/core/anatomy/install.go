@@ -8,7 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -21,14 +21,14 @@ const (
 
 // Install registers the body and protected spawners and the timeline's channel and speed hooks.
 // It must run after timeline.Install, and before any entity with a body is spawned.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("anatomy: install: world has no content")
 	}
-	if err := w.RegisterSpawner(sim.Spawner{Name: "body", Apply: spawnBody}); err != nil {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: "body", Apply: spawnBody}); err != nil {
 		return err
 	}
-	if err := w.RegisterSpawner(sim.Spawner{Name: "protected", Apply: spawnProtected}); err != nil {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: "protected", Apply: spawnProtected}); err != nil {
 		return err
 	}
 	timeline.SetChannels(w, channelsOf)
@@ -38,7 +38,7 @@ func Install(w *sim.World) error {
 
 // spawnBody builds the body's parts from its plan: one part entity per plan entry, each PartOf the
 // body, in plan order so UIDs follow it. Parts have no position while they are attached.
-func spawnBody(w *sim.World, body ecs.Entity, t content.Template) error {
+func spawnBody(w *gameworld.World, body ecs.Entity, t content.Template) error {
 	if t.Body == nil {
 		return nil
 	}
@@ -72,7 +72,7 @@ func spawnBody(w *sim.World, body ecs.Entity, t content.Template) error {
 }
 
 // spawnProtected gives plot armor to the templates that ask for it.
-func spawnProtected(w *sim.World, e ecs.Entity, t content.Template) error {
+func spawnProtected(w *gameworld.World, e ecs.Entity, t content.Template) error {
 	if t.Protected {
 		ecs.NewMap[comp.Protected](w.ECS).Add(e, &comp.Protected{})
 	}
@@ -81,7 +81,7 @@ func spawnProtected(w *sim.World, e ecs.Entity, t content.Template) error {
 
 // channelsOf is the timeline's channel hook: the body, then one channel per attached part, tagged
 // "part", its slot and "grant:<kind>" for each grant. An entity with no body has just its own channel.
-func channelsOf(w *sim.World, body ecs.Entity) []timeline.Channel {
+func channelsOf(w *gameworld.World, body ecs.Entity) []timeline.Channel {
 	channels := []timeline.Channel{{Entity: body, Tags: []string{bodyTag}}}
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	for _, part := range Parts(w, body) {
@@ -98,7 +98,7 @@ func channelsOf(w *sim.World, body ecs.Entity) []timeline.Channel {
 // speedOf is the timeline's speed hook: the configured speed formula over the grants of the
 // functioning parts. An entity with no body keeps the configured default speed. A formula that
 // fails is a content bug, returned as an error.
-func speedOf(w *sim.World, body ecs.Entity) (int, error) {
+func speedOf(w *gameworld.World, body ecs.Entity) (int, error) {
 	if !ecs.NewMap[comp.Body](w.ECS).Has(body) {
 		return w.Content.Timeline().DefaultSpeed, nil
 	}

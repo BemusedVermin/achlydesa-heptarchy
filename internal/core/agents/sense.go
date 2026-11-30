@@ -12,10 +12,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 type sighting struct {
@@ -33,7 +33,7 @@ type sighting struct {
 // gives, and how decayed the ground is where it stands and at the open cells it sees. A mind calls it
 // from its own timeline entry, so that an agent looks only when it decides and never on every entry
 // of the world. What it saw before and no longer sees stays believed until a new sighting replaces it.
-func sense(w *sim.World, body ecs.Entity) error {
+func sense(w *gameworld.World, body ecs.Entity) error {
 	cfg := w.Content.Agents()
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
@@ -57,7 +57,7 @@ func sense(w *sim.World, body ecs.Entity) error {
 }
 
 // sightings lists the bodies and landmarks other than the looker that it sees, in UID order.
-func sightings(w *sim.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) ([]sighting, error) {
+func sightings(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) ([]sighting, error) {
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
 	affordances := ecs.NewMap[comp.Affordance](w.ECS)
 	var seen []sighting
@@ -101,7 +101,7 @@ func sightings(w *sim.World, body ecs.Entity, from api.Cell, cfg content.AgentsC
 	return seen, nil
 }
 
-func learnSighting(w *sim.World, body ecs.Entity, cfg content.AgentsConfig, s sighting) {
+func learnSighting(w *gameworld.World, body ecs.Entity, cfg content.AgentsConfig, s sighting) {
 	fact := api.Fact{Subject: s.subject, Origin: cfg.SeenOrigin, Confidence: cfg.SeenConfidence}
 	if cfg.AtClaim != "" {
 		fact.Claim, fact.Value = cfg.AtClaim, knowledge.CellValue(s.at)
@@ -120,7 +120,7 @@ func learnSighting(w *sim.World, body ecs.Entity, cfg content.AgentsConfig, s si
 // givenNow is the tags the thing gives at this moment: one whose affordance names an item tag is
 // given only while the thing, if it holds stock at all, holds an item with it, and one with room
 // only while the thing has room.
-func givenNow(w *sim.World, thing ecs.Entity, tags []api.ContentID) []api.ContentID {
+func givenNow(w *gameworld.World, thing ecs.Entity, tags []api.ContentID) []api.ContentID {
 	var out []api.ContentID
 	stocked := ecs.NewMap[comp.Source](w.ECS).Has(thing) || ecs.NewMap[comp.Inventory](w.ECS).Has(thing)
 	for _, tag := range tags {
@@ -150,7 +150,7 @@ func givesValue(tags []api.ContentID) string {
 // with depth, so the nearest cell is all a mind needs to head for that ground.
 //
 // TODO(M6-07.F1): confirm one cell per level, rather than every open cell seen.
-func senseGround(w *sim.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) error {
+func senseGround(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) error {
 	geography := w.Content.World().Geography
 	if geography == "" {
 		return nil

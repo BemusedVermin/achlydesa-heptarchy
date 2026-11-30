@@ -8,7 +8,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // landmarkTries is how many positions a landmark draws before PlaceLandmark gives up.
@@ -48,7 +48,7 @@ func PlaceLandmark(
 	shape := shapeOf(reg, piece)
 	hash := fnv.New64a()
 	_, _ = hash.Write(binary.LittleEndian.AppendUint64([]byte(geography), uint64(index)))
-	gen := rng.New(seed).Derived(SettlementStream, hash.Sum64())
+	gen := kernel.NewStreams(seed).Derived(SettlementStream, hash.Sum64())
 	roomy := func(cell api.Cell) bool {
 		if !bounds.Contains(cell) || covered(cell) || hexmap.Distance(cell.Hex, center) <= town.Radius {
 			return false

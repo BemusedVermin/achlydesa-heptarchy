@@ -7,11 +7,11 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // ControlledParty returns the party the player commands.
-func ControlledParty(w *sim.World) (ecs.Entity, bool) {
+func ControlledParty(w *gameworld.World) (ecs.Entity, bool) {
 	query := ecs.NewFilter1[comp.Controlled](w.ECS).Query()
 	for query.Next() {
 		party := query.Entity()
@@ -22,7 +22,7 @@ func ControlledParty(w *sim.World) (ecs.Entity, bool) {
 }
 
 // PartyOf returns the party a body is a member of.
-func PartyOf(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
+func PartyOf(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 	if !w.Alive(body) {
 		return ecs.Entity{}, false
 	}
@@ -35,7 +35,7 @@ func PartyOf(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
 }
 
 // InControlledParty reports whether e is the controlled party or one of its members.
-func InControlledParty(w *sim.World, e ecs.Entity) bool {
+func InControlledParty(w *gameworld.World, e ecs.Entity) bool {
 	if !w.Alive(e) {
 		return false
 	}
@@ -47,13 +47,13 @@ func InControlledParty(w *sim.World, e ecs.Entity) bool {
 }
 
 // OutOfFight reports whether a body is dead or downed, and so cannot act or lead.
-func OutOfFight(w *sim.World, body ecs.Entity) bool {
+func OutOfFight(w *gameworld.World, body ecs.Entity) bool {
 	return ecs.NewMap[comp.Dead](w.ECS).Has(body) || ecs.NewMap[comp.Downed](w.ECS).Has(body)
 }
 
 // SetLeader makes the member with the UID the party's leader: it moves to the front of the party
 // order, and api.LeaderChanged is published. The caller checks that the member may lead.
-func SetLeader(w *sim.World, party ecs.Entity, leader api.UID) {
+func SetLeader(w *gameworld.World, party ecs.Entity, leader api.UID) {
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	order := append([]api.UID{leader}, slices.DeleteFunc(slices.Clone(state.Order), func(uid api.UID) bool {
 		return uid == leader
@@ -63,13 +63,13 @@ func SetLeader(w *sim.World, party ecs.Entity, leader api.UID) {
 }
 
 // nameOf renders the name of the body with the UID from its template.
-func nameOf(w *sim.World, uid api.UID) string {
+func nameOf(w *gameworld.World, uid api.UID) string {
 	e, _ := w.ByUID(uid)
 	return w.Content.Render(w.Content.TemplateName(w.TemplateOf(e)))
 }
 
 // Join makes the body the last member of the party.
-func Join(w *sim.World, party, member ecs.Entity) {
+func Join(w *gameworld.World, party, member ecs.Entity) {
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
 	state.Order = append(state.Order, w.UIDOf(member))
@@ -77,7 +77,7 @@ func Join(w *sim.World, party, member ecs.Entity) {
 
 // Leave takes the member out of the party. It reports false for a body that is not a member or is
 // the party's leader, which cannot leave.
-func Leave(w *sim.World, member ecs.Entity) bool {
+func Leave(w *gameworld.World, member ecs.Entity) bool {
 	party, ok := PartyOf(w, member)
 	if !ok {
 		return false

@@ -10,7 +10,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // CavesStage is the name the caves stage registers under.
@@ -79,7 +79,7 @@ type caveNoise struct {
 }
 
 func newCaveNoise(seed, exportCount uint64) caveNoise {
-	gen := rng.New(seed).Derived(CavesStage, exportCount)
+	gen := kernel.NewStreams(seed).Derived(CavesStage, exportCount)
 	next := func() opensimplex.Noise { return opensimplex.New(int64(gen.Uint64())) }
 	return caveNoise{cheese: next(), spaghettiA: next(), spaghettiB: next(), noodleA: next(), noodleB: next()}
 }

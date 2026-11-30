@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 const (
@@ -24,7 +24,7 @@ type follower struct{}
 // Decide steps into the cell the member ahead just left. A member that has fallen behind paths
 // toward the one ahead. It never steps into an occupied cell, and when it cannot move it does
 // nothing, which makes the timeline have it wait for the next entry.
-func (follower) Decide(w *sim.World, body ecs.Entity) error {
+func (follower) Decide(w *gameworld.World, body ecs.Entity) error {
 	ahead, ok := memberAhead(w, body)
 	if !ok {
 		return nil
@@ -63,7 +63,7 @@ func (follower) Decide(w *sim.World, body ecs.Entity) error {
 }
 
 // memberAhead is the member just before body in the party order.
-func memberAhead(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
+func memberAhead(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 	party, ok := anatomy.PartyOf(w, body)
 	if !ok {
 		return ecs.Entity{}, false
@@ -77,7 +77,7 @@ func memberAhead(w *sim.World, body ecs.Entity) (ecs.Entity, bool) {
 }
 
 // dirTo finds the direction of the one step from a body's position that ends in the cell.
-func dirTo(w *sim.World, from comp.Pos, cell api.Cell) (api.Dir, bool, error) {
+func dirTo(w *gameworld.World, from comp.Pos, cell api.Cell) (api.Dir, bool, error) {
 	if w.Map == nil {
 		return 0, false, nil
 	}
@@ -86,7 +86,7 @@ func dirTo(w *sim.World, from comp.Pos, cell api.Cell) (api.Dir, bool, error) {
 
 // stepTo steps the body one step in a direction, unless somebody stands there or the step is not
 // allowed, in which case it does nothing.
-func stepTo(w *sim.World, body ecs.Entity, from comp.Pos, dir api.Dir) error {
+func stepTo(w *gameworld.World, body ecs.Entity, from comp.Pos, dir api.Dir) error {
 	step, can, err := w.Map.Step(from.At, dir, stateOf(w).rules)
 	if err != nil || !can {
 		return err

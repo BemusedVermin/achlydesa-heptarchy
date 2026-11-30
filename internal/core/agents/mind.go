@@ -13,10 +13,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/rng"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 const (
@@ -41,7 +41,7 @@ type Snapshot struct {
 	Content *content.Registry
 	// Rand is the planner's own sequence, derived from the agent's UID and the tick, so planning draws
 	// no shared stream.
-	Rand *rng.Generator
+	Rand *kernel.Stream
 }
 
 // Planner makes a plan for a goal from a snapshot alone. Plan may run on several goroutines at once
@@ -55,14 +55,14 @@ type Planner interface {
 // in, and false when there is nothing to aim at, which fails the step. The mind controller sets the
 // intent's actor and action.
 type Picker interface {
-	Pick(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error)
+	Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error)
 }
 
 // Finisher is a picker for a step that takes many actions: the step repeats until Finished says it
 // is done, then the plan moves on.
 type Finisher interface {
 	Picker
-	Finished(w *sim.World, body ecs.Entity, step Step) bool
+	Finished(w *gameworld.World, body ecs.Entity, step Step) bool
 }
 
 // FarPicker is a picker that can also aim a far agent's step, from what the agent believes alone:
@@ -70,12 +70,12 @@ type Finisher interface {
 // step's target, or at the agent itself.
 type FarPicker interface {
 	Picker
-	PickFar(w *sim.World, body ecs.Entity, step Step) (actions.Intent, bool, error)
+	PickFar(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error)
 }
 
 type selfPicker struct{}
 
-func (selfPicker) Pick(_ *sim.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
+func (selfPicker) Pick(_ *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
 	return actions.Intent{Target: body}, true, nil
 }
 
@@ -85,7 +85,7 @@ type minds struct {
 	pickers  map[string]Picker
 }
 
-func mindsOf(w *sim.World) *minds {
+func mindsOf(w *gameworld.World) *minds {
 	res := ecs.NewResource[minds](w.ECS)
 	if res.Has() {
 		return res.Get()
@@ -96,7 +96,7 @@ func mindsOf(w *sim.World) *minds {
 }
 
 // RegisterPlanner makes p available to templates as mind.planner. Names are unique.
-func RegisterPlanner(w *sim.World, name string, p Planner) error {
+func RegisterPlanner(w *gameworld.World, name string, p Planner) error {
 	st := mindsOf(w)
 	switch _, dup := st.planners[name]; {
 	case name == "" || p == nil:
@@ -109,7 +109,7 @@ func RegisterPlanner(w *sim.World, name string, p Planner) error {
 }
 
 // RegisterPicker makes p available to operators as does.target. Names are unique.
-func RegisterPicker(w *sim.World, name string, p Picker) error {
+func RegisterPicker(w *gameworld.World, name string, p Picker) error {
 	st := mindsOf(w)
 	switch _, dup := st.pickers[name]; {
 	case name == "" || p == nil:
@@ -123,7 +123,7 @@ func RegisterPicker(w *sim.World, name string, p Picker) error {
 
 // ValidateContent checks that every planner templates name and every picker operators name is
 // registered. Run it once every package and hook is installed.
-func ValidateContent(w *sim.World) error {
+func ValidateContent(w *gameworld.World) error {
 	st := mindsOf(w)
 	var errs []error
 	for _, id := range w.Content.RecordIDs(content.CollectionTemplates) {
@@ -169,9 +169,9 @@ func ValidateContent(w *sim.World) error {
 	return errors.Join(errs...)
 }
 
-func installMind(w *sim.World) error {
+func installMind(w *gameworld.World) error {
 	err := w.RegisterSpawner(
-		sim.Spawner{Name: mindSpawner, Apply: func(w *sim.World, e ecs.Entity, t content.Template) error {
+		gameworld.Spawner{Name: mindSpawner, Apply: func(w *gameworld.World, e ecs.Entity, t content.Template) error {
 			if t.Mind != nil {
 				ecs.NewMap[comp.Mind](w.ECS).Add(e, &comp.Mind{Planner: t.Mind.Planner})
 				if len(t.Mind.Languages) > 0 {
@@ -207,7 +207,7 @@ func installMind(w *sim.World) error {
 // last has finished with the body's channels. A plan that stops holding is dropped and made again.
 type mindController struct{}
 
-func (mindController) Decide(w *sim.World, body ecs.Entity) error {
+func (mindController) Decide(w *gameworld.World, body ecs.Entity) error {
 	if !w.Alive(body) || ecs.NewMap[comp.Dead](w.ECS).Has(body) {
 		return nil
 	}
@@ -260,7 +260,7 @@ func (mindController) Decide(w *sim.World, body ecs.Entity) error {
 
 // planHolds says whether the body's plan still stands: its goal is still the body's, no export has
 // begun since it was made, and it still holds every claim it made on a thing that still exists.
-func planHolds(w *sim.World, body ecs.Entity) bool {
+func planHolds(w *gameworld.World, body ecs.Entity) bool {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	if mind.Plan.Goal != mind.Goal || mind.Exports != w.ExportCount {
 		return false
@@ -281,7 +281,7 @@ func planHolds(w *sim.World, body ecs.Entity) bool {
 }
 
 // drop ends the body's plan and the claims it held.
-func drop(w *sim.World, body ecs.Entity) {
+func drop(w *gameworld.World, body ecs.Entity) {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	mind.Plan, mind.Step = comp.Plan{}, 0
 	if claims := ecs.NewMap[comp.Claims](w.ECS); claims.Has(body) {
@@ -292,7 +292,7 @@ func drop(w *sim.World, body ecs.Entity) {
 // makePlan asks the body's planner for a plan to its goal and claims what the plan needs. It reports
 // false, leaving the body without a plan, when there is no goal, no plan, or a claim clashes with
 // another agent's; the body tries again at its next decision.
-func makePlan(w *sim.World, body ecs.Entity) (bool, error) {
+func makePlan(w *gameworld.World, body ecs.Entity) (bool, error) {
 	mind := *ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	if mind.Goal == "" {
 		return false, nil
@@ -309,7 +309,7 @@ func makePlan(w *sim.World, body ecs.Entity) (bool, error) {
 }
 
 // planInput is the body's planner and the snapshot it plans from.
-func planInput(w *sim.World, body ecs.Entity) (Planner, Snapshot, error) {
+func planInput(w *gameworld.World, body ecs.Entity) (Planner, Snapshot, error) {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	planner, ok := mindsOf(w).planners[mind.Planner]
 	if !ok {
@@ -344,7 +344,7 @@ func planInput(w *sim.World, body ecs.Entity) (Planner, Snapshot, error) {
 }
 
 // adopt gives the body a plan its planner found for its goal, if the claims it makes can be had.
-func adopt(w *sim.World, body ecs.Entity, plan Plan, found bool) (bool, error) {
+func adopt(w *gameworld.World, body ecs.Entity, plan Plan, found bool) (bool, error) {
 	if !found || len(plan.Steps) == 0 {
 		return false, nil
 	}
@@ -378,7 +378,7 @@ type claimKey struct {
 
 // claim gives the body the claims if no other living agent holds them, and reports whether it did.
 // Bodies decide one at a time in UID order, so at one tick the lower UID wins a clash.
-func claim(w *sim.World, body ecs.Entity, wanted []comp.Claim) (bool, error) {
+func claim(w *gameworld.World, body ecs.Entity, wanted []comp.Claim) (bool, error) {
 	if len(wanted) == 0 {
 		return true, nil
 	}
@@ -425,7 +425,7 @@ func claim(w *sim.World, body ecs.Entity, wanted []comp.Claim) (bool, error) {
 }
 
 // stockOf is how many of the item a thing holds, in its source and its inventory.
-func stockOf(w *sim.World, thing ecs.Entity, item api.ContentID) int {
+func stockOf(w *gameworld.World, thing ecs.Entity, item api.ContentID) int {
 	n := inventory.Count(w, thing, item, 0)
 	if sources := ecs.NewMap[comp.Source](w.ECS); sources.Has(thing) && sources.Get(thing).Item == item {
 		n += sources.Get(thing).Stock
@@ -435,7 +435,7 @@ func stockOf(w *sim.World, thing ecs.Entity, item api.ContentID) int {
 
 // startStep starts the plan's next step as a timeline action, and reports false when it cannot: a
 // belief the step needs is contradicted, the picker finds nothing to aim at, or the action is refused.
-func startStep(w *sim.World, body ecs.Entity) (bool, error) {
+func startStep(w *gameworld.World, body ecs.Entity) (bool, error) {
 	skipFinished(w, body)
 	mind := *ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	if mind.Step >= len(mind.Plan.Steps) {
@@ -472,7 +472,7 @@ func startStep(w *sim.World, body ecs.Entity) (bool, error) {
 }
 
 // skipFinished moves the body past the steps whose picker says they are done.
-func skipFinished(w *sim.World, body ecs.Entity) {
+func skipFinished(w *gameworld.World, body ecs.Entity) {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
 	for mind.Step < len(mind.Plan.Steps) {
 		step := mind.Plan.Steps[mind.Step]
@@ -490,7 +490,7 @@ func skipFinished(w *sim.World, body ecs.Entity) {
 
 // lentToMind reports whether a party member's own controller has handed it to the mind controller
 // for one plan, which it gives back once the plan is done.
-func lentToMind(w *sim.World, body ecs.Entity) bool {
+func lentToMind(w *gameworld.World, body ecs.Entity) bool {
 	actors := ecs.NewMap[comp.Actor](w.ECS)
 	_, member := anatomy.PartyOf(w, body)
 	return member && actors.Has(body) && actors.Get(body).Controller != MindController &&

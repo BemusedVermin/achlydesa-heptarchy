@@ -1,9 +1,11 @@
-package sim
+package gameworld
 
 import (
 	"fmt"
 	"sync"
 	"testing"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestConcurrentUseIsSafe(t *testing.T) {
@@ -21,7 +23,7 @@ func TestConcurrentUseIsSafe(t *testing.T) {
 	}
 	for worker := range workers {
 		wg.Go(func() {
-			Subscribe(w.Bus, fmt.Sprint("sub", worker), func(*World, pingEvent) {})
+			kernel.Subscribe(w.Bus, fmt.Sprint("sub", worker), func(*World, pingEvent) {})
 			w.Bus.Publish(pingEvent{N: worker})
 			if _, err := w.Bus.Drain(w); err != nil {
 				t.Error(err)

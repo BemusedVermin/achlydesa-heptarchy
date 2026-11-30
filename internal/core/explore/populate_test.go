@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const dummyTemplate = "template.test.dummy"
@@ -36,7 +36,7 @@ func populatedRoad(bundle *content.Bundle) {
 }
 
 // dummies lists the dummies in the world, by UID.
-func dummies(w *sim.World) []dummy {
+func dummies(w *gameworld.World) []dummy {
 	var out []dummy
 	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {

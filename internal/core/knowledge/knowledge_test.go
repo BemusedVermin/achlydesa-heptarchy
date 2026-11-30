@@ -9,16 +9,16 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
-func newKnower(w *sim.World) ecs.Entity {
+func newKnower(w *gameworld.World) ecs.Entity {
 	return ecs.NewMap1[comp.Identity](w.ECS).NewEntity(&comp.Identity{UID: w.NewUID()})
 }
 
 func TestLearnTwiceKeepsOneFactWithTheNewerValue(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	knower := newKnower(w)
 	fact := api.Fact{
 		Subject:    7,
@@ -39,7 +39,7 @@ func TestLearnTwiceKeepsOneFactWithTheNewerValue(t *testing.T) {
 }
 
 func TestAboutIsSortedAndFiltersBySubject(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	knower := newKnower(w)
 	for _, f := range []api.Fact{
 		{Subject: 9, Claim: "claim.name", Origin: "origin.rumor"},
@@ -90,7 +90,7 @@ func TestBestTieBreaks(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			w := sim.NewWorld(1)
+			w := gameworld.NewWorld(1)
 			knower := newKnower(w)
 			for i, f := range test.facts {
 				f.Subject, f.Claim = 1, "claim.material"
@@ -106,16 +106,16 @@ func TestBestTieBreaks(t *testing.T) {
 			}
 		})
 	}
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	if _, ok := knowledge.Best(w, newKnower(w), 1, "claim.material"); ok {
 		t.Error("Best with no facts reported one")
 	}
 }
 
 func TestLearnAddsKnowledgeAndPublishesEvents(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	var learned []api.Event
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) { learned = append(learned, e) })
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) { learned = append(learned, e) })
 	member := newKnower(w)
 	stranger := newKnower(w)
 	party := ecs.NewMap1[comp.Controlled](w.ECS).NewEntity(&comp.Controlled{})
@@ -143,10 +143,10 @@ func TestLearnAddsKnowledgeAndPublishesEvents(t *testing.T) {
 
 func TestNoticedFactLogsTheValueAsText(t *testing.T) {
 	reg := contenttest.Sample(t)
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	w.Content = reg
 	var noticed []api.FactNoticed
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) {
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
 		if n, ok := e.(api.FactNoticed); ok {
 			noticed = append(noticed, n)
 		}
@@ -170,11 +170,11 @@ func TestNoticedFactLogsTheValueAsText(t *testing.T) {
 	}
 }
 
-func cappedWorld(tb testing.TB, capacity int) *sim.World {
+func cappedWorld(tb testing.TB, capacity int) *gameworld.World {
 	tb.Helper()
 	bundle := contenttest.SampleBundle(tb)
 	bundle.Knowledge.Cap = capacity
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	w.Content = contenttest.Registry(tb, bundle)
 	return w
 }
@@ -183,7 +183,7 @@ func TestLearnPastTheCapForgetsTheLeastSureThenTheOldest(t *testing.T) {
 	w := cappedWorld(t, 3)
 	knower := newKnower(w)
 	var learned []api.UID
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) {
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
 		if l, ok := e.(api.FactLearned); ok {
 			learned = append(learned, l.Fact.Subject)
 		}
@@ -240,9 +240,9 @@ func TestThePartysFactsAreNotCapped(t *testing.T) {
 }
 
 func TestLearnPublishesOnlyWhatTheKnowerDidNotHold(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	var learned int
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) {
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
 		if _, ok := e.(api.FactLearned); ok {
 			learned++
 		}
@@ -281,9 +281,9 @@ func TestLearnPublishesOnlyWhatTheKnowerDidNotHold(t *testing.T) {
 }
 
 func TestThePartyNoticesAFactItAlreadyHeld(t *testing.T) {
-	w := sim.NewWorld(1)
+	w := gameworld.NewWorld(1)
 	var noticed int
-	w.Bus.SubscribeAll("test", func(_ *sim.World, e api.Event) {
+	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
 		if _, ok := e.(api.FactNoticed); ok {
 			noticed++
 		}

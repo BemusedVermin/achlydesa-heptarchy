@@ -8,7 +8,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // New builds a game on the test content, after mutate has edited a fresh bundle (nil leaves it as it
@@ -19,7 +19,7 @@ func New(
 	seed uint64,
 	mutate func(*content.Bundle),
 	configure ...func(*game.Config),
-) (*game.Game, *sim.World, game.Config) {
+) (*game.Game, *gameworld.World, game.Config) {
 	tb.Helper()
 	bundle := contenttest.SampleBundle(tb)
 	if mutate != nil {
@@ -33,9 +33,9 @@ func New(
 }
 
 // Start builds a game from cfg and returns it with its world, keeping any Install the config has.
-func Start(tb testing.TB, cfg game.Config) (*game.Game, *sim.World, game.Config) {
+func Start(tb testing.TB, cfg game.Config) (*game.Game, *gameworld.World, game.Config) {
 	tb.Helper()
-	var world *sim.World
+	var world *gameworld.World
 	cfg.Install = capture(cfg.Install, &world)
 	g, err := game.New(cfg)
 	if err != nil {
@@ -46,13 +46,13 @@ func Start(tb testing.TB, cfg game.Config) (*game.Game, *sim.World, game.Config)
 
 // Reload saves g and loads the bytes into a new game with the same config. It returns the new game,
 // its world and the load warnings.
-func Reload(tb testing.TB, cfg game.Config, g *game.Game) (*game.Game, *sim.World, []string) {
+func Reload(tb testing.TB, cfg game.Config, g *game.Game) (*game.Game, *gameworld.World, []string) {
 	tb.Helper()
 	var buf bytes.Buffer
 	if err := g.Save(&buf); err != nil {
 		tb.Fatal(err)
 	}
-	var world *sim.World
+	var world *gameworld.World
 	cfg.Install = capture(cfg.Install, &world)
 	loaded, warnings, err := game.Load(cfg, &buf)
 	if err != nil {
@@ -61,8 +61,8 @@ func Reload(tb testing.TB, cfg game.Config, g *game.Game) (*game.Game, *sim.Worl
 	return loaded, world, warnings
 }
 
-func capture(next func(*sim.World, *clock.Clock) error, world **sim.World) func(*sim.World, *clock.Clock) error {
-	return func(w *sim.World, c *clock.Clock) error {
+func capture(next func(*gameworld.World, *clock.Clock) error, world **gameworld.World) func(*gameworld.World, *clock.Clock) error {
+	return func(w *gameworld.World, c *clock.Clock) error {
 		*world = w
 		if next != nil {
 			return next(w, c)

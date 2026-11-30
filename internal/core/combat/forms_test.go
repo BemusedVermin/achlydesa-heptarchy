@@ -18,10 +18,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -31,7 +31,7 @@ import (
 type ring struct {
 	t      *testing.T
 	g      *game.Game
-	w      *sim.World
+	w      *gameworld.World
 	bodies map[string]ecs.Entity
 }
 
@@ -93,13 +93,13 @@ func newRing(t *testing.T, at map[string]int) *ring {
 	r := &ring{t: t, bodies: map[string]ecs.Entity{}}
 	r.g, r.w, _ = gametest.Start(t, game.Config{
 		Seed: 1, Content: reg,
-		Install: func(w *sim.World, _ *clock.Clock) error {
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
 			w.Map = hexmap.NewMap(hexmap.FuncSource(func(api.Cell) hexmap.Terrain {
 				return hexmap.Terrain{ID: "terrain.air"}
 			}), hexmap.Prisms{})
 			return nil
 		},
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			for _, name := range []string{"fighter", "ally", "victim", "crawler", "relic", "clay", "stone"} {
 				q, ok := at[name]
 				if !ok {

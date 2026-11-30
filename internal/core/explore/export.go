@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 
@@ -66,13 +66,13 @@ func (p *pocketFixed) walledIn(cell api.Cell) bool {
 
 // regenerate rebuilds the deep from the new export count around the party's pocket, forgets what the
 // parties saw of it, and moves the bodies standing in it to open ground.
-func regenerate(w *sim.World, _ api.ExportBegan) {
+func regenerate(w *gameworld.World, _ api.ExportBegan) {
 	if err := regenerateDeep(w); err != nil {
 		w.Bus.Fail(fmt.Errorf("explore: export: %w", err))
 	}
 }
 
-func regenerateDeep(w *sim.World) error {
+func regenerateDeep(w *gameworld.World) error {
 	world := w.Content.World()
 	base := stateOf(w).world
 	if w.Map == nil || base == nil || world.Geography == "" {
@@ -98,7 +98,7 @@ func regenerateDeep(w *sim.World) error {
 // openPocket builds the pocket and its openings. A pocket with no opening gets a tunnel cut from the
 // party's ground to new ground.
 func openPocket(
-	w *sim.World, base *WorldSource, members []api.Cell, world content.WorldDef,
+	w *gameworld.World, base *WorldSource, members []api.Cell, world content.WorldDef,
 ) (*pocketFixed, []hexmap.ChunkKey, error) {
 	radius := world.PocketChunks
 	fixed, pocket, reached, err := buildPocket(w, base, members, world, radius)
@@ -122,7 +122,7 @@ func openPocket(
 // buildPocket snapshots the chunks within radius of the members and finds their openings, returning the
 // cells the party can walk to.
 func buildPocket(
-	w *sim.World, base *WorldSource, members []api.Cell, world content.WorldDef, radius int,
+	w *gameworld.World, base *WorldSource, members []api.Cell, world content.WorldDef, radius int,
 ) (*pocketFixed, []hexmap.ChunkKey, []api.Cell, error) {
 	pocket := pocketKeys(members, radius)
 	fixed := &pocketFixed{Fixed: base, chunks: make(map[hexmap.ChunkKey]*hexmap.Chunk, len(pocket))}
@@ -143,7 +143,7 @@ func buildPocket(
 
 // cutTunnel opens the shortest line of cells on one level from the reached region to a cell bordering new
 // ground, keeping the floor under every cell it opens.
-func cutTunnel(w *sim.World, fixed *pocketFixed, reached []api.Cell, bounds hexmap.Bounds) error {
+func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bounds hexmap.Bounds) error {
 	if len(reached) == 0 {
 		return errors.New("no ground to cut a tunnel from")
 	}
@@ -188,7 +188,7 @@ func cutTunnel(w *sim.World, fixed *pocketFixed, reached []api.Cell, bounds hexm
 }
 
 // carve opens every cell on the path from end back to the region.
-func carve(w *sim.World, parent map[api.Cell]api.Cell, end api.Cell, open hexmap.Terrain) error {
+func carve(w *gameworld.World, parent map[api.Cell]api.Cell, end api.Cell, open hexmap.Terrain) error {
 	for cell := end; parent[cell] != cell; cell = parent[cell] {
 		if err := w.Map.Set(cell, open); err != nil {
 			return err
@@ -198,7 +198,7 @@ func carve(w *sim.World, parent map[api.Cell]api.Cell, end api.Cell, open hexmap
 }
 
 // memberCells lists where every party member stands, by UID.
-func memberCells(w *sim.World) []api.Cell {
+func memberCells(w *gameworld.World) []api.Cell {
 	type member struct {
 		uid api.UID
 		at  api.Cell
@@ -263,7 +263,7 @@ func snapshot(m *hexmap.Map, key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 // pocketExits walks from the members over the old ground, inside the pocket, and picks up to most of the
 // standable cells that border new ground, spread evenly along the sorted list.
 func pocketExits(
-	w *sim.World, fixed *pocketFixed, members []api.Cell, bounds hexmap.Bounds, most int,
+	w *gameworld.World, fixed *pocketFixed, members []api.Cell, bounds hexmap.Bounds, most int,
 ) (exits, reached []api.Cell, err error) {
 	rules := stateOf(w).rules
 	topo := hexmap.Prisms{}
@@ -311,7 +311,7 @@ func pocketExits(
 }
 
 // forgetSeen drops every party's memory of chunks outside kept.
-func forgetSeen(w *sim.World, kept []hexmap.ChunkKey) {
+func forgetSeen(w *gameworld.World, kept []hexmap.ChunkKey) {
 	query := ecs.NewFilter1[comp.Seen](w.ECS).Query()
 	for query.Next() {
 		seen := query.Get()
@@ -323,7 +323,7 @@ func forgetSeen(w *sim.World, kept []hexmap.ChunkKey) {
 
 // relocate moves every body standing in new ground to the nearest free standable cell outside the pocket,
 // bodies in UID order.
-func relocate(w *sim.World, fixed *pocketFixed) error {
+func relocate(w *gameworld.World, fixed *pocketFixed) error {
 	type body struct {
 		entity ecs.Entity
 		uid    api.UID
@@ -350,7 +350,7 @@ func relocate(w *sim.World, fixed *pocketFixed) error {
 
 // nearestOpen finds the free standable cell nearest from, in rings of growing radius, ties by cell order.
 // A cell in the pocket does not count.
-func nearestOpen(w *sim.World, from api.Cell, self ecs.Entity, fixed *pocketFixed) (api.Cell, error) {
+func nearestOpen(w *gameworld.World, from api.Cell, self ecs.Entity, fixed *pocketFixed) (api.Cell, error) {
 	reach := 2 * hexmap.ChunkSize
 	for radius := range reach {
 		for _, cell := range w.Map.CellsIn(from.Hex, radius, from.Depth-radius, from.Depth+radius) {

@@ -1,4 +1,4 @@
-package rng
+package kernel
 
 import (
 	"fmt"
@@ -6,32 +6,33 @@ import (
 	"math/rand/v2"
 )
 
-// Generator draws numbers from a sequence that [Streams.Derived] fixed by its inputs. It is not a stream: it is
-// not registered or saved, and its methods are the only draws the core may make from it.
-type Generator struct {
+// Stream draws numbers from one deterministic sequence: a named stream of [Streams], or one that
+// [Streams.Derived] or [NewStream] fixed by its inputs, which is not registered or saved. Its methods
+// are the only draws the core may make.
+type Stream struct {
 	rand *rand.Rand
 }
 
 // Uint64 returns the next number in the sequence.
-func (g *Generator) Uint64() uint64 { return g.rand.Uint64() }
+func (s *Stream) Uint64() uint64 { return s.rand.Uint64() }
 
 // IntN returns a number in [0, n); n must be positive.
-func (g *Generator) IntN(n int) int { return g.rand.IntN(n) }
+func (s *Stream) IntN(n int) int { return s.rand.IntN(n) }
 
 // Float64 returns a number in [0, 1).
-func (g *Generator) Float64() float64 { return g.rand.Float64() }
+func (s *Stream) Float64() float64 { return s.rand.Float64() }
 
-// NewGenerator returns a generator seeded by both words, for callers outside the world that
-// need a reproducible sequence of their own.
-func NewGenerator(seed, stream uint64) *Generator {
-	return &Generator{rand: rand.New(rand.NewPCG(seed, stream))}
+// NewStream returns a stream seeded by both words, for callers outside the world that need a
+// reproducible sequence of their own.
+func NewStream(seed, stream uint64) *Stream {
+	return &Stream{rand: rand.New(rand.NewPCG(seed, stream))}
 }
 
-// stream pairs a generator with the PCG source behind it, so the source's
-// state can be saved and restored.
-type stream struct {
+// namedStream pairs a stream with the PCG source behind it, so the source's state can be saved and
+// restored.
+type namedStream struct {
 	source *rand.PCG
-	gen    *Generator
+	gen    *Stream
 }
 
 // Streams hands out one PCG stream per name, all derived from the world seed.
@@ -39,12 +40,12 @@ type stream struct {
 // may draw from it.
 type Streams struct {
 	seed    uint64
-	streams map[string]*stream
+	streams map[string]*namedStream
 }
 
-// New returns the streams for a world seed.
-func New(worldSeed uint64) *Streams {
-	return &Streams{seed: worldSeed, streams: make(map[string]*stream)}
+// NewStreams returns the streams for a world seed.
+func NewStreams(worldSeed uint64) *Streams {
+	return &Streams{seed: worldSeed, streams: make(map[string]*namedStream)}
 }
 
 // Seed returns the world seed the streams derive from.
@@ -52,17 +53,17 @@ func (s *Streams) Seed() uint64 { return s.seed }
 
 // Get returns the named stream, creating it on first use. The sequence depends
 // only on the world seed and the name, never on the order streams were created in.
-func (s *Streams) Get(name string) *Generator {
+func (s *Streams) Get(name string) *Stream {
 	if existing, ok := s.streams[name]; ok {
 		return existing.gen
 	}
 	return s.add(name, rand.NewPCG(s.seed, fnv64a(name))).gen
 }
 
-// Derived returns a fresh generator for (name, salt) that is not registered or
+// Derived returns a fresh stream for (name, salt) that is not registered or
 // saved: callers recreate it from the same inputs. Procgen uses ("procgen", exportCount).
-func (s *Streams) Derived(name string, salt uint64) *Generator {
-	return &Generator{rand: rand.New(rand.NewPCG(splitmix64(s.seed^salt), fnv64a(name)))}
+func (s *Streams) Derived(name string, salt uint64) *Stream {
+	return &Stream{rand: rand.New(rand.NewPCG(splitmix64(s.seed^salt), fnv64a(name)))}
 }
 
 // State returns the serialized state of every stream created with Get, keyed by name.
@@ -71,7 +72,7 @@ func (s *Streams) State() (map[string][]byte, error) {
 	for name, st := range s.streams {
 		data, err := st.source.MarshalBinary()
 		if err != nil {
-			return nil, fmt.Errorf("rng: marshal stream %q: %w", name, err)
+			return nil, fmt.Errorf("kernel: marshal stream %q: %w", name, err)
 		}
 		state[name] = data
 	}
@@ -81,20 +82,20 @@ func (s *Streams) State() (map[string][]byte, error) {
 // Restore replaces the streams with those in state, as returned by State.
 // Streams not in state are dropped and will restart from their seed on next use.
 func (s *Streams) Restore(state map[string][]byte) error {
-	restored := make(map[string]*stream, len(state))
+	restored := make(map[string]*namedStream, len(state))
 	for name, data := range state {
 		source := rand.NewPCG(0, 0)
 		if err := source.UnmarshalBinary(data); err != nil {
-			return fmt.Errorf("rng: restore stream %q: %w", name, err)
+			return fmt.Errorf("kernel: restore stream %q: %w", name, err)
 		}
-		restored[name] = &stream{source: source, gen: &Generator{rand: rand.New(source)}}
+		restored[name] = &namedStream{source: source, gen: &Stream{rand: rand.New(source)}}
 	}
 	s.streams = restored
 	return nil
 }
 
-func (s *Streams) add(name string, source *rand.PCG) *stream {
-	st := &stream{source: source, gen: &Generator{rand: rand.New(source)}}
+func (s *Streams) add(name string, source *rand.PCG) *namedStream {
+	st := &namedStream{source: source, gen: &Stream{rand: rand.New(source)}}
 	s.streams[name] = st
 	return st
 }

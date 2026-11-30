@@ -6,14 +6,14 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // exportDays advances world one day at a time, days times, and returns the day of each export.
-func exportDays(tb testing.TB, world *sim.World, clk *clock.Clock, days int) []int {
+func exportDays(tb testing.TB, world *gameworld.World, clk *clock.Clock, days int) []int {
 	tb.Helper()
 	var got []int
-	world.Bus.SubscribeAll("test.exports", func(_ *sim.World, ev api.Event) {
+	world.Bus.SubscribeAll("test.exports", func(_ *gameworld.World, ev api.Event) {
 		if began, ok := ev.(api.ExportBegan); ok {
 			got = append(got, began.Day)
 		}

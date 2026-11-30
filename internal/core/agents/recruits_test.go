@@ -14,8 +14,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 const (
@@ -26,7 +27,7 @@ const (
 type recruitFixture struct {
 	tb      testing.TB
 	g       *game.Game
-	w       *sim.World
+	w       *gameworld.World
 	guard   api.UID
 	started []api.ContentID
 }
@@ -35,16 +36,16 @@ func newRecruitFixture(tb testing.TB) *recruitFixture {
 	tb.Helper()
 	fx := &recruitFixture{tb: tb}
 	fx.g, fx.w, _ = gametest.New(tb, 1, nil, func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			setGround(w, floorGround())
-			sim.Subscribe(w.Bus, "test.started", func(_ *sim.World, e api.ActionStarted) {
+			kernel.Subscribe(w.Bus, "test.started", func(_ *gameworld.World, e api.ActionStarted) {
 				if e.Source == fx.guard {
 					fx.started = append(fx.started, e.Action)
 				}
 			})
 			return nil
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
 			guard, err := w.Spawn("template.person.guard", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 41, R: 44}}})
 			fx.guard = w.UIDOf(guard)

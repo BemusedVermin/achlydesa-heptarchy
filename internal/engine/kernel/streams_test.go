@@ -1,4 +1,4 @@
-package rng
+package kernel
 
 import (
 	"slices"
@@ -17,21 +17,21 @@ func draw(s *Streams, name string, n int) []uint64 {
 }
 
 func TestDifferentNamesDiffer(t *testing.T) {
-	s := New(7)
+	s := NewStreams(7)
 	if slices.Equal(draw(s, "a", 100), draw(s, "b", 100)) {
 		t.Fatal("different names gave identical sequences")
 	}
 }
 
 func TestStateRestoreContinues(t *testing.T) {
-	original := New(42)
+	original := NewStreams(42)
 	draw(original, "a", 10)
 	draw(original, "b", 25)
 	state, err := original.State()
 	if err != nil {
 		t.Fatal(err)
 	}
-	restored := New(42)
+	restored := NewStreams(42)
 	if err := restored.Restore(state); err != nil {
 		t.Fatal(err)
 	}
@@ -43,13 +43,13 @@ func TestStateRestoreContinues(t *testing.T) {
 }
 
 func TestRestoreRejectsBadState(t *testing.T) {
-	if err := New(1).Restore(map[string][]byte{"a": {1, 2, 3}}); err == nil {
+	if err := NewStreams(1).Restore(map[string][]byte{"a": {1, 2, 3}}); err == nil {
 		t.Fatal("expected error for corrupt state")
 	}
 }
 
 func TestDerived(t *testing.T) {
-	s := New(9)
+	s := NewStreams(9)
 	first := s.Derived("procgen", 1)
 	again := s.Derived("procgen", 1)
 	other := s.Derived("procgen", 2)
@@ -74,12 +74,12 @@ func TestProperties(t *testing.T) {
 			t.SkipNow()
 		}
 
-		if !slices.Equal(draw(New(seed), first, 50), draw(New(seed), first, 50)) {
+		if !slices.Equal(draw(NewStreams(seed), first, 50), draw(NewStreams(seed), first, 50)) {
 			t.Fatal("same seed and name diverged")
 		}
-		forward := New(seed)
+		forward := NewStreams(seed)
 		f1, f2 := draw(forward, first, 50), draw(forward, second, 50)
-		backward := New(seed)
+		backward := NewStreams(seed)
 		b2, b1 := draw(backward, second, 50), draw(backward, first, 50)
 		if !slices.Equal(f1, b1) || !slices.Equal(f2, b2) {
 			t.Fatal("creation order changed the sequences")

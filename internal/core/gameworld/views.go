@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"fmt"
@@ -31,10 +31,10 @@ func (v *Views) Register(b ViewBuilder) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if b.Build == nil {
-		return fmt.Errorf("sim: view builder %q has no Build func", b.Name)
+		return fmt.Errorf("gameworld: view builder %q has no Build func", b.Name)
 	}
 	if _, dup := v.builders[b.Name]; dup {
-		return fmt.Errorf("sim: duplicate view builder %q", b.Name)
+		return fmt.Errorf("gameworld: duplicate view builder %q", b.Name)
 	}
 	v.builders[b.Name] = b
 	return nil
@@ -58,7 +58,7 @@ func (v *Views) Build(w *World) (api.View, error) {
 	view := api.View{Tick: w.Now}
 	for _, name := range order {
 		if err := builders[name].Build(w, &view); err != nil {
-			return api.View{}, fmt.Errorf("sim: view builder %q: %w", name, err)
+			return api.View{}, fmt.Errorf("gameworld: view builder %q: %w", name, err)
 		}
 	}
 	return view, nil

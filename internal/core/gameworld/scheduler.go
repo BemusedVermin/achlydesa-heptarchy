@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"errors"
@@ -50,14 +50,14 @@ func (s *Scheduler) Register(sys System) error {
 	defer s.mu.Unlock()
 	switch {
 	case s.frozen:
-		return fmt.Errorf("sim: register system %q after freeze", sys.Name)
+		return fmt.Errorf("gameworld: register system %q after freeze", sys.Name)
 	case sys.Cadence >= cadenceCount:
-		return fmt.Errorf("sim: system %q has invalid cadence %d", sys.Name, sys.Cadence)
+		return fmt.Errorf("gameworld: system %q has invalid cadence %d", sys.Name, sys.Cadence)
 	case sys.Run == nil:
-		return fmt.Errorf("sim: system %q has no Run func", sys.Name)
+		return fmt.Errorf("gameworld: system %q has no Run func", sys.Name)
 	}
 	if _, dup := s.systems[sys.Name]; dup {
-		return fmt.Errorf("sim: duplicate system %q", sys.Name)
+		return fmt.Errorf("gameworld: duplicate system %q", sys.Name)
 	}
 	s.systems[sys.Name] = sys
 	return nil
@@ -73,7 +73,7 @@ func (s *Scheduler) Freeze() error {
 		for _, dep := range sys.After {
 			other, ok := s.systems[dep]
 			if ok && other.Cadence != sys.Cadence {
-				return fmt.Errorf("sim: system %q (cadence %d) runs after %q of another cadence (%d)",
+				return fmt.Errorf("gameworld: system %q (cadence %d) runs after %q of another cadence (%d)",
 					sys.Name, sys.Cadence, dep, other.Cadence)
 			}
 		}
@@ -108,11 +108,11 @@ func (s *Scheduler) Run(w *World, c Cadence) error {
 	s.mu.RLock()
 	if !s.frozen {
 		s.mu.RUnlock()
-		return errors.New("sim: run systems before freeze")
+		return errors.New("gameworld: run systems before freeze")
 	}
 	if c >= cadenceCount {
 		s.mu.RUnlock()
-		return fmt.Errorf("sim: invalid cadence %d", c)
+		return fmt.Errorf("gameworld: invalid cadence %d", c)
 	}
 	// After Freeze nothing changes, so the order is safe to use unlocked.
 	order := s.order[c]
@@ -121,10 +121,10 @@ func (s *Scheduler) Run(w *World, c Cadence) error {
 
 	for _, name := range order {
 		if err := systems[name].Run(w); err != nil {
-			return fmt.Errorf("sim: system %q: %w", name, err)
+			return fmt.Errorf("gameworld: system %q: %w", name, err)
 		}
 		if _, err := w.Bus.Drain(w); err != nil {
-			return fmt.Errorf("sim: after system %q: %w", name, err)
+			return fmt.Errorf("gameworld: after system %q: %w", name, err)
 		}
 	}
 	return nil

@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // MaxAITurns is the most non-player decisions one Run takes, so a world with no player cannot hang.
@@ -57,7 +57,7 @@ func FirstPart(channels []Channel) ecs.Entity {
 }
 
 // UIDs lists the UIDs of the channels' entities, in the channels' order.
-func UIDs(w *sim.World, channels []Channel) []api.UID {
+func UIDs(w *gameworld.World, channels []Channel) []api.UID {
 	uids := make([]api.UID, len(channels))
 	for i, c := range channels {
 		uids[i] = w.UIDOf(c.Entity)
@@ -95,12 +95,12 @@ func (q *queue) Pop() any {
 // state is everything timeline keeps in the world. It is an Ark resource, so sim never knows about it.
 type state struct {
 	cfg         content.TimelineConfig
-	channels    func(w *sim.World, body ecs.Entity) []Channel
-	usable      func(w *sim.World, body ecs.Entity, c Channel) bool
-	usableAll   func(w *sim.World, body ecs.Entity, channels []Channel) []bool
-	speed       func(w *sim.World, body ecs.Entity) (int, error)
-	visible     func(w *sim.World, body ecs.Entity) bool
-	halt        func(w *sim.World) bool
+	channels    func(w *gameworld.World, body ecs.Entity) []Channel
+	usable      func(w *gameworld.World, body ecs.Entity, c Channel) bool
+	usableAll   func(w *gameworld.World, body ecs.Entity, channels []Channel) []bool
+	speed       func(w *gameworld.World, body ecs.Entity) (int, error)
+	visible     func(w *gameworld.World, body ecs.Entity) bool
+	halt        func(w *gameworld.World) bool
 	controllers map[string]Controller
 	line        queue
 	// The tick of each body's one live slot; only ever looked up.
@@ -125,7 +125,7 @@ type state struct {
 }
 
 // stateOf returns the world's timeline state, creating it on first use.
-func stateOf(w *sim.World) *state {
+func stateOf(w *gameworld.World) *state {
 	res := ecs.NewResource[state](w.ECS)
 	if res.Has() {
 		return res.Get()
@@ -142,18 +142,18 @@ func stateOf(w *sim.World) *state {
 		parked:      ecs.NewMap[comp.Parked](w.ECS),
 		resolvers:   map[string]Resolver{},
 	}
-	st.channels = func(_ *sim.World, body ecs.Entity) []Channel {
+	st.channels = func(_ *gameworld.World, body ecs.Entity) []Channel {
 		return []Channel{{Entity: body, Tags: []string{bodyTag}}}
 	}
-	st.usable = func(*sim.World, ecs.Entity, Channel) bool { return true }
-	st.speed = func(*sim.World, ecs.Entity) (int, error) { return st.cfg.DefaultSpeed, nil }
-	st.visible = func(_ *sim.World, body ecs.Entity) bool { return st.members.Has(body) }
+	st.usable = func(*gameworld.World, ecs.Entity, Channel) bool { return true }
+	st.speed = func(*gameworld.World, ecs.Entity) (int, error) { return st.cfg.DefaultSpeed, nil }
+	st.visible = func(_ *gameworld.World, body ecs.Entity) bool { return st.members.Has(body) }
 	res.Add(st)
 	return st
 }
 
 // Channels lists a body's channels: the body first, then parts by UID.
-func Channels(w *sim.World, body ecs.Entity) []Channel {
+func Channels(w *gameworld.World, body ecs.Entity) []Channel {
 	st := stateOf(w)
 	channels := slices.Clone(st.channels(w, body))
 	for i := range channels {
@@ -167,7 +167,7 @@ func Channels(w *sim.World, body ecs.Entity) []Channel {
 	return channels
 }
 
-func compareChannels(w *sim.World, body ecs.Entity, a, b Channel) int {
+func compareChannels(w *gameworld.World, body ecs.Entity, a, b Channel) int {
 	rank := func(c Channel) int {
 		if c.Entity == body {
 			return 0
@@ -182,7 +182,7 @@ func compareChannels(w *sim.World, body ecs.Entity, a, b Channel) int {
 }
 
 // busyUntil is the tick c is free again: now when it is free already.
-func (st *state) busyUntil(w *sim.World, c Channel) int64 {
+func (st *state) busyUntil(w *gameworld.World, c Channel) int64 {
 	if w.ECS.Alive(c.Entity) && st.busy.Has(c.Entity) {
 		return max(st.busy.Get(c.Entity).Until, w.Now)
 	}
@@ -190,10 +190,10 @@ func (st *state) busyUntil(w *sim.World, c Channel) int64 {
 }
 
 // Free reports whether the channel is not busy at the current tick.
-func Free(w *sim.World, c Channel) bool { return stateOf(w).busyUntil(w, c) <= w.Now }
+func Free(w *gameworld.World, c Channel) bool { return stateOf(w).busyUntil(w, c) <= w.Now }
 
 // StepTicks is the base ticks a step keeps a body's channels busy, from its speed.
-func StepTicks(w *sim.World, body ecs.Entity) (int64, error) {
+func StepTicks(w *gameworld.World, body ecs.Entity) (int64, error) {
 	speed, err := Speed(w, body)
 	if err != nil {
 		return 0, err
@@ -211,7 +211,7 @@ func StepTicks(w *sim.World, body ecs.Entity) (int64, error) {
 // decisionTick is when body next decides: the later of its WaitUntil and the earliest time a usable
 // channel is free (now, if one is free already). If no channel is usable it uses all of them, so a
 // body that can do nothing still gets to wait.
-func (st *state) decisionTick(w *sim.World, body ecs.Entity) int64 {
+func (st *state) decisionTick(w *gameworld.World, body ecs.Entity) int64 {
 	channels := Channels(w, body)
 	usable := make([]Channel, 0, len(channels))
 	var flags []bool
@@ -241,7 +241,7 @@ func (st *state) decisionTick(w *sim.World, body ecs.Entity) int64 {
 }
 
 // schedule gives body a live slot at its current decision tick, replacing any other.
-func (st *state) schedule(w *sim.World, body ecs.Entity) {
+func (st *state) schedule(w *gameworld.World, body ecs.Entity) {
 	if st.parked.Has(body) {
 		return
 	}
@@ -254,7 +254,7 @@ func (st *state) schedule(w *sim.World, body ecs.Entity) {
 }
 
 // live reports whether s is still the body's live slot.
-func (st *state) live(w *sim.World, s slot) bool {
+func (st *state) live(w *gameworld.World, s slot) bool {
 	if !w.ECS.Alive(s.e) || !st.actors.Has(s.e) || st.parked.Has(s.e) {
 		return false
 	}
@@ -264,7 +264,7 @@ func (st *state) live(w *sim.World, s slot) bool {
 
 // pop removes and returns the body with the earliest live slot (ties by UID). A slot whose decision
 // tick has moved since it was queued is requeued rather than dropped.
-func (st *state) pop(w *sim.World) (ecs.Entity, bool) {
+func (st *state) pop(w *gameworld.World) (ecs.Entity, bool) {
 	for st.line.Len() > 0 {
 		next := heap.Pop(&st.line).(slot)
 		if !st.live(w, next) {
@@ -283,7 +283,7 @@ func (st *state) pop(w *sim.World) (ecs.Entity, bool) {
 }
 
 // peekTick is the tick of the earliest decision, discarding stale entries as pop does.
-func (st *state) peekTick(w *sim.World) (int64, bool) {
+func (st *state) peekTick(w *gameworld.World) (int64, bool) {
 	for st.line.Len() > 0 {
 		next := st.line[0]
 		if !st.live(w, next) {
@@ -302,7 +302,7 @@ func (st *state) peekTick(w *sim.World) (int64, bool) {
 }
 
 // Current returns the body that is deciding now: it has a free usable channel at this tick.
-func Current(w *sim.World) (ecs.Entity, bool) {
+func Current(w *gameworld.World) (ecs.Entity, bool) {
 	st := stateOf(w)
 	if st.hasCurrent && w.ECS.Alive(st.current) && st.actors.Has(st.current) &&
 		st.decisionTick(w, st.current) <= w.Now {
@@ -312,7 +312,7 @@ func Current(w *sim.World) (ecs.Entity, bool) {
 }
 
 // checkChannel returns the channel's body, or an error if the channel can't be used.
-func (st *state) checkChannel(w *sim.World, c Channel, ticks int64) (ecs.Entity, error) {
+func (st *state) checkChannel(w *gameworld.World, c Channel, ticks int64) (ecs.Entity, error) {
 	body := c.body()
 	switch {
 	case ticks < 1:
@@ -324,7 +324,7 @@ func (st *state) checkChannel(w *sim.World, c Channel, ticks int64) (ecs.Entity,
 }
 
 // Occupy makes a channel busy for ticks from now and reschedules its body. The channel must be free.
-func Occupy(w *sim.World, c Channel, ticks int64) error {
+func Occupy(w *gameworld.World, c Channel, ticks int64) error {
 	st := stateOf(w)
 	body, err := st.checkChannel(w, c, ticks)
 	if err != nil {
@@ -342,19 +342,19 @@ func Occupy(w *sim.World, c Channel, ticks int64) error {
 
 // Extend adds ticks to a channel's busy time, counting from now if it is free, and reschedules its body.
 // It leaves alone whether a lock holds the channel; use Lock for that.
-func Extend(w *sim.World, c Channel, ticks int64) error { return extend(w, c, ticks, false) }
+func Extend(w *gameworld.World, c Channel, ticks int64) error { return extend(w, c, ticks, false) }
 
 // Lock is Extend for the lock effect: the channel then counts as held (see Locked) until its busy
 // time ends or it is released.
-func Lock(w *sim.World, c Channel, ticks int64) error { return extend(w, c, ticks, true) }
+func Lock(w *gameworld.World, c Channel, ticks int64) error { return extend(w, c, ticks, true) }
 
 // Locked reports whether the channel is busy because a lock holds it, not because of its own action.
-func Locked(w *sim.World, c Channel) bool {
+func Locked(w *gameworld.World, c Channel) bool {
 	st := stateOf(w)
 	return w.ECS.Alive(c.Entity) && st.busy.Has(c.Entity) && !Free(w, c) && st.busy.Get(c.Entity).Locked
 }
 
-func extend(w *sim.World, c Channel, ticks int64, locked bool) error {
+func extend(w *gameworld.World, c Channel, ticks int64, locked bool) error {
 	st := stateOf(w)
 	body, err := st.checkChannel(w, c, ticks)
 	if err != nil {
@@ -368,7 +368,7 @@ func extend(w *sim.World, c Channel, ticks int64, locked bool) error {
 
 // setBusy records the busy time. A lock flag left from busy time that has already ended is dropped;
 // an active one stays unless this call sets it.
-func (st *state) setBusy(w *sim.World, e ecs.Entity, until int64, locked bool) {
+func (st *state) setBusy(w *gameworld.World, e ecs.Entity, until int64, locked bool) {
 	if st.busy.Has(e) {
 		busy := st.busy.Get(e)
 		busy.Locked = locked || (busy.Locked && busy.Until > w.Now)
@@ -379,7 +379,7 @@ func (st *state) setBusy(w *sim.World, e ecs.Entity, until int64, locked bool) {
 }
 
 // waitUntil sets the body's WaitUntil and reschedules it.
-func (st *state) waitUntil(w *sim.World, body ecs.Entity, tick int64) {
+func (st *state) waitUntil(w *gameworld.World, body ecs.Entity, tick int64) {
 	st.actors.Get(body).WaitUntil = tick
 	st.changes++
 	st.schedule(w, body)
@@ -389,7 +389,7 @@ func (st *state) waitUntil(w *sim.World, body ecs.Entity, tick int64) {
 // next tick, so waiting always moves time on. Entries of sleeping bodies (whose last decision only
 // waited) are skipped, so bodies that do nothing don't wake each other a tick at a time. With no
 // other entry it is the next tick.
-func (st *state) nextOtherEntry(w *sim.World, body ecs.Entity) int64 {
+func (st *state) nextOtherEntry(w *gameworld.World, body ecs.Entity) int64 {
 	best := w.Now + 1
 	found := false
 	for _, s := range st.line {
@@ -405,7 +405,7 @@ func (st *state) nextOtherEntry(w *sim.World, body ecs.Entity) int64 {
 
 // Run plays the timeline forward until a player body decides, and returns it: the zero entity when
 // SetHalt's check holds. It errors after MaxAITurns non-player decisions.
-func Run(w *sim.World, clk *clock.Clock) (current ecs.Entity, err error) {
+func Run(w *gameworld.World, clk *clock.Clock) (current ecs.Entity, err error) {
 	st := stateOf(w)
 	aiTurns := 0
 	for {
@@ -418,7 +418,7 @@ func Run(w *sim.World, clk *clock.Clock) (current ecs.Entity, err error) {
 		}
 		if st.systemsDue {
 			st.systemsDue = false
-			if err := w.Systems.Run(w, sim.PerEntry); err != nil {
+			if err := w.Systems.Run(w, gameworld.PerEntry); err != nil {
 				return ecs.Entity{}, fmt.Errorf("timeline: per-entry systems: %w", err)
 			}
 		}
@@ -452,7 +452,7 @@ func Run(w *sim.World, clk *clock.Clock) (current ecs.Entity, err error) {
 }
 
 // open moves the clock to body's decision and announces it.
-func (st *state) open(w *sim.World, clk *clock.Clock, body ecs.Entity) error {
+func (st *state) open(w *gameworld.World, clk *clock.Clock, body ecs.Entity) error {
 	if tick := st.decisionTick(w, body); tick > w.Now {
 		if err := clk.Advance(w, tick-w.Now); err != nil {
 			return err
@@ -470,7 +470,7 @@ func (st *state) open(w *sim.World, clk *clock.Clock, body ecs.Entity) error {
 // decide runs a non-player body's controller, and makes the body wait if it did nothing. A
 // controller that hands the body off without acting lets the next one decide at once, up to
 // maxHandOffs times, so two controllers handing back and forth cannot loop.
-func (st *state) decide(w *sim.World, body ecs.Entity, name string) error {
+func (st *state) decide(w *gameworld.World, body ecs.Entity, name string) error {
 	for handOffs := 0; ; handOffs++ {
 		controller, ok := st.controllers[name]
 		if !ok {
@@ -502,7 +502,7 @@ func (st *state) decide(w *sim.World, body ecs.Entity, name string) error {
 }
 
 // Release frees a busy channel at once and reschedules its body. A free channel is left alone.
-func Release(w *sim.World, c Channel) error {
+func Release(w *gameworld.World, c Channel) error {
 	st := stateOf(w)
 	body, err := st.checkChannel(w, c, 1)
 	if err != nil {
@@ -520,7 +520,7 @@ func Release(w *sim.World, c Channel) error {
 // changes, such as when parts are lost or attached. Deciding also takes a body off the timeline
 // until it acts or waits, so a body whose controller changed while the player was deciding for it
 // needs this to be decided for again. A body with no Actor is left alone.
-func Reschedule(w *sim.World, body ecs.Entity) {
+func Reschedule(w *gameworld.World, body ecs.Entity) {
 	st := stateOf(w)
 	if w.ECS.Alive(body) && st.actors.Has(body) {
 		st.schedule(w, body)
@@ -529,7 +529,7 @@ func Reschedule(w *sim.World, body ecs.Entity) {
 
 // Park takes a body off the timeline: it has no entry and no controller decides for it until
 // [Unpark], though its channels stay busy as they were. A body with no Actor is left alone.
-func Park(w *sim.World, body ecs.Entity) {
+func Park(w *gameworld.World, body ecs.Entity) {
 	st := stateOf(w)
 	if !w.ECS.Alive(body) || !st.actors.Has(body) || st.parked.Has(body) {
 		return
@@ -544,7 +544,7 @@ func Park(w *sim.World, body ecs.Entity) {
 }
 
 // Unpark puts a parked body back on the timeline at its decision tick.
-func Unpark(w *sim.World, body ecs.Entity) {
+func Unpark(w *gameworld.World, body ecs.Entity) {
 	st := stateOf(w)
 	if !w.ECS.Alive(body) || !st.parked.Has(body) {
 		return
@@ -554,4 +554,4 @@ func Unpark(w *sim.World, body ecs.Entity) {
 }
 
 // Speed is the body's speed from the world's speed hook; an error is a content bug.
-func Speed(w *sim.World, body ecs.Entity) (int, error) { return stateOf(w).speed(w, body) }
+func Speed(w *gameworld.World, body ecs.Entity) (int, error) { return stateOf(w).speed(w, body) }

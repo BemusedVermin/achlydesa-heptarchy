@@ -12,25 +12,25 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // Install registers the spawners that give templates their starting inventory and their source, and
 // the per-phase system that refills sources.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("inventory: install: world has no content")
 	}
-	if err := w.RegisterSpawner(sim.Spawner{Name: "inventory", Apply: spawnInventory}); err != nil {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: "inventory", Apply: spawnInventory}); err != nil {
 		return err
 	}
-	if err := w.RegisterSpawner(sim.Spawner{Name: "source", Apply: spawnSource}); err != nil {
+	if err := w.RegisterSpawner(gameworld.Spawner{Name: "source", Apply: spawnSource}); err != nil {
 		return err
 	}
-	return w.Systems.Register(sim.System{Name: RefillSystem, Cadence: sim.PerPhase, Run: refill})
+	return w.Systems.Register(gameworld.System{Name: RefillSystem, Cadence: gameworld.PerPhase, Run: refill})
 }
 
-func spawnInventory(w *sim.World, holder ecs.Entity, t content.Template) error {
+func spawnInventory(w *gameworld.World, holder ecs.Entity, t content.Template) error {
 	if t.Container {
 		if inventories := ecs.NewMap[comp.Inventory](w.ECS); !inventories.Has(holder) {
 			inventories.Add(holder, &comp.Inventory{Capacity: t.Capacity})
@@ -51,7 +51,7 @@ func compareKey(a, b comp.ItemStack) int {
 
 // Add puts the stack in the holder's inventory, merging with the stack of the same item and owner and
 // adding comp.Inventory if the holder has none. A stack with no items in it changes nothing.
-func Add(w *sim.World, holder ecs.Entity, s comp.ItemStack) {
+func Add(w *gameworld.World, holder ecs.Entity, s comp.ItemStack) {
 	if s.Count <= 0 || !w.ECS.Alive(holder) {
 		return
 	}
@@ -70,7 +70,7 @@ func Add(w *sim.World, holder ecs.Entity, s comp.ItemStack) {
 
 // Take removes n of the item from the inventory. It returns false, and changes nothing, if the inventory
 // holds fewer than n. Taking nothing (n <= 0) succeeds.
-func Take(w *sim.World, holder ecs.Entity, item api.ContentID, boundTo api.UID, n int) bool {
+func Take(w *gameworld.World, holder ecs.Entity, item api.ContentID, boundTo api.UID, n int) bool {
 	if n <= 0 {
 		return true
 	}
@@ -92,7 +92,7 @@ func Take(w *sim.World, holder ecs.Entity, item api.ContentID, boundTo api.UID, 
 
 // HolderOf is who keeps the body's inventory: its party when it is a member, otherwise itself. A body
 // that is gone has no holder (the zero entity).
-func HolderOf(w *sim.World, body ecs.Entity) ecs.Entity {
+func HolderOf(w *gameworld.World, body ecs.Entity) ecs.Entity {
 	if !w.Alive(body) {
 		return ecs.Entity{}
 	}
@@ -104,7 +104,7 @@ func HolderOf(w *sim.World, body ecs.Entity) ecs.Entity {
 
 // Usable counts, per item, the stacks in the inventory of the body's holder that can be used on the
 // target: unbound stacks, and stacks bound to the target. With no target every stack counts.
-func Usable(w *sim.World, body, target ecs.Entity) map[string]int {
+func Usable(w *gameworld.World, body, target ecs.Entity) map[string]int {
 	out := map[string]int{}
 	holder := HolderOf(w, body)
 	inventories := ecs.NewMap[comp.Inventory](w.ECS)
@@ -147,7 +147,7 @@ func total(held *comp.Inventory) int {
 }
 
 // Count is how many of the item the holder carries.
-func Count(w *sim.World, holder ecs.Entity, item api.ContentID, boundTo api.UID) int {
+func Count(w *gameworld.World, holder ecs.Entity, item api.ContentID, boundTo api.UID) int {
 	inventories := ecs.NewMap[comp.Inventory](w.ECS)
 	if !w.ECS.Alive(holder) || !inventories.Has(holder) {
 		return 0

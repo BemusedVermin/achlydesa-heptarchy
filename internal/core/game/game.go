@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -28,15 +28,15 @@ type Config struct {
 	// Install, when set, runs after the standard packages are installed and before the scheduler
 	// freezes. Tests and the harness use it to register hooks. It runs in New and in Load, so it
 	// must not spawn entities.
-	Install func(w *sim.World, clk *clock.Clock) error
+	Install func(w *gameworld.World, clk *clock.Clock) error
 	// Spawn, when set, runs after Install and adds the entities a scenario needs, such as a test
 	// actor. New runs it; Load skips it, because the save holds the entities.
-	Spawn func(w *sim.World, clk *clock.Clock) error
+	Spawn func(w *gameworld.World, clk *clock.Clock) error
 }
 
 // Game is one running game. It is not safe for concurrent use.
 type Game struct {
-	world   *sim.World
+	world   *gameworld.World
 	clock   *clock.Clock
 	history []api.Command
 	// events are those delivered since the last Apply returned.
@@ -49,7 +49,7 @@ type Game struct {
 // New builds a game from cfg, installs every package, and plays the timeline forward to the first
 // player decision.
 func New(cfg Config) (*Game, error) {
-	g, err := build(cfg, func(w *sim.World) error {
+	g, err := build(cfg, func(w *gameworld.World) error {
 		if err := explore.Start(w); err != nil {
 			return fmt.Errorf("game: start: %w", err)
 		}
@@ -73,11 +73,11 @@ func New(cfg Config) (*Game, error) {
 
 // build is the path New and Load share: an empty world with every package installed, the content
 // checked and the scheduler frozen. scenario fills the world with its first entities and maps.
-func build(cfg Config, scenario func(w *sim.World) error, spawn func(*sim.World, *clock.Clock) error) (*Game, error) {
+func build(cfg Config, scenario func(w *gameworld.World) error, spawn func(*gameworld.World, *clock.Clock) error) (*Game, error) {
 	if cfg.Content == nil {
 		return nil, errors.New("game: no content")
 	}
-	g := &Game{world: sim.NewWorld(cfg.Seed), clock: clock.New(cfg.Content.Calendar())}
+	g := &Game{world: gameworld.NewWorld(cfg.Seed), clock: clock.New(cfg.Content.Calendar())}
 	g.world.Content = cfg.Content
 	if err := g.installLog(); err != nil {
 		return nil, fmt.Errorf("game: %w", err)
@@ -117,13 +117,13 @@ func build(cfg Config, scenario func(w *sim.World) error, spawn func(*sim.World,
 // primitives and references, action choice providers, and the planners and pickers minds name. It
 // starts no scenario, so the start place and party are not checked.
 func Validate(reg *content.Registry) error {
-	_, err := build(Config{Content: reg}, func(*sim.World) error { return nil }, nil)
+	_, err := build(Config{Content: reg}, func(*gameworld.World) error { return nil }, nil)
 	return err
 }
 
 // validateContent runs the content checks that need the packages installed: effect primitives and
 // references, action choice providers, and the planners and pickers minds name.
-func validateContent(w *sim.World) error {
+func validateContent(w *gameworld.World) error {
 	if err := effects.ValidateContent(w); err != nil {
 		return err
 	}

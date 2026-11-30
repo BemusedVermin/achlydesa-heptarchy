@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"fmt"
@@ -25,7 +25,7 @@ func sortByAfter(kind string, items []orderItem) ([]string, error) {
 	for _, item := range items {
 		for _, dep := range item.after {
 			if _, ok := byName[dep]; !ok {
-				return nil, fmt.Errorf("sim: %s %q runs after unknown %s %q", kind, item.name, kind, dep)
+				return nil, fmt.Errorf("gameworld: %s %q runs after unknown %s %q", kind, item.name, kind, dep)
 			}
 			pending[item.name]++
 			dependents[dep] = append(dependents[dep], item.name)
@@ -58,7 +58,7 @@ func sortByAfter(kind string, items []orderItem) ([]string, error) {
 			}
 		}
 		slices.Sort(stuck)
-		return nil, fmt.Errorf("sim: cycle among %ss: %s", kind, strings.Join(stuck, ", "))
+		return nil, fmt.Errorf("gameworld: cycle among %ss: %s", kind, strings.Join(stuck, ", "))
 	}
 	return order, nil
 }

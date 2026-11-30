@@ -1,13 +1,23 @@
-package sim
+package gameworld
 
 import (
 	"errors"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func noop(*World) error { return nil }
+
+type pingEvent struct{ N int }
+
+func (pingEvent) EventKind() string { return "test.ping" }
+
+type pongEvent struct{}
+
+func (pongEvent) EventKind() string { return "test.pong" }
 
 func TestSchedulerOrderIsStable(t *testing.T) {
 	want := []string{"a.a", "b.b", "c.c", "d.d"}
@@ -107,7 +117,7 @@ func TestSchedulerLifecycleErrors(t *testing.T) {
 func TestSchedulerRunDrainsBusAndStopsOnError(t *testing.T) {
 	w := NewWorld(1)
 	var trace []string
-	Subscribe(w.Bus, "trace", func(_ *World, _ pongEvent) { trace = append(trace, "event") })
+	kernel.Subscribe(w.Bus, "trace", func(_ *World, _ pongEvent) { trace = append(trace, "event") })
 	boom := errors.New("boom")
 	register := func(sys System) {
 		t.Helper()

@@ -14,8 +14,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 
@@ -29,7 +29,7 @@ type state struct {
 	pocket *pocketFixed
 }
 
-func stateOf(w *sim.World) *state {
+func stateOf(w *gameworld.World) *state {
 	res := ecs.NewResource[state](w.ECS)
 	if res.Has() {
 		return res.Get()
@@ -44,7 +44,7 @@ func stateOf(w *sim.World) *state {
 
 // membersOf lists the members of a party in party order: the leader first, each follower behind the
 // member it follows. Anyone the order does not name comes last, by UID.
-func membersOf(w *sim.World, party ecs.Entity) []ecs.Entity {
+func membersOf(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	members := anatomy.Members(w, party)
 	rank := map[api.UID]int{}
 	if parties := ecs.NewMap[comp.Party](w.ECS); w.Alive(party) && parties.Has(party) {
@@ -63,7 +63,7 @@ func membersOf(w *sim.World, party ecs.Entity) []ecs.Entity {
 }
 
 // bodyAt returns the body standing in the cell, other than except. With several, the lowest UID.
-func bodyAt(w *sim.World, cell api.Cell, except ecs.Entity) (ecs.Entity, bool) {
+func bodyAt(w *gameworld.World, cell api.Cell, except ecs.Entity) (ecs.Entity, bool) {
 	var found ecs.Entity
 	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
 	for query.Next() {
@@ -80,7 +80,7 @@ func bodyAt(w *sim.World, cell api.Cell, except ecs.Entity) (ecs.Entity, bool) {
 }
 
 // markSeen records cells a party has seen. cells need not be sorted.
-func markSeen(w *sim.World, party ecs.Entity, cells []api.Cell) {
+func markSeen(w *gameworld.World, party ecs.Entity, cells []api.Cell) {
 	seen := ecs.NewMap[comp.Seen](w.ECS)
 	if !seen.Has(party) {
 		seen.Add(party, &comp.Seen{})
@@ -109,7 +109,7 @@ func compareSeenChunk(chunk comp.SeenChunk, key hexmap.ChunkKey) int {
 }
 
 // seenIn returns the cells a party has seen, sorted by depth, then R, then Q.
-func seenIn(w *sim.World, party ecs.Entity) []api.Cell {
+func seenIn(w *gameworld.World, party ecs.Entity) []api.Cell {
 	seen := ecs.NewMap[comp.Seen](w.ECS)
 	if !w.Alive(party) || !seen.Has(party) {
 		return nil
@@ -129,7 +129,7 @@ func seenIn(w *sim.World, party ecs.Entity) []api.Cell {
 	return out
 }
 
-func sightOf(w *sim.World, pos comp.Pos) ([]api.Cell, error) {
+func sightOf(w *gameworld.World, pos comp.Pos) ([]api.Cell, error) {
 	if w.Map == nil {
 		return nil, nil
 	}
@@ -142,7 +142,7 @@ func sightOf(w *sim.World, pos comp.Pos) ([]api.Cell, error) {
 }
 
 // partySight is every cell any member of the party can see now.
-func partySight(w *sim.World, party ecs.Entity) (map[api.Cell]bool, error) {
+func partySight(w *gameworld.World, party ecs.Entity) (map[api.Cell]bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	out := map[api.Cell]bool{}
 	for _, member := range membersOf(w, party) {
@@ -161,21 +161,21 @@ func partySight(w *sim.World, party ecs.Entity) (map[api.Cell]bool, error) {
 }
 
 // templateName is the text ID that names a body, "text.template.<template without its prefix>".
-func templateName(w *sim.World, e ecs.Entity) api.Text {
+func templateName(w *gameworld.World, e ecs.Entity) api.Text {
 	return w.Content.TemplateName(w.TemplateOf(e))
 }
 
 // LoadWorld builds the world's cells from content, without starting a game. Loading a save calls
 // it instead of Start, then reapplies the saved edits. w.ExportCount must already hold the saved count,
 // and pocket is the saved pocket, zero before the first export.
-func LoadWorld(w *sim.World, pocket Pocket) error {
+func LoadWorld(w *gameworld.World, pocket Pocket) error {
 	_, err := buildWorld(w, pocket)
 	return err
 }
 
 // buildWorld sets w.Map to the cells of the content's world and places, bounded by the world's
 // size. Content with no world leaves w.Map nil.
-func buildWorld(w *sim.World, saved Pocket) (*WorldSource, error) {
+func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
 	if w.Content == nil {
 		return nil, errors.New("explore: start: world has no content")
 	}
@@ -210,7 +210,7 @@ func buildWorld(w *sim.World, saved Pocket) (*WorldSource, error) {
 
 // setGraph points the world's chunk graph, an Ark resource other packages read, at the ground cells builds,
 // dropping every summary of the ground before.
-func setGraph(w *sim.World, cells hexmap.Source, src *WorldSource) {
+func setGraph(w *gameworld.World, cells hexmap.Source, src *WorldSource) {
 	res := ecs.NewResource[worldgen.Graph](w.ECS)
 	exportCount := uint64(max(w.ExportCount, 0))
 	if res.Has() {
@@ -228,7 +228,7 @@ func setGraph(w *sim.World, cells hexmap.Source, src *WorldSource) {
 
 // Start builds the world and, when the content has a start scenario, spawns the start party on its
 // mark, then every place's spawns and landmark marks. game.New calls it once, after Install.
-func Start(w *sim.World) error {
+func Start(w *gameworld.World) error {
 	src, err := buildWorld(w, Pocket{})
 	if err != nil || src == nil {
 		return err
@@ -260,7 +260,7 @@ func Start(w *sim.World) error {
 
 // spawnParty spawns the template's party. The leader stands on the mark; each other member stands
 // on the nearest free standable cell, nearest in steps.
-func spawnParty(w *sim.World, mark api.Cell, template api.ContentID) error {
+func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error {
 	party, err := w.Spawn(template, nil)
 	if err != nil {
 		return fmt.Errorf("explore: start party: %w", err)

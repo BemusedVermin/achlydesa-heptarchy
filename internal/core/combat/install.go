@@ -8,15 +8,16 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 const expireSystem = "combat.expire_statuses"
 
 // Install registers the combat events, the primitives and the system that expires statuses. It
 // needs effects installed first.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	for _, register := range []func(*api.Codec) error{
 		api.RegisterEvent[api.PartDamaged],
 		api.RegisterEvent[api.PartSevered],
@@ -35,7 +36,7 @@ func Install(w *sim.World) error {
 	if err := installSides(w); err != nil {
 		return err
 	}
-	return w.Systems.Register(sim.System{Name: expireSystem, Cadence: sim.PerEntry, Run: expireStatuses})
+	return w.Systems.Register(gameworld.System{Name: expireSystem, Cadence: gameworld.PerEntry, Run: expireStatuses})
 }
 
 func primitives() []effects.Primitive {
@@ -81,7 +82,7 @@ func primitives() []effects.Primitive {
 	}
 }
 
-func installSides(w *sim.World) error {
+func installSides(w *gameworld.World) error {
 	for _, register := range []func(*api.Codec) error{
 		api.RegisterEvent[api.AlertStarted],
 		api.RegisterEvent[api.AlertEnded],
@@ -94,7 +95,7 @@ func installSides(w *sim.World) error {
 		}
 	}
 	err := w.RegisterSpawner(
-		sim.Spawner{Name: "allegiance", Apply: func(w *sim.World, e ecs.Entity, t content.Template) error {
+		gameworld.Spawner{Name: "allegiance", Apply: func(w *gameworld.World, e ecs.Entity, t content.Template) error {
 			if t.Faction != nil {
 				ecs.NewMap[comp.Allegiance](w.ECS).Add(e, &comp.Allegiance{Faction: *t.Faction})
 			}
@@ -113,12 +114,12 @@ func installSides(w *sim.World) error {
 	if err := RegisterChooser(w, scoreChooser, ScoreChooser{}); err != nil {
 		return err
 	}
-	if err := w.Views.Register(sim.ViewBuilder{Name: bodiesView, Build: buildBodies}); err != nil {
+	if err := w.Views.Register(gameworld.ViewBuilder{Name: bodiesView, Build: buildBodies}); err != nil {
 		return err
 	}
 	effects.SetHostile(w, anatomy.Hostile)
 	timeline.SetHalt(w, PartyWiped)
-	sim.Subscribe(w.Bus, "combat.death", onPartDamaged)
-	sim.Subscribe(w.Bus, "combat.death_severed", onPartSevered)
-	return w.Systems.Register(sim.System{Name: alertSystem, Cadence: sim.PerEntry, Run: alert})
+	kernel.Subscribe(w.Bus, "combat.death", onPartDamaged)
+	kernel.Subscribe(w.Bus, "combat.death_severed", onPartSevered)
+	return w.Systems.Register(gameworld.System{Name: alertSystem, Cadence: gameworld.PerEntry, Run: alert})
 }

@@ -8,8 +8,9 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // swing is a resolver that logs each landing as "<tick>:<seq>".
@@ -25,25 +26,25 @@ func pendingFixture(t *testing.T) (*fixture, ecs.Entity, *swing) {
 	player := fx.spawn(t, timeline.PlayerController, 2)
 	log := &swing{}
 	err := timeline.RegisterResolver(fx.w, "test.swing", timeline.Resolver{
-		Resolve: func(w *sim.World, e ecs.Entity) error {
+		Resolve: func(w *gameworld.World, e ecs.Entity) error {
 			p := ecs.NewMap[comp.Pending](w.ECS).Get(e)
 			log.log = append(log.log, tickSeq(w.Now, p.Seq))
 			return nil
 		},
-		Label: func(*sim.World, ecs.Entity) string { return "a swing" },
+		Label: func(*gameworld.World, ecs.Entity) string { return "a swing" },
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sim.Subscribe(
+	kernel.Subscribe(
 		fx.w.Bus,
 		"test.landed",
-		func(_ *sim.World, e api.ActionLanded) { log.events = append(log.events, e) },
+		func(_ *gameworld.World, e api.ActionLanded) { log.events = append(log.events, e) },
 	)
-	sim.Subscribe(
+	kernel.Subscribe(
 		fx.w.Bus,
 		"test.canceled",
-		func(_ *sim.World, e api.ActionCanceled) { log.events = append(log.events, e) },
+		func(_ *gameworld.World, e api.ActionCanceled) { log.events = append(log.events, e) },
 	)
 	if _, err := timeline.Run(fx.w, fx.clk); err != nil || fx.w.Now != 0 {
 		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now, err)
@@ -101,7 +102,7 @@ func TestScheduleRejectsBadInput(t *testing.T) {
 	err := timeline.RegisterResolver(
 		fx.w,
 		"test.swing",
-		timeline.Resolver{Resolve: func(*sim.World, ecs.Entity) error { return nil }},
+		timeline.Resolver{Resolve: func(*gameworld.World, ecs.Entity) error { return nil }},
 	)
 	if err == nil {
 		t.Error("a duplicate resolver should fail")

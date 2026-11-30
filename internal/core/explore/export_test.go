@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 var exportRules = hexmap.StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
@@ -26,7 +26,7 @@ type exportOutcome struct {
 // exportWorld is a small generated world with the party standing in the deep, away from every place.
 type exportWorld struct {
 	t        *testing.T
-	w        *sim.World
+	w        *gameworld.World
 	g        *game.Game
 	cfg      game.Config
 	src      *explore.WorldSource

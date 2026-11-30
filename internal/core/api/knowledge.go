@@ -1,6 +1,6 @@
 package api
 
-import "strings"
+import "github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // Kinds of the events the fact store publishes.
 const (
@@ -9,20 +9,7 @@ const (
 )
 
 // Fact is one thing a knower holds to be true about a subject.
-type Fact struct {
-	// Who or what the fact is about; 0 for a fact about a cell
-	Subject UID `json:"subject"`
-	// Cell is the cell a fact about a place is about, such as how decayed its ground is. Facts about
-	// different cells are different facts.
-	Cell  *Cell     `json:"cell,omitempty"`
-	Claim ContentID `json:"claim"`
-	// E.g. "material.clay"
-	Value  string    `json:"value"`
-	Origin ContentID `json:"origin"`
-	// 0..1
-	Confidence float64 `json:"confidence"`
-	Tick       int64   `json:"tick"`
-}
+type Fact = kernel.Fact
 
 // FactLearned reports that a knower learned a fact it did not hold, or a new value or confidence for
 // one it held from the same source.
@@ -57,6 +44,4 @@ func (n FactNoticed) LogText() Text {
 
 // KnowledgeTextID is the text ID that reports a fact of the given claim: "text.knowledge." plus the
 // claim without its "claim." prefix.
-func KnowledgeTextID(claim ContentID) ContentID {
-	return ContentID("text.knowledge." + strings.TrimPrefix(string(claim), "claim."))
-}
+func KnowledgeTextID(claim ContentID) ContentID { return kernel.KnowledgeTextID(claim) }

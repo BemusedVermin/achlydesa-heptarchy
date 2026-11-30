@@ -11,7 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // wipeCommand stands in for a landing that downs the whole party inside one Apply.
@@ -24,8 +24,8 @@ func TestWipeInsideApplyEndsTheCallAndLaterCommandsAreRejected(t *testing.T) {
 	g, err := game.New(game.Config{
 		Seed:    1,
 		Content: reg,
-		Install: func(w *sim.World, _ *clock.Clock) error {
-			return sim.Handle(w, func(w *sim.World, _ wipeCommand) (int64, error) {
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
+			return gameworld.Handle(w, func(w *gameworld.World, _ wipeCommand) (int64, error) {
 				actors := ecs.NewMap[comp.Actor](w.ECS)
 				dead := ecs.NewMap[comp.Dead](w.ECS)
 				query := ecs.NewFilter1[comp.Controlled](w.ECS).Query()
@@ -40,7 +40,7 @@ func TestWipeInsideApplyEndsTheCallAndLaterCommandsAreRejected(t *testing.T) {
 				return 0, nil
 			})
 		},
-		Spawn: func(w *sim.World, _ *clock.Clock) error {
+		Spawn: func(w *gameworld.World, _ *clock.Clock) error {
 			_, err := w.Spawn("template.creature.moving_clay", nil)
 			return err
 		},

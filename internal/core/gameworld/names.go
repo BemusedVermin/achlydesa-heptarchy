@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"github.com/mlange-42/ark/ecs"

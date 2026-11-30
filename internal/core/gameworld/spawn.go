@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"cmp"
@@ -42,11 +42,11 @@ func newMappers(world *ecs.World) *mappers {
 // RegisterSpawner adds a spawner to run after those already registered. Names must be unique.
 func (w *World) RegisterSpawner(s Spawner) error {
 	if s.Name == "" || s.Apply == nil {
-		return errors.New("sim: a spawner needs a name and an Apply function")
+		return errors.New("gameworld: a spawner needs a name and an Apply function")
 	}
 	for _, existing := range w.spawners {
 		if existing.Name == s.Name {
-			return fmt.Errorf("sim: spawner %q already registered", s.Name)
+			return fmt.Errorf("gameworld: spawner %q already registered", s.Name)
 		}
 	}
 	w.spawners = append(w.spawners, s)
@@ -58,11 +58,11 @@ func (w *World) RegisterSpawner(s Spawner) error {
 // If a spawner fails, the entity is removed again and the error returned.
 func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) {
 	if w.Content == nil {
-		return ecs.Entity{}, errors.New("sim: spawn: world has no content")
+		return ecs.Entity{}, errors.New("gameworld: spawn: world has no content")
 	}
 	def, ok := w.Content.Template(template)
 	if !ok {
-		return ecs.Entity{}, fmt.Errorf("sim: spawn: unknown template %q", template)
+		return ecs.Entity{}, fmt.Errorf("gameworld: spawn: unknown template %q", template)
 	}
 	uid := w.NewUID()
 	e := w.maps.identity.NewEntity(&comp.Identity{UID: uid, Template: template})
@@ -77,7 +77,7 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 	for _, spawner := range w.spawners {
 		if err := spawner.Apply(w, e, def); err != nil {
 			w.Despawn(e)
-			return ecs.Entity{}, fmt.Errorf("sim: spawn %q: spawner %q: %w", template, spawner.Name, err)
+			return ecs.Entity{}, fmt.Errorf("gameworld: spawn %q: spawner %q: %w", template, spawner.Name, err)
 		}
 	}
 	return e, nil
@@ -217,7 +217,7 @@ func (w *World) ReindexUIDs() error {
 		e, identity := query.Entity(), query.Get()
 		if _, dup := w.byUID[identity.UID]; dup {
 			query.Close()
-			return fmt.Errorf("sim: duplicate UID %d", identity.UID)
+			return fmt.Errorf("gameworld: duplicate UID %d", identity.UID)
 		}
 		w.byUID[identity.UID] = e
 	}

@@ -8,8 +8,8 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const (
@@ -26,7 +26,7 @@ type thingMove struct {
 	from, to, by ecs.Entity
 }
 
-func registerThings(w *sim.World) error {
+func registerThings(w *gameworld.World) error {
 	for _, p := range []effects.Primitive{
 		thingPrimitive(TakeEffect, true),
 		thingPrimitive(PutEffect, false),
@@ -111,7 +111,7 @@ func readThingMove(ctx *effects.Context, p effects.Params, taking bool) (thingMo
 }
 
 // thingRefusal is the reason text for a refused take or put.
-func thingRefusal(w *sim.World, reason inventory.Refusal, item api.ContentID, taking bool) api.Text {
+func thingRefusal(w *gameworld.World, reason inventory.Refusal, item api.ContentID, taking bool) api.Text {
 	args := map[string]string{"item": string(item)}
 	if def, ok := w.Content.Item(item); ok {
 		args["item"] = w.Content.Render(api.Text{ID: def.Name})

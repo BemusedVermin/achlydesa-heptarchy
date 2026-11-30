@@ -7,8 +7,8 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 var dirNames = [api.DirCount]string{"e", "ne", "nw", "w", "sw", "se"}
@@ -35,7 +35,7 @@ func refusalText(m *hexmap.Map, from api.Cell, dir api.Dir, rules hexmap.StepRul
 }
 
 // movesFrom lists what a step from the body's cell in each direction would do.
-func movesFrom(w *sim.World, body ecs.Entity, from api.Cell, m *hexmap.Map) ([]api.MoveView, error) {
+func movesFrom(w *gameworld.World, body ecs.Entity, from api.Cell, m *hexmap.Map) ([]api.MoveView, error) {
 	rules := stateOf(w).rules
 	moves := make([]api.MoveView, 0, api.DirCount)
 	for dir := range api.Dir(api.DirCount) {

@@ -7,7 +7,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -18,7 +18,7 @@ type state struct {
 	modifiers  []ModifierFunc
 }
 
-func stateOf(w *sim.World) *state {
+func stateOf(w *gameworld.World) *state {
 	res := ecs.NewResource[state](w.ECS)
 	if res.Has() {
 		return res.Get()
@@ -30,21 +30,21 @@ func stateOf(w *sim.World) *state {
 
 // AddValidator adds a check to Validate. Combat uses it for immune materials and type conditions.
 // Validators run in registration order, after the action's own checks.
-func AddValidator(w *sim.World, fn Validator) {
+func AddValidator(w *gameworld.World, fn Validator) {
 	st := stateOf(w)
 	st.validators = append(st.validators, fn)
 }
 
 // AddModifier lets an intent's choices add wind-up ticks, recovery ticks and extra start or landing
 // effects. Modifiers run in registration order.
-func AddModifier(w *sim.World, fn ModifierFunc) {
+func AddModifier(w *gameworld.World, fn ModifierFunc) {
 	st := stateOf(w)
 	st.modifiers = append(st.modifiers, fn)
 }
 
 // Install registers the events, the actions.do command, the landing resolver, the option builder and
 // the usable hook. It needs effects and timeline installed first.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("actions: install: world has no content")
 	}
@@ -58,7 +58,7 @@ func Install(w *sim.World) error {
 	if err := registerThings(w); err != nil {
 		return err
 	}
-	if err := sim.Handle(w, handleDo); err != nil {
+	if err := gameworld.Handle(w, handleDo); err != nil {
 		return err
 	}
 	err := timeline.RegisterResolver(w, landKind, timeline.Resolver{Resolve: resolveLanding, Label: labelLanding})
@@ -67,7 +67,7 @@ func Install(w *sim.World) error {
 	}
 	timeline.SetUsableChannels(w, usableChannels)
 	// Options come after the timeline's own, which are the waits.
-	err = w.Views.Register(sim.ViewBuilder{Name: "actions", After: []string{"timeline"}, Build: buildOptions})
+	err = w.Views.Register(gameworld.ViewBuilder{Name: "actions", After: []string{"timeline"}, Build: buildOptions})
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func Install(w *sim.World) error {
 // ValidateContent checks what the loader cannot know: that every choice an action asks for is served,
 // by a Go provider or a content choice, and that no content choice shadows a provider. It reports
 // every problem. game.New calls it after the packages are installed.
-func ValidateContent(w *sim.World) error {
+func ValidateContent(w *gameworld.World) error {
 	st := stateOf(w)
 	var problems []error
 	for _, name := range w.Content.ChoiceNames() {
@@ -104,7 +104,7 @@ func ValidateContent(w *sim.World) error {
 }
 
 // handleDo is the actions.do command: the current player body starts one of its actions.
-func handleDo(w *sim.World, cmd api.Do) (int64, error) {
+func handleDo(w *gameworld.World, cmd api.Do) (int64, error) {
 	reject := func(reason api.Text) (int64, error) {
 		w.Bus.Publish(api.Rejected{Command: cmd.CommandKind(), Reason: reason})
 		return 0, nil
@@ -127,7 +127,7 @@ func handleDo(w *sim.World, cmd api.Do) (int64, error) {
 
 // intentOf turns a command's UIDs into entities. Channels are looked up among the actor's own; one
 // that is not its own makes the intent unusable.
-func intentOf(w *sim.World, actor ecs.Entity, cmd api.Do) (Intent, bool) {
+func intentOf(w *gameworld.World, actor ecs.Entity, cmd api.Do) (Intent, bool) {
 	in := Intent{Actor: actor, Action: cmd.Action, Dir: cmd.Dir, Choices: cmd.Choices}
 	lookup := func(uid api.UID) (ecs.Entity, bool) {
 		if uid == 0 {

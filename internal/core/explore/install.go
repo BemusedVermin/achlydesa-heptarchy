@@ -12,14 +12,15 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // Install registers stepping, party control and their views. It must run after effects
 // and timeline.
-func Install(w *sim.World) error {
+func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("explore: install: world has no content")
 	}
@@ -46,21 +47,21 @@ func Install(w *sim.World) error {
 		return err
 	}
 	timeline.SetVisible(w, visibleBody)
-	sim.Subscribe(w.Bus, "explore.export", regenerate)
+	kernel.Subscribe(w.Bus, "explore.export", regenerate)
 	if err := installControl(w); err != nil {
 		return err
 	}
-	if err := w.Views.Register(sim.ViewBuilder{Name: "explore.party", Build: buildParty}); err != nil {
+	if err := w.Views.Register(gameworld.ViewBuilder{Name: "explore.party", Build: buildParty}); err != nil {
 		return err
 	}
-	return w.Views.Register(sim.ViewBuilder{
+	return w.Views.Register(gameworld.ViewBuilder{
 		Name: "explore.map", After: []string{"timeline", "explore.party"}, Build: buildMap,
 	})
 }
 
 // positioned returns the body's position and the world's cells. A body with no position, or a world with
 // no cells (test fixtures), reports false and steps in place.
-func positioned(w *sim.World, body ecs.Entity) (*comp.Pos, *hexmap.Map, bool) {
+func positioned(w *gameworld.World, body ecs.Entity) (*comp.Pos, *hexmap.Map, bool) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if w.Map == nil || !w.Alive(body) || !positions.Has(body) {
 		return nil, nil, false
@@ -110,7 +111,7 @@ func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
 // occupant finds the body in the cell a step leads to. A step onto another member of the same party
 // swaps the two, unless it is a drop, which cannot be reversed; a step onto anyone else is refused.
 func occupant(
-	w *sim.World,
+	w *gameworld.World,
 	source ecs.Entity,
 	step hexmap.Step,
 ) (other ecs.Entity, occupied, swappable bool) {
@@ -124,7 +125,7 @@ func occupant(
 	return other, true, swappable
 }
 
-func setTrail(w *sim.World, e ecs.Entity, cell api.Cell) {
+func setTrail(w *gameworld.World, e ecs.Entity, cell api.Cell) {
 	if trails := ecs.NewMap[comp.Trail](w.ECS); trails.Has(e) {
 		trails.Get(e).Last = cell
 	}
@@ -143,7 +144,7 @@ func reverse(kind string) string {
 
 // swapWith moves other into the cell the source just left, and publishes the move. The source has
 // already moved to dest.
-func swapWith(w *sim.World, other ecs.Entity, from, dest api.Cell, kind string) error {
+func swapWith(w *gameworld.World, other ecs.Entity, from, dest api.Cell, kind string) error {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	pos := positions.Get(other)
 	pos.At = from
@@ -229,7 +230,7 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 
 // stepCost is the ticks beyond the action's own recovery: the move cost of the floor under the
 // destination, plus the climb cost of a step up.
-func stepCost(w *sim.World, body ecs.Entity, m *hexmap.Map, to api.Cell, kind hexmap.StepKind) (int64, error) {
+func stepCost(w *gameworld.World, body ecs.Entity, m *hexmap.Map, to api.Cell, kind hexmap.StepKind) (int64, error) {
 	var cost int64
 	if floor, local := m.Topology().Below(to), true; local {
 		terrain, err := m.At(floor.Cell)
@@ -258,7 +259,7 @@ func stepCost(w *sim.World, body ecs.Entity, m *hexmap.Map, to api.Cell, kind he
 
 // visibleBody is the timeline's visibility hook: party members, and any body standing in a cell
 // the party can see now.
-func visibleBody(w *sim.World, body ecs.Entity) bool {
+func visibleBody(w *gameworld.World, body ecs.Entity) bool {
 	if ecs.NewMap[comp.MemberOf](w.ECS).Has(body) {
 		return true
 	}

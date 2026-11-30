@@ -14,13 +14,13 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // compareGolden writes or checks the golden file of an encounter. Ready and phase events are left
 // out: they say nothing of the fight and fill the file.
-func compareGolden(t *testing.T, name string, w *sim.World, events []api.Event) {
+func compareGolden(t *testing.T, name string, w *gameworld.World, events []api.Event) {
 	t.Helper()
 	var got bytes.Buffer
 	for _, e := range events {
@@ -58,7 +58,7 @@ func ringEncounter(t *testing.T, name string, at map[string]int, script func(r *
 	t.Helper()
 	r := newRing(t, at)
 	var events []api.Event
-	r.w.Bus.SubscribeAll("test.golden", func(_ *sim.World, e api.Event) { events = append(events, e) })
+	r.w.Bus.SubscribeAll("test.golden", func(_ *gameworld.World, e api.Event) { events = append(events, e) })
 	script(r)
 	compareGolden(t, name, r.w, events)
 }

@@ -13,9 +13,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -30,7 +30,7 @@ const (
 	priceTextID      api.ContentID = "text.agents.price"
 )
 
-func installRecruits(w *sim.World) error {
+func installRecruits(w *gameworld.World) error {
 	drive := map[string]effects.Kind{"drive": effects.KindText}
 	for _, p := range []effects.Primitive{
 		{
@@ -62,11 +62,11 @@ func installRecruits(w *sim.World) error {
 			return err
 		}
 	}
-	return w.Systems.Register(sim.System{Name: recruitSystem, Cadence: sim.PerEntry, Run: runRecruits})
+	return w.Systems.Register(gameworld.System{Name: recruitSystem, Cadence: gameworld.PerEntry, Run: runRecruits})
 }
 
 // recruitOf is the recruit definition of the body's template.
-func recruitOf(w *sim.World, body ecs.Entity) (content.RecruitDef, bool) {
+func recruitOf(w *gameworld.World, body ecs.Entity) (content.RecruitDef, bool) {
 	template, ok := w.Content.Template(w.TemplateOf(body))
 	if !ok || template.Recruit == nil {
 		return content.RecruitDef{}, false
@@ -76,7 +76,7 @@ func recruitOf(w *sim.World, body ecs.Entity) (content.RecruitDef, bool) {
 
 // payment picks, from the holder's unbound stacks in item order, the items that meet each want, or
 // reports false when the holder cannot.
-func payment(w *sim.World, holder ecs.Entity, wants []content.WantDef) ([]comp.ItemStack, bool) {
+func payment(w *gameworld.World, holder ecs.Entity, wants []content.WantDef) ([]comp.ItemStack, bool) {
 	inventories := ecs.NewMap[comp.Inventory](w.ECS)
 	if !inventories.Has(holder) {
 		return nil, len(wants) == 0
@@ -120,7 +120,7 @@ func priceText(wants []content.WantDef) string {
 	return strings.Join(parts, ", ")
 }
 
-func livingMembers(w *sim.World, party ecs.Entity) int {
+func livingMembers(w *gameworld.World, party ecs.Entity) int {
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	n := 0
 	for _, member := range anatomy.Members(w, party) {
@@ -175,7 +175,7 @@ func applyHire(ctx *effects.Context, p effects.Params) error {
 		return err
 	}
 	if allegiances := ecs.NewMap[comp.Allegiance](w.ECS); allegiances.Has(ctx.Source) {
-		sim.Put(w, ctx.Target, *allegiances.Get(ctx.Source))
+		gameworld.Put(w, ctx.Target, *allegiances.Get(ctx.Source))
 	}
 	anatomy.Join(w, party, ctx.Target)
 	timeline.Resume(w, ctx.Target)
@@ -202,7 +202,7 @@ func handOver(ctx *effects.Context, holder ecs.Entity, wants []content.WantDef) 
 	return nil
 }
 
-func setPaid(w *sim.World, body ecs.Entity, drive string) {
+func setPaid(w *gameworld.World, body ecs.Entity, drive string) {
 	carriers := ecs.NewMap[comp.Drives](w.ECS)
 	if carriers.Has(body) {
 		if _, carried := carriers.Get(body).Levels[api.ContentID(drive)]; carried {
@@ -212,7 +212,7 @@ func setPaid(w *sim.World, body ecs.Entity, drive string) {
 }
 
 // payee reports whether the target is a hirable member of the source's party.
-func payee(w *sim.World, source, target ecs.Entity) bool {
+func payee(w *gameworld.World, source, target ecs.Entity) bool {
 	if _, ok := recruitOf(w, target); !ok {
 		return false
 	}
@@ -284,7 +284,7 @@ func applyQuit(ctx *effects.Context, p effects.Params) error {
 	}
 	body := ctx.Source
 	anatomy.Leave(w, body)
-	sim.Put(w, body, comp.Allegiance{Faction: api.ContentID(faction)})
+	gameworld.Put(w, body, comp.Allegiance{Faction: api.ContentID(faction)})
 	if actors := ecs.NewMap[comp.Actor](w.ECS); actors.Has(body) {
 		actors.Get(body).Controller = MindController
 	}
@@ -316,7 +316,7 @@ func payPrice(ctx *effects.Context, _ effects.Params) string {
 
 // runRecruits lets each recruit that follows the party think. One whose goal is its own, such as
 // grumbling or quitting, is handed to the mind controller until the goal changes or its plan is done.
-func runRecruits(w *sim.World) error {
+func runRecruits(w *gameworld.World) error {
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	delegates := ecs.NewMap[comp.Delegate](w.ECS)
 	minds := ecs.NewMap[comp.Mind](w.ECS)

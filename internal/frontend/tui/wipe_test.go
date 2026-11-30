@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/clock"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/frontend/tui"
 )
 
@@ -24,8 +24,8 @@ func TestWipeScreenOpensOnAWipedPartyAndClosesOnTheWakeOption(t *testing.T) {
 	g, err := game.New(game.Config{
 		Seed:    1,
 		Content: contenttest.Sample(t),
-		Install: func(w *sim.World, _ *clock.Clock) error {
-			return sim.Handle(w, func(w *sim.World, _ downCommand) (int64, error) {
+		Install: func(w *gameworld.World, _ *clock.Clock) error {
+			return gameworld.Handle(w, func(w *gameworld.World, _ downCommand) (int64, error) {
 				query := ecs.NewFilter1[comp.Controlled](w.ECS).Query()
 				var party ecs.Entity
 				for query.Next() {

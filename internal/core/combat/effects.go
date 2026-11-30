@@ -14,9 +14,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -30,7 +30,7 @@ const (
 const attachToSource = "source"
 
 // bodyOf is the body a part is attached to, or the zero entity.
-func bodyOf(w *sim.World, part ecs.Entity) ecs.Entity {
+func bodyOf(w *gameworld.World, part ecs.Entity) ecs.Entity {
 	partOf := ecs.NewMap[comp.PartOf](w.ECS)
 	if !w.ECS.Alive(part) || !partOf.Has(part) {
 		return ecs.Entity{}
@@ -40,7 +40,7 @@ func bodyOf(w *sim.World, part ecs.Entity) ecs.Entity {
 
 // sever takes an attached part off its body: its pending actions are canceled, it keeps its
 // integrity and stays where the body stands, and the body is rescheduled for its lost channel.
-func sever(w *sim.World, source, part ecs.Entity, cause string) {
+func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 	body := bodyOf(w, part)
 	if body.IsZero() {
 		return
@@ -51,7 +51,7 @@ func sever(w *sim.World, source, part ecs.Entity, cause string) {
 	ecs.NewMap[comp.PartOf](w.ECS).Remove(part)
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if positions.Has(body) {
-		sim.Put(w, part, *positions.Get(body))
+		gameworld.Put(w, part, *positions.Get(body))
 	}
 	w.Bus.Publish(api.PartSevered{
 		Body: w.UIDOf(body), Part: w.UIDOf(part), Cause: cause, Source: w.UIDOf(source), Tick: w.Now,
@@ -213,7 +213,7 @@ func applyAddStatus(ctx *effects.Context, p effects.Params) error {
 }
 
 // expireStatuses removes every status whose tick has come, and the component once none is left.
-func expireStatuses(w *sim.World) error {
+func expireStatuses(w *gameworld.World) error {
 	statuses := ecs.NewMap[comp.Statuses](w.ECS)
 	var holders []ecs.Entity
 	query := ecs.NewFilter1[comp.Statuses](w.ECS).Query()
@@ -259,7 +259,7 @@ func verifyAttach(raw map[string]string) error {
 }
 
 // severedNear is the severed part with the lowest UID lying where the body stands, or zero.
-func severedNear(w *sim.World, body ecs.Entity) ecs.Entity {
+func severedNear(w *gameworld.World, body ecs.Entity) ecs.Entity {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if !w.ECS.Alive(body) || !positions.Has(body) {
 		return ecs.Entity{}
@@ -611,7 +611,7 @@ func nonNegative(p effects.Params, name string) (int, error) {
 
 // partLine is the log text about a part of a body, or empty when the party perceives neither the
 // body nor the source.
-func partLine(w *sim.World, id api.ContentID, source, body, part ecs.Entity, extra map[string]string) api.Text {
+func partLine(w *gameworld.World, id api.ContentID, source, body, part ecs.Entity, extra map[string]string) api.Text {
 	if !timeline.IsVisible(w, body) && !timeline.IsVisible(w, source) {
 		return api.Text{}
 	}
@@ -620,7 +620,7 @@ func partLine(w *sim.World, id api.ContentID, source, body, part ecs.Entity, ext
 	return api.Text{ID: id, Args: args}
 }
 
-func partName(w *sim.World, part ecs.Entity) string {
+func partName(w *gameworld.World, part ecs.Entity) string {
 	template, ok := w.Content.Part(ecs.NewMap[comp.Part](w.ECS).Get(part).Template)
 	if !ok {
 		return ""
@@ -640,7 +640,7 @@ func damageLine(ctx *effects.Context, body, part ecs.Entity, lost, left int) api
 	return partLine(w, id, ctx.Source, body, part, args)
 }
 
-func statusLine(w *sim.World, body ecs.Entity, entry comp.StatusEntry) api.Text {
+func statusLine(w *gameworld.World, body ecs.Entity, entry comp.StatusEntry) api.Text {
 	if !timeline.IsVisible(w, body) {
 		return api.Text{}
 	}

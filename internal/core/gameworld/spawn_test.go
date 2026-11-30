@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"strings"

@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // withWater gives the fighter one lake water.
@@ -95,7 +95,7 @@ func TestChosenRecordsChangeTheAction(t *testing.T) {
 	var log []string
 	fx := newFixture(t, 1, opts{
 		actions: []api.ContentID{"action.test.load"}, contentChoices: true,
-		install: func(w *sim.World) error {
+		install: func(w *gameworld.World) error {
 			return effects.Register(w, effects.Primitive{
 				Name: "test.log", Params: []string{"tag"}, Kinds: map[string]effects.Kind{"tag": effects.KindText},
 				Apply: func(_ *effects.Context, p effects.Params) error {

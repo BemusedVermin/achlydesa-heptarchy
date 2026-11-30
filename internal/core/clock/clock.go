@@ -6,11 +6,11 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
 // Clock maps ticks onto phases and days. It holds no time itself: the tick is
-// sim.World.Now.
+// gameworld.World.Now.
 type Clock struct {
 	calendar content.Calendar
 	// Starts[i] is the tick within a day at which phase i begins
@@ -26,7 +26,7 @@ func New(cal content.Calendar) *Clock {
 }
 
 // Reset replaces the calendar in place, so everything holding this clock sees the new one. cal
-// must be valid. Ticks keep their meaning (the tick is still sim.World.Now), but a new day length
+// must be valid. Ticks keep their meaning (the tick is still gameworld.World.Now), but a new day length
 // moves where days and phases fall.
 func (c *Clock) Reset(cal content.Calendar) {
 	cal.Phases = append([]content.Phase(nil), cal.Phases...)
@@ -60,7 +60,7 @@ func (c *Clock) PhaseTicks(phase int) int64 { return c.calendar.Phases[phase].Ti
 // order, it sets w.Now to the boundary tick, publishes PhaseStarted and runs
 // PerPhase systems; when that boundary also starts a day, it then publishes
 // DayStarted and runs PerDay systems. Finally it sets w.Now to the end tick.
-func (c *Clock) Advance(w *sim.World, ticks int64) error {
+func (c *Clock) Advance(w *gameworld.World, ticks int64) error {
 	if ticks < 0 {
 		return fmt.Errorf("clock: cannot advance by %d ticks", ticks)
 	}
@@ -76,7 +76,7 @@ func (c *Clock) Advance(w *sim.World, ticks int64) error {
 		if _, err := w.Bus.Drain(w); err != nil {
 			return fmt.Errorf("clock: phase %q: %w", started.ID, err)
 		}
-		if err := w.Systems.Run(w, sim.PerPhase); err != nil {
+		if err := w.Systems.Run(w, gameworld.PerPhase); err != nil {
 			return fmt.Errorf("clock: per-phase systems: %w", err)
 		}
 		if phase != 0 {
@@ -89,7 +89,7 @@ func (c *Clock) Advance(w *sim.World, ticks int64) error {
 		if err := c.exportIfDue(w, c.Day(boundary)); err != nil {
 			return err
 		}
-		if err := w.Systems.Run(w, sim.PerDay); err != nil {
+		if err := w.Systems.Run(w, gameworld.PerDay); err != nil {
 			return fmt.Errorf("clock: per-day systems: %w", err)
 		}
 	}
@@ -99,7 +99,7 @@ func (c *Clock) Advance(w *sim.World, ticks int64) error {
 
 // exportIfDue begins an export when day has reached the scheduled export day, and draws the day of
 // the next one from the "clock.exports" stream.
-func (c *Clock) exportIfDue(w *sim.World, day int) error {
+func (c *Clock) exportIfDue(w *gameworld.World, day int) error {
 	schedule := c.calendar.Exports
 	if w.NextExportDay == 0 {
 		w.NextExportDay = schedule.FirstDay

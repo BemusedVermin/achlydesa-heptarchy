@@ -1,4 +1,4 @@
-package sim
+package gameworld
 
 import (
 	"fmt"
@@ -34,15 +34,15 @@ func Handle[C api.Command](w *World, h Handler[C]) error {
 	w.Commands.mu.Lock()
 	defer w.Commands.mu.Unlock()
 	if _, dup := w.Commands.handlers[kind]; dup {
-		return fmt.Errorf("sim: duplicate command handler for %q", kind)
+		return fmt.Errorf("gameworld: duplicate command handler for %q", kind)
 	}
 	if err := api.RegisterCommand[C](w.Codec); err != nil {
-		return fmt.Errorf("sim: handle %q: %w", kind, err)
+		return fmt.Errorf("gameworld: handle %q: %w", kind, err)
 	}
 	w.Commands.handlers[kind] = func(w *World, cmd api.Command) (int64, error) {
 		typed, ok := cmd.(C)
 		if !ok {
-			return 0, fmt.Errorf("sim: command %q has type %T, handler wants %T", kind, cmd, zero)
+			return 0, fmt.Errorf("gameworld: command %q has type %T, handler wants %T", kind, cmd, zero)
 		}
 		return h(w, typed)
 	}
@@ -55,7 +55,7 @@ func (c *Commands) Dispatch(w *World, cmd api.Command) (cost int64, err error) {
 	handler, ok := c.handlers[cmd.CommandKind()]
 	c.mu.RUnlock()
 	if !ok {
-		return 0, fmt.Errorf("sim: no handler for command kind %q", cmd.CommandKind())
+		return 0, fmt.Errorf("gameworld: no handler for command kind %q", cmd.CommandKind())
 	}
 	return handler(w, cmd)
 }

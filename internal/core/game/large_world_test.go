@@ -8,17 +8,17 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
-func startLarge(t *testing.T, seed uint64) (*game.Game, *sim.World, game.Config) {
+func startLarge(t *testing.T, seed uint64) (*game.Game, *gameworld.World, game.Config) {
 	t.Helper()
 	return gametest.New(t, seed, contenttest.Deep)
 }
 
 // deepAround renders whether each cell of a block around the places in the generated deep is solid.
-func deepAround(t *testing.T, w *sim.World) string {
+func deepAround(t *testing.T, w *gameworld.World) string {
 	t.Helper()
 	var out []byte
 	for depth := 8; depth <= 14; depth++ {

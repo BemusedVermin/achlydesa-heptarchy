@@ -14,10 +14,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 
@@ -108,7 +108,7 @@ func farContent(b *content.Bundle) {
 type farFixture struct {
 	tb             testing.TB
 	g              *game.Game
-	w              *sim.World
+	w              *gameworld.World
 	cfg            game.Config
 	agent          api.UID
 	well, farOther api.UID
@@ -130,14 +130,14 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 	tb.Helper()
 	fx := &farFixture{tb: tb}
 	fx.g, fx.w, fx.cfg = gametest.New(tb, seed, farContent, func(cfg *game.Config) {
-		cfg.Install = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Install = func(w *gameworld.World, _ *clock.Clock) error {
 			setGround(w, floorGround())
 			if err := agents.RegisterPlanner(w, farPlanner, drinkPlanner{well: &fx.well}); err != nil {
 				return err
 			}
 			return agents.RegisterPlanner(w, carryPlanner, drinkPlanner{well: &fx.well, carry: true})
 		}
-		cfg.Spawn = func(w *sim.World, _ *clock.Clock) error {
+		cfg.Spawn = func(w *gameworld.World, _ *clock.Clock) error {
 			placeParty(w, partyAt)
 			well, err := w.Spawn("template.source.well", &comp.Pos{At: farWell})
 			if err != nil {
@@ -163,7 +163,7 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 }
 
 // setGround makes the ground the world's map and chunk graph, over a world wider than the fixture's.
-func setGround(w *sim.World, ground hexmap.Source) {
+func setGround(w *gameworld.World, ground hexmap.Source) {
 	w.Map = hexmap.NewMap(ground, hexmap.Prisms{})
 	graph := ecs.NewResource[worldgen.Graph](w.ECS)
 	graph.Remove()
@@ -176,7 +176,7 @@ func setGround(w *sim.World, ground hexmap.Source) {
 }
 
 // placeParty puts every party member at the cell.
-func placeParty(w *sim.World, at api.Cell) {
+func placeParty(w *gameworld.World, at api.Cell) {
 	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
 	for query.Next() {
 		_, pos := query.Get()
@@ -185,7 +185,7 @@ func placeParty(w *sim.World, at api.Cell) {
 }
 
 // teach has the body know that the landmark gives water and stands at the cell.
-func teach(w *sim.World, body ecs.Entity, landmark api.UID, at api.Cell) {
+func teach(w *gameworld.World, body ecs.Entity, landmark api.UID, at api.Cell) {
 	cfg := w.Content.Agents()
 	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: string(waterMark), cfg.AtClaim: knowledge.CellValue(at)} {
 		knowledge.Learn(w, body, api.Fact{

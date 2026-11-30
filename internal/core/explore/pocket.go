@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 // Pocket is the fixed pocket of an export as plain data, so a save can keep it.
@@ -33,7 +33,7 @@ func slotCoords(slot int) (q, r, depth int) {
 }
 
 // SavedPocket returns the world's pocket, zero before the first export. Chunks are in key order.
-func SavedPocket(w *sim.World) Pocket {
+func SavedPocket(w *gameworld.World) Pocket {
 	st := stateOf(w)
 	if st.pocket == nil {
 		return Pocket{}
@@ -62,7 +62,7 @@ func SavedPocket(w *sim.World) Pocket {
 }
 
 // fixed rebuilds the pocket's fixed layer over base, resolving terrain from content.
-func (p Pocket) fixed(w *sim.World, base *WorldSource) (*pocketFixed, error) {
+func (p Pocket) fixed(w *gameworld.World, base *WorldSource) (*pocketFixed, error) {
 	fixed := &pocketFixed{
 		Fixed:     base,
 		chunks:    make(map[hexmap.ChunkKey]*hexmap.Chunk, len(p.Chunks)),

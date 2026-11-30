@@ -1,11 +1,9 @@
-package sim
+package kernel
 
 import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 )
 
 type pingEvent struct{ N int }
@@ -20,17 +18,23 @@ type loopEvent struct{}
 
 func (loopEvent) EventKind() string { return "test.loop" }
 
+type busWorld struct{ Bus *Bus[*busWorld] }
+
+func newBusWorld() *busWorld {
+	return &busWorld{Bus: NewBus[*busWorld]()}
+}
+
 func TestBusDeliversFIFOIncludingCascades(t *testing.T) {
-	w := NewWorld(1)
+	w := newBusWorld()
 	var seen []string
-	Subscribe(w.Bus, "first", func(w *World, e pingEvent) {
+	Subscribe(w.Bus, "first", func(w *busWorld, e pingEvent) {
 		seen = append(seen, "first")
 		if e.N == 1 {
 			w.Bus.Publish(pongEvent{})
 		}
 	})
-	Subscribe(w.Bus, "second", func(_ *World, _ pingEvent) { seen = append(seen, "second") })
-	Subscribe(w.Bus, "pong", func(_ *World, _ pongEvent) { seen = append(seen, "pong") })
+	Subscribe(w.Bus, "second", func(_ *busWorld, _ pingEvent) { seen = append(seen, "second") })
+	Subscribe(w.Bus, "pong", func(_ *busWorld, _ pongEvent) { seen = append(seen, "pong") })
 
 	w.Bus.Publish(pingEvent{N: 1})
 	w.Bus.Publish(pingEvent{N: 2})
@@ -55,7 +59,7 @@ func TestBusDeliversFIFOIncludingCascades(t *testing.T) {
 }
 
 func TestBusReturnsEventsWithoutSubscribers(t *testing.T) {
-	w := NewWorld(1)
+	w := newBusWorld()
 	w.Bus.Publish(pongEvent{})
 	delivered, err := w.Bus.Drain(w)
 	if err != nil || len(delivered) != 1 {
@@ -64,8 +68,8 @@ func TestBusReturnsEventsWithoutSubscribers(t *testing.T) {
 }
 
 func TestBusRunawayCascadeErrors(t *testing.T) {
-	w := NewWorld(1)
-	Subscribe(w.Bus, "forever", func(w *World, _ loopEvent) { w.Bus.Publish(loopEvent{}) })
+	w := newBusWorld()
+	Subscribe(w.Bus, "forever", func(w *busWorld, _ loopEvent) { w.Bus.Publish(loopEvent{}) })
 	w.Bus.Publish(loopEvent{})
 	delivered, err := w.Bus.Drain(w)
 	if err == nil {
@@ -80,10 +84,10 @@ func TestBusRunawayCascadeErrors(t *testing.T) {
 }
 
 func TestSubscribeAllSeesEveryEventAfterItsOwnSubscribers(t *testing.T) {
-	w := NewWorld(1)
+	w := newBusWorld()
 	var order []string
-	Subscribe(w.Bus, "kind", func(_ *World, _ pingEvent) { order = append(order, "kind") })
-	w.Bus.SubscribeAll("all", func(_ *World, e api.Event) { order = append(order, "all:"+e.EventKind()) })
+	Subscribe(w.Bus, "kind", func(_ *busWorld, _ pingEvent) { order = append(order, "kind") })
+	w.Bus.SubscribeAll("all", func(_ *busWorld, e Event) { order = append(order, "all:"+e.EventKind()) })
 	w.Bus.Publish(pingEvent{})
 	w.Bus.Publish(pongEvent{})
 	if _, err := w.Bus.Drain(w); err != nil {

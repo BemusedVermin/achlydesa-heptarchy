@@ -9,7 +9,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -197,7 +197,7 @@ func (s ChannelSelector) Resolve(ctx *Context) ([]timeline.Channel, error) {
 }
 
 // partChannel finds the part among the body's channels, so it comes with its tags.
-func partChannel(w *sim.World, body, part ecs.Entity) timeline.Channel {
+func partChannel(w *gameworld.World, body, part ecs.Entity) timeline.Channel {
 	for _, c := range timeline.Channels(w, body) {
 		if c.Entity == part {
 			return c
@@ -206,7 +206,7 @@ func partChannel(w *sim.World, body, part ecs.Entity) timeline.Channel {
 	return timeline.Channel{Entity: part, Body: body}
 }
 
-func livingOnly(w *sim.World, e ecs.Entity) []ecs.Entity {
+func livingOnly(w *gameworld.World, e ecs.Entity) []ecs.Entity {
 	if w.Alive(e) {
 		return []ecs.Entity{e}
 	}
@@ -216,7 +216,7 @@ func livingOnly(w *sim.World, e ecs.Entity) []ecs.Entity {
 // bodiesInSight lists the bodies (entities on the timeline with a position) standing in a cell the
 // viewer can see, the viewer itself included. Sight is hexmap.Visible out to the party's sight
 // radius, and as many depths up and down, until content says otherwise.
-func bodiesInSight(w *sim.World, viewer ecs.Entity) ([]ecs.Entity, error) {
+func bodiesInSight(w *gameworld.World, viewer ecs.Entity) ([]ecs.Entity, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	m := w.Map
 	if !w.Alive(viewer) || !positions.Has(viewer) || m == nil {

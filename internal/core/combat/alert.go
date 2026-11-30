@@ -9,19 +9,19 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/sim"
 )
 
 const alertSystem = "combat.alert"
 
 // livingMembers lists the members of a party that are neither dead nor downed, by UID.
-func livingMembers(w *sim.World, party ecs.Entity) []ecs.Entity {
+func livingMembers(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	return slices.DeleteFunc(anatomy.Members(w, party), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
 }
 
 // hostileCandidates lists every standing body with an allegiance, by UID.
-func hostileCandidates(w *sim.World) []ecs.Entity {
+func hostileCandidates(w *gameworld.World) []ecs.Entity {
 	var out []ecs.Entity
 	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
 	for query.Next() {
@@ -35,7 +35,7 @@ func hostileCandidates(w *sim.World) []ecs.Entity {
 
 // allegedBodies lists every body with an allegiance, by UID, standing or not: the caller tests
 // OutOfFight only on the few it needs.
-func allegedBodies(w *sim.World) []ecs.Entity {
+func allegedBodies(w *gameworld.World) []ecs.Entity {
 	var out []ecs.Entity
 	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
 	for query.Next() {
@@ -46,7 +46,7 @@ func allegedBodies(w *sim.World) []ecs.Entity {
 }
 
 // firstHostileSeen finds the hostile body with the lowest UID that any living member can see.
-func firstHostileSeen(w *sim.World, party ecs.Entity) (ecs.Entity, bool, error) {
+func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, error) {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	candidates := allegedBodies(w)
 	cfg := w.Content.Combat()
@@ -84,7 +84,7 @@ func firstHostileSeen(w *sim.World, party ecs.Entity) (ecs.Entity, bool, error) 
 
 // alert raises the controlled party's alert while a hostile is in sight, and ends it once the
 // calm spell has passed.
-func alert(w *sim.World) error {
+func alert(w *gameworld.World) error {
 	party, ok := anatomy.ControlledParty(w)
 	if !ok {
 		return nil
