@@ -255,7 +255,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | proposed | seam | M6 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | proposed | feature | M6 | M6-23 |
-| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | proposed | question | M6 | M6-23 |
+| [M6-23.F2](followups/M6-23.F2-haul-cap.md) | Decide when a hauler stops hauling | todo | question | M6 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | proposed | seam | M6 | M6-24 |
 | [C1-17.F1](followups/C1-17.F1-content-rules-text-ids.md) | Correct .claude/rules/content.md for the text ID shape | done | debt | C1 | C1-17 |
 | [C1-17.F2](followups/C1-17.F2-tui-line-cuts-the-tick.md) | The actor panel cuts a line's last digit when the target's name is long | obsolete | bug | C1 | C1-17 |
