@@ -95,7 +95,10 @@ func TestScheduleRejectsBadInput(t *testing.T) {
 	if _, err := timeline.Start(fx.w, timeline.Pending{Kind: "nope", Actor: uid, Lands: timeline.Tick(5)}); err == nil {
 		t.Error("a kind without a resolver should fail")
 	}
-	if _, err := timeline.Start(fx.w, timeline.Pending{Kind: "test.swing", Actor: uid, Lands: timeline.Tick(0)}); err == nil {
+	if _, err := timeline.Start(
+		fx.w,
+		timeline.Pending{Kind: "test.swing", Actor: uid, Lands: timeline.Tick(0)},
+	); err == nil {
 		t.Error("landing now should fail")
 	}
 	err := timeline.RegisterLander(

@@ -17,6 +17,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 )
 

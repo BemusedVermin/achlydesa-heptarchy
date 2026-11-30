@@ -2,9 +2,10 @@ package gameworld
 
 import (
 	"errors"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 	"strings"
 	"testing"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 )

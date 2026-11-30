@@ -254,6 +254,8 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
 | [C2-08.F1](followups/C2-08.F1-protected-paths-for-the-engine.md) | Point the protected config at the kernel and the registry | proposed | debt | C2 | C2-08 |
+| [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | proposed | debt | C2 | C2-12 |
+| [C2-12.F2](followups/C2-12.F2-protected-docs-for-time.md) | Point the protected docs at the engine timeline | proposed | debt | C2 | C2-12 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |

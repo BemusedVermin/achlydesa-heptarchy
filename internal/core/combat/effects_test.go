@@ -235,12 +235,18 @@ func TestSeveringAnArmMidWindupCancelsTheSwing(t *testing.T) {
 	r := newRig(t)
 	arms := r.partsOf(r.reaper, "arm")
 	if _, err := timeline.Start(r.w, timeline.Pending{
-		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[0]), Lands: timeline.Tick(r.w.Now() + 5),
+		Kind:    "test.swing",
+		Actor:   r.w.UIDOf(r.reaper),
+		Channel: r.w.UIDOf(arms[0]),
+		Lands:   timeline.Tick(r.w.Now() + 5),
 	}); err != nil {
 		t.Fatal(err)
 	}
 	other, err := timeline.Start(r.w, timeline.Pending{
-		Kind: "test.swing", Actor: r.w.UIDOf(r.reaper), Channel: r.w.UIDOf(arms[1]), Lands: timeline.Tick(r.w.Now() + 6),
+		Kind:    "test.swing",
+		Actor:   r.w.UIDOf(r.reaper),
+		Channel: r.w.UIDOf(arms[1]),
+		Lands:   timeline.Tick(r.w.Now() + 6),
 	})
 	if err != nil {
 		t.Fatal(err)

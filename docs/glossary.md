@@ -10,7 +10,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 
 ## Code
 
-- **pending**: an action in flight (`comp.Pending`).
+- **pending**: an action in flight (`timeline.Pending`).
 - **moving clay**: clay that has held the dead long enough to move. In content it is `moving_clay`; "crawl" means only the `crawls` tag and crawling parts.
 - **graft**: a fitted piece of Serilmen. A severed part of the body's own that is put back is a reattach, not a graft.
 - **fall**: dropping off a ledge, and only that (`api.Fell`).
@@ -49,7 +49,7 @@ One line per term: **term**: definition. Terms the cleanup milestone C1 contests
 - **still**: the controller for a creature that keeps still (`still_ticks`). Not rest.
 - **inventory**: what a body carries, a list of item stacks (`comp.Inventory`, `inventory:`). The word "pack" is not used.
 - **timeline**: the shared queue of entries (what was once called the turn queue).
-- **per-entry**: runs after each timeline entry (`gameworld.PerEntry`).
+- **per-entry**: runs after each timeline entry (`timeline.EachStep`).
 - **systems due**: the timeline's flag that per-entry systems have not yet run (`SystemsDue`).
 - **wild**: the hostile creatures as a side (`faction.wild`). The deep is the place.
 - **text ID**: a record's name is `text.<record id>` and sits beside the record. An engine message is `text.<package>.<event>` in that package's file under `text/`.

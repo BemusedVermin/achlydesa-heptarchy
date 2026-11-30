@@ -195,7 +195,9 @@ func Channels(w *gameworld.World, body ecs.Entity) []Channel {
 func Free(w *gameworld.World, c Channel) bool { return w.Time.Free(w.UIDOf(c.Entity)) }
 
 // BusyUntil is the tick the channel is free again: now when it is free already.
-func BusyUntil(w *gameworld.World, c Channel) int64 { return int64(w.Time.BusyUntil(w.UIDOf(c.Entity))) }
+func BusyUntil(w *gameworld.World, c Channel) int64 {
+	return int64(w.Time.BusyUntil(w.UIDOf(c.Entity)))
+}
 
 // StepTicks is the base ticks a step keeps a body's channels busy, from its speed.
 func StepTicks(w *gameworld.World, body ecs.Entity) (int64, error) {

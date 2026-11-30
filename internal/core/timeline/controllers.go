@@ -89,7 +89,6 @@ func (st *state) controllerOf(body ecs.Entity) string {
 	return st.actors.Get(body).Controller
 }
 
-
 // SetUsable replaces the test for whether a channel can be used at all. The default is that every
 // channel is usable; the actions package installs [SetUsableChannels] instead, which marks a channel
 // usable when some action could start with it.
@@ -104,7 +103,6 @@ func SetUsable(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity, 
 func SetUsableChannels(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity, channels []Channel) []bool) {
 	stateOf(w).usableAll = fn
 }
-
 
 // SetVisible replaces which bodies the player may see on the timeline. The default is party members.
 func SetVisible(w *gameworld.World, fn func(w *gameworld.World, body ecs.Entity) bool) {

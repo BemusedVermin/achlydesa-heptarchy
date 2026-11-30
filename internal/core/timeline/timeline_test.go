@@ -127,11 +127,10 @@ func (fx *fixture) spawn(t tester, controller string, speed int) ecs.Entity {
 }
 
 // part attaches a new part in slot to body.
-func (fx *fixture) part(body ecs.Entity, slot string, grants ...comp.Grant) ecs.Entity {
+func (fx *fixture) part(body ecs.Entity, slot string, grants ...comp.Grant) {
 	part := fx.w.NewIdentified("part.test")
 	ecs.NewMap[comp.Part](fx.w.ECS).Add(part, &comp.Part{Slot: slot, Integrity: 1, MaxIntegrity: 1, Grants: grants})
 	ecs.NewMap[comp.PartOf](fx.w.ECS).Add(part, &comp.PartOf{}, body)
-	return part
 }
 
 func (fx *fixture) stepTicks(t tester, speed int) int64 {

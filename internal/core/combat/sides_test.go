@@ -374,4 +374,6 @@ func TestTheLeadPassesOnWhenTheLeaderGoesDown(t *testing.T) {
 }
 
 // pendingOf lists the pending actions of the body.
-func pendingOf(w *gameworld.World, uid api.UID) []timeline.PendingID { return timeline.PendingOf(w, uid) }
+func pendingOf(w *gameworld.World, uid api.UID) []timeline.PendingID {
+	return timeline.PendingOf(w, uid)
+}

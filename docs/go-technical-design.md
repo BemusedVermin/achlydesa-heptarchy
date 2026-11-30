@@ -107,11 +107,10 @@ achlydesa-heptarchy/
 │   ├── core/               # pure engine: no UI imports (depguard)
 │   │   ├── game/           # public API: command router, view assembly
 │   │   ├── api/            # plain-data commands, events and view types
-│   │   ├── gameworld/      # the game's world: Ark world, system scheduler, registries, spawning
+│   │   ├── gameworld/      # the game's world: Ark world, the engine timeline, registries, spawning
 │   │   ├── comp/           # Ark component structs and relations
 │   │   ├── anatomy/        # body and part queries
-│   │   ├── clock/          # ticks, day phases, calendar from content
-│   │   ├── timeline/       # channels, decisions, actions that land later
+│   │   ├── timeline/       # controllers, decisions, landing actions, over the engine timeline
 │   │   ├── hexmap/         # 3D hex cells in chunks, topology, sight, A*
 │   │   ├── knowledge/      # fact store per knower
 │   │   ├── inventory/      # inventories of item stacks
@@ -144,7 +143,7 @@ achlydesa-heptarchy/
 
 - **One API boundary.** Frontends and the harness talk only to `core/game`: they send commands and receive events plus a read-only view.
 - **No package reaches sideways into another's internals.** Packages communicate through components and Ark events.
-- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `clock`, `timeline`, `hexmap`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
+- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `timeline`, `hexmap`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`, `timeline`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
 
 ## Core packages
 
@@ -154,11 +153,11 @@ Each package owns one part of the rules and leans on a library for everything el
 | --- | --- | --- |
 | `game` | The public API: `Apply(cmd) []Event`, `View() Snapshot`, new game, load, save. Routes each command to the handler its package registered, and assembles the view from each package's section | `gameworld` and everything below |
 | `api` | Plain-data commands, events and view types: the boundary that frontends, the harness and replay logs share | The standard library only |
-| `gameworld` | The game's world: the kernel's handle plus the Ark world, the system scheduler (cadence plus run-after ordering), the command and view registries, and spawning | Ark, `kernel` |
+| `gameworld` | The game's world: the kernel's handle plus the Ark world, the engine timeline and its systems, the command and view registries, and spawning | Ark, `kernel`, engine `timeline` |
 | `comp` | Plain component structs and relations: `Pos{At}`, `Identity` (UID), `Body`, `Part` and `PartOf`, `Needs`, `Memory`, `Relationships`, `Seat`, `Graft`, `Appearance`, `Triggers` | Ark stores and queries them |
 | `anatomy` | Queries over bodies and parts: attached parts, functioning parts, grants, party members, and whether two bodies are hostile by their factions | `comp` |
-| `clock` | Ticks, day phases and the calendar read from content; per-phase and per-day systems as the timeline crosses boundaries; export scheduling | The `gameworld` scheduler |
-| `timeline` | The shared timeline: channels (a body and each of its parts) and when they're free, decisions, actions that land later, controllers (player, follow, behaviors) and a hand-off from a body's own controller to a delegate and back, and playing time forward until the player is needed | Ark resources, `clock` |
+| `timeline` | The game's side of the engine timeline: a body's channels as Ark entities, its speed, when it next decides, landers for actions that land later, controllers (player, follow, behaviors) and a hand-off from a body's own controller to a delegate and back, and playing time forward until the player is needed | Ark resources, engine `timeline` |
+| engine `timeline` | Time: Now, the calendar and its cadences (each step, phase and day), the systems run on them (cadence plus run-after ordering), every channel's busy time, pending actions and the queue of agents waiting to decide, all keyed by UID and saved as plain data. Channels are an agent and what content's `timeline.channels` declaration relates to it | `kernel`, `registry` |
 | `hexmap` | The world's 3D hex cells in chunks (endless, or bounded with solid edges; a uniform chunk stores no cells), the topology, stepping rules, 3D sight and pathing. Sight is line based and symmetric, not shadowcasting, so it differs slightly from the prototype's field of view around pillars | gravitton/hexagon, fzipp/astar |
 | `knowledge` | Facts per knower: subject (or a cell, for a fact about a place such as its ground), claim, source, confidence. A knower outside the party keeps a capped number, forgetting the least sure, then the oldest. The journal is a view over the party's facts | Components only |
 | `inventory` | Inventories of item stacks: add, take, count; sources and their per-phase refill; moving items between entities next to each other | Components only |
@@ -199,13 +198,13 @@ One goroutine changes the world, in a fixed order, so the same seed and the same
 
 ### Tick order
 
-Systems register with the scheduler in `gameworld`, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
+Systems register with the engine timeline's systems, each declaring a cadence and what it runs after, so this is the default schedule rather than a hard-coded loop. Exploration and fights share it: every body, in the party or not, acts on one timeline.
 
 1. The earliest entry on the timeline happens next, and the clock jumps to its tick: an attack landing, or a body deciding. At the same tick, landings go first, then decisions. Every body ready at that tick observes the same state and decides, on a worker pool, as pure computation; then their actions start in UID order. An action an earlier one has made illegal (the cell is now taken) is rejected, and that body decides again, in turn.
 2. A deciding body's controller picks actions: the player for party members (only the leader while no hostile is in sight), a follow controller for the rest of the party, and behaviors for everyone else. Each action occupies the channels it needs (a step the body, a swing one or more arms) for its wind-up and recovery; legs, terrain and climbing set how long a step takes.
 3. After every entry, per-entry systems run: statuses expire and the party's alert updates.
 4. Agents far from the party take their decisions on a coarser schedule and travel a coarse graph of the world; near the party, they act through the timeline like everyone else.
-5. Once a day: seats advance, the export schedule is checked, rumors move between towns.
+5. Once a day: seats advance, the export schedule is checked (explore's day system), rumors move between towns.
 6. Ark events fire after each step (a death, a severed part, a passed seat), and subscribers update wounds, grudges and readings.
 
 ### Level of detail
@@ -221,7 +220,7 @@ Systems register with the scheduler in `gameworld`, each declaring a cadence and
 
 - **Named streams.** Every subsystem draws from its own PCG stream, so adding a feature in combat never changes procgen.
 - **No hidden order.** Never let Go map iteration order or goroutines decide an outcome; sort by entity ID where order matters.
-- **Parallel, then in order.** Work may run on other goroutines only as pure computation: it reads its inputs and returns results without touching the world. The world's goroutine then applies the results in a fixed order (by chunk key, UID or seed). Procgen chunks, harness games and far agents' plans fit this. The `gameworld` registries and the `kernel` bus are safe for concurrent use; the ECS world, `World.Now` and the RNG streams are not.
+- **Parallel, then in order.** Work may run on other goroutines only as pure computation: it reads its inputs and returns results without touching the world. The world's goroutine then applies the results in a fixed order (by chunk key, UID or seed). Procgen chunks, harness games and far agents' plans fit this. The `gameworld` registries and the `kernel` bus are safe for concurrent use; the ECS world, the timeline and the RNG streams are not.
 - **Procgen seeds** come from the world seed plus the export count, so any export's layout can be regenerated exactly.
 
 ### Saves and replays

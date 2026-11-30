@@ -15,7 +15,7 @@ import (
 const Format = "heptarchy-save"
 
 // CurrentVersion is the version Write produces. Raise it together with a migration from the old one.
-const CurrentVersion = 18
+const CurrentVersion = 19
 
 // Header says what the file is and what it was made from.
 type Header struct {
@@ -72,7 +72,7 @@ type Snapshot struct {
 	// RNG is the state of each named random stream.
 	RNG     map[string][]byte `json:"rng"`
 	NextUID api.UID           `json:"next_uid"`
-	// Timeline is the queued entries and the deciding body, which live outside the ECS components.
+	// Timeline is the time, the channels' busy times, the pending actions and the queue of agents.
 	Timeline timeline.Saved `json:"timeline"`
 	// Exports is the export schedule's state.
 	Exports Exports `json:"exports"`

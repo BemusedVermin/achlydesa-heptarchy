@@ -33,7 +33,7 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `rules.cue` | `rules`: named formulas |
 | `choices.cue` | `choices`: what an action can ask the player to pick |
 | `vocabulary.cue` | `vocabulary`: which tags, grant kinds and list values are allowed |
-| `party.cue`, `combat.cue`, `timeline.cue`, `calendar.cue` | one config record each: the numbers every party shares, alert, sight and how creatures hunt, the timeline, the day's phases |
+| `party.cue`, `combat.cue`, `timeline.cue`, `calendar.cue` | one config record each: the numbers every party shares, alert, sight and how creatures hunt, the timeline (with `channels`: which relation makes a body's parts its channels, and the tags of a body, a part and a part's grants), the day's phases |
 | `text.cue` | only the schema of `text` |
 | `text/` | engine messages, one file per core package (`text/combat.cue`, `text/actions.cue`, ...) |
 
