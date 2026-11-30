@@ -10,6 +10,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 #Bundle: {
 	materials: {[string]: #Material} @go(Materials,map[string]Material)
 	terrains: {[string]: #Terrain} @go(Terrains,map[string]Terrain)
+
+	// Moves are the move profiles bodies step by ("move." IDs).
+	moves: {[string]: #MoveProfile} @go(Moves,map[string]MoveProfile)
 	text: {[string]: string} @go(Text,map[string]string)
 	calendar: #Calendar @go(Calendar)
 	templates: {[string]: #Template} @go(Templates,map[string]Template)
@@ -547,6 +550,15 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	bold:   int @go(Bold)
 }
 
+// MoveProfile bounds how far a body can climb or fall in one step, in cells.
+#MoveProfile: {
+	max_step_up:   int @go(MaxStepUp)
+	max_step_down: int @go(MaxStepDown)
+
+	// MaxDrop is the farthest fall that still lands; a fall deeper than MaxStepDown is a drop.
+	max_drop: int @go(MaxDrop)
+}
+
 // PartyConfig holds the numbers every party shares.
 #PartyConfig: {
 	// Slots is how many fighters fight at a time.
@@ -565,10 +577,10 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	plan_glyphs: #PlanGlyphs @go(PlanGlyphs)
 
 	// PlanRise sets how bold a cell above the party draws.
-	plan_rise:     #PlanRise @go(PlanRise)
-	max_step_up:   int       @go(MaxStepUp)
-	max_step_down: int       @go(MaxStepDown)
-	max_drop:      int       @go(MaxDrop)
+	plan_rise: #PlanRise @go(PlanRise)
+
+	// Move is the move profile the party's members step by.
+	move: kernel.#ContentID @go(Move)
 
 	// ClimbCost is an Expr with SpeedEnv: ticks added to each step up, on top of the timeline's
 	// step_ticks. Climbing costs more than descending on purpose. Empty means no extra cost.

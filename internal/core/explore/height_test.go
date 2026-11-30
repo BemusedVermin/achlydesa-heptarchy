@@ -49,7 +49,9 @@ func TestADropOptionAsksAndALevelStepDoesNot(t *testing.T) {
 
 func TestFloorTheStepRulesCannotReachIsUnreachable(t *testing.T) {
 	fx := newFixture(t, "place.test.descent", func(b *content.Bundle) {
-		b.Party.MaxStepDown, b.Party.MaxDrop = 0, 0
+		walk := b.Moves[string(b.Party.Move)]
+		walk.MaxStepDown, walk.MaxDrop = 0, 0
+		b.Moves[string(b.Party.Move)] = walk
 	})
 	for range 5 {
 		fx.stepLeader("e")

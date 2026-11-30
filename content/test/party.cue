@@ -15,9 +15,8 @@ party: {
 	plan_glyphs: {up: "^", down: "v"}
 	// A rise of at least normal cells draws at normal weight, at least bold cells bold, and less dim.
 	plan_rise: {normal: 2, bold: 4}
-	max_step_up:   1
-	max_step_down: 1
-	max_drop:      8
+	// Members step by this move profile.
+	move: "move.walk"
 	// Climbing costs more than descending, on top of the step's own ticks.
 	climb_cost: "5"
 	// An alert puts every member under the player's hand, and gives single file back when it ends.

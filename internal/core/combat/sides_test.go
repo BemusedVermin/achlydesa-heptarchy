@@ -15,8 +15,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // field is a running game started in one of the sample places, with the sample party and its creature.
@@ -102,7 +102,7 @@ func (f *field) creature() ecs.Entity {
 		if query.Get().Template != "template.creature.moving_clay" {
 			continue
 		}
-		distance := hexmap.CellDistance(from, positions.Get(query.Entity()).At)
+		distance := space.CellDistance(from, positions.Get(query.Entity()).At)
 		if found.IsZero() || distance < best {
 			found, best = query.Entity(), distance
 		}

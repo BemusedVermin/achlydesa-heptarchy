@@ -1,13 +1,13 @@
-package hexmap
+package space
 
-import "github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+import "github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // ChunkSize is the number of cells along q, r and depth in one chunk.
 const ChunkSize = 16
 
 // Terrain is what one cell is made of.
 type Terrain struct {
-	ID api.ContentID
+	ID kernel.ContentID
 	// Blocks movement and can be stood on
 	Solid bool
 	// Blocks sight
@@ -18,7 +18,7 @@ type Terrain struct {
 type ChunkKey struct{ Q, R, Depth int }
 
 // KeyOf is the key of the chunk holding c. It floors, so negative coordinates fall in the right chunk.
-func KeyOf(c api.Cell) ChunkKey {
+func KeyOf(c kernel.Cell) ChunkKey {
 	return ChunkKey{
 		Q:     floorDiv(c.Hex.Q, ChunkSize),
 		R:     floorDiv(c.Hex.R, ChunkSize),
@@ -27,30 +27,30 @@ func KeyOf(c api.Cell) ChunkKey {
 }
 
 // Origin is the lowest cell coordinate in the chunk.
-func (k ChunkKey) Origin() api.Cell {
-	return api.Cell{Hex: api.Hex{Q: k.Q * ChunkSize, R: k.R * ChunkSize}, Depth: k.Depth * ChunkSize}
+func (k ChunkKey) Origin() kernel.Cell {
+	return kernel.Cell{Hex: kernel.Hex{Q: k.Q * ChunkSize, R: k.R * ChunkSize}, Depth: k.Depth * ChunkSize}
 }
 
 // Cell is the cell at a slot of the chunk, the inverse of [SlotOf].
-func (k ChunkKey) Cell(slot int) api.Cell {
+func (k ChunkKey) Cell(slot int) kernel.Cell {
 	origin := k.Origin()
 	q, rest := slot%ChunkSize, slot/ChunkSize
 	r, depth := rest%ChunkSize, rest/ChunkSize
-	return api.Cell{Hex: api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: origin.Depth + depth}
+	return kernel.Cell{Hex: kernel.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: origin.Depth + depth}
 }
 
 // ChunkCells is the number of cells, and so of slots, in one chunk.
 const ChunkCells = ChunkSize * ChunkSize * ChunkSize
 
 // SlotOf is c's place within its chunk, in [0, ChunkCells): cells of a chunk ordered by depth, then R, then Q.
-func SlotOf(c api.Cell) int {
+func SlotOf(c kernel.Cell) int {
 	return index(floorMod(c.Hex.Q), floorMod(c.Hex.R), floorMod(c.Depth))
 }
 
 // ChunkDistance is how many chunks apart two chunks are: the hex distance between their keys, or their
 // difference in depth when that is larger.
 func ChunkDistance(a, b ChunkKey) int {
-	return max(Distance(api.Hex{Q: a.Q, R: a.R}, api.Hex{Q: b.Q, R: b.R}), abs(a.Depth-b.Depth))
+	return max(Distance(kernel.Hex{Q: a.Q, R: a.R}, kernel.Hex{Q: b.Q, R: b.R}), abs(a.Depth-b.Depth))
 }
 
 func abs(n int) int { return max(n, -n) }
@@ -84,7 +84,7 @@ func NewChunk(fill Terrain) *Chunk {
 // index maps local coordinates, each in [0, ChunkSize), to a slot; it panics outside that range.
 func index(q, r, depth int) int {
 	if q < 0 || q >= ChunkSize || r < 0 || r >= ChunkSize || depth < 0 || depth >= ChunkSize {
-		panic("hexmap: local chunk coordinate out of range")
+		panic("space: local chunk coordinate out of range")
 	}
 	return (depth*ChunkSize+r)*ChunkSize + q
 }
@@ -123,7 +123,7 @@ type Source interface {
 }
 
 // FuncSource is a [Source] defined by a function from cell to terrain, for uniform worlds and tests.
-type FuncSource func(api.Cell) Terrain
+type FuncSource func(kernel.Cell) Terrain
 
 // Chunk implements [Source].
 func (f FuncSource) Chunk(key ChunkKey) (*Chunk, error) {
@@ -132,8 +132,8 @@ func (f FuncSource) Chunk(key ChunkKey) (*Chunk, error) {
 	for d := range ChunkSize {
 		for r := range ChunkSize {
 			for q := range ChunkSize {
-				cell := api.Cell{
-					Hex:   api.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r},
+				cell := kernel.Cell{
+					Hex:   kernel.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r},
 					Depth: origin.Depth + d,
 				}
 				chunk.Set(q, r, d, f(cell))

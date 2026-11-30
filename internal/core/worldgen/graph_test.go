@@ -6,19 +6,19 @@ import (
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 var (
-	rock = hexmap.Terrain{ID: "rock", Solid: true, Opaque: true}
-	air  = hexmap.Terrain{ID: "air"}
+	rock = space.Terrain{ID: "rock", Solid: true, Opaque: true}
+	air  = space.Terrain{ID: "air"}
 )
 
 // tunnelConfig is solid rock with a tunnel at depth 5 along R = 5 through chunks Q 0 to 2, and a sealed chamber
 // in chunk (0, 1, 0).
 func tunnelConfig(workers int) worldgen.GraphConfig {
-	ground := hexmap.FuncSource(func(cell api.Cell) hexmap.Terrain {
+	ground := space.FuncSource(func(cell api.Cell) space.Terrain {
 		tunnel := cell.Hex.R == 5 && cell.Hex.Q >= 5 && cell.Hex.Q <= 40
 		chamber := cell.Hex.R >= 20 && cell.Hex.R <= 22 && cell.Hex.Q >= 5 && cell.Hex.Q <= 8
 		if cell.Depth == 5 && (tunnel || chamber) {
@@ -28,16 +28,16 @@ func tunnelConfig(workers int) worldgen.GraphConfig {
 	})
 	return worldgen.GraphConfig{
 		Source:  ground,
-		Bounds:  hexmap.Bounds{MaxCol: 70, MaxRow: 40, MaxDepth: 20},
+		Bounds:  space.Bounds{MaxCol: 70, MaxRow: 40, MaxDepth: 20},
 		Edge:    rock,
-		Rules:   hexmap.StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 3},
+		Rules:   space.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 3},
 		Workers: workers,
 	}
 }
 
 func TestARouteFollowsTheTunnelBetweenChunks(t *testing.T) {
 	graph := worldgen.NewGraph(tunnelConfig(0))
-	west, middle, east := hexmap.ChunkKey{}, hexmap.ChunkKey{Q: 1}, hexmap.ChunkKey{Q: 2}
+	west, middle, east := space.ChunkKey{}, space.ChunkKey{Q: 1}, space.ChunkKey{Q: 2}
 	route, ok, err := graph.Route(west, east, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func TestARouteFollowsTheTunnelBetweenChunks(t *testing.T) {
 	if !ok {
 		t.Fatal("no route along the tunnel")
 	}
-	if want := []hexmap.ChunkKey{west, middle, east}; !slices.Equal(route.Chunks, want) {
+	if want := []space.ChunkKey{west, middle, east}; !slices.Equal(route.Chunks, want) {
 		t.Fatalf("route %v, want %v", route.Chunks, want)
 	}
 	if route.Cost != 50 {
@@ -55,23 +55,23 @@ func TestARouteFollowsTheTunnelBetweenChunks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var linked []hexmap.ChunkKey
+	var linked []space.ChunkKey
 	for _, link := range links {
 		linked = append(linked, link.To)
 	}
-	if !slices.Equal(linked, []hexmap.ChunkKey{west, east}) {
+	if !slices.Equal(linked, []space.ChunkKey{west, east}) {
 		t.Fatalf("middle chunk links %v, want the west and east chunks", links)
 	}
-	if _, ok, err := graph.Route(west, hexmap.ChunkKey{R: 1}, 0); err != nil || ok {
+	if _, ok, err := graph.Route(west, space.ChunkKey{R: 1}, 0); err != nil || ok {
 		t.Fatalf("route into the sealed chamber: ok %v, err %v; want none", ok, err)
 	}
 }
 
 func TestTheGraphIsTheSameColdOrWarmAndWithAnyWorkers(t *testing.T) {
-	var keys []hexmap.ChunkKey
+	var keys []space.ChunkKey
 	for r := range 3 {
 		for q := range 4 {
-			keys = append(keys, hexmap.ChunkKey{Q: q, R: r})
+			keys = append(keys, space.ChunkKey{Q: q, R: r})
 		}
 	}
 	summaries := func(graph *worldgen.Graph) []worldgen.OpeningSummary {
@@ -86,7 +86,7 @@ func TestTheGraphIsTheSameColdOrWarmAndWithAnyWorkers(t *testing.T) {
 		return out
 	}
 	cold := worldgen.NewGraph(tunnelConfig(1))
-	coldRoute, _, err := cold.Route(hexmap.ChunkKey{}, hexmap.ChunkKey{Q: 2}, 0)
+	coldRoute, _, err := cold.Route(space.ChunkKey{}, space.ChunkKey{Q: 2}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestTheGraphIsTheSameColdOrWarmAndWithAnyWorkers(t *testing.T) {
 	if err := warm.Prepare(keys); err != nil {
 		t.Fatal(err)
 	}
-	warmRoute, _, err := warm.Route(hexmap.ChunkKey{}, hexmap.ChunkKey{Q: 2}, 0)
+	warmRoute, _, err := warm.Route(space.ChunkKey{}, space.ChunkKey{Q: 2}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,14 +108,14 @@ func TestTheGraphIsTheSameColdOrWarmAndWithAnyWorkers(t *testing.T) {
 
 func TestARouteNeverCrossesAChunkBetweenAreasThatDoNotMeetInIt(t *testing.T) {
 	cfg := tunnelConfig(0)
-	cfg.Source = hexmap.FuncSource(func(cell api.Cell) hexmap.Terrain {
+	cfg.Source = space.FuncSource(func(cell api.Cell) space.Terrain {
 		if cell.Depth == 5 && cell.Hex.R == 5 && cell.Hex.Q >= 5 && cell.Hex.Q <= 40 && cell.Hex.Q != 24 {
 			return air
 		}
 		return rock
 	})
 	graph := worldgen.NewGraph(cfg)
-	west, middle, east := hexmap.ChunkKey{}, hexmap.ChunkKey{Q: 1}, hexmap.ChunkKey{Q: 2}
+	west, middle, east := space.ChunkKey{}, space.ChunkKey{Q: 1}, space.ChunkKey{Q: 2}
 	summary, err := graph.Summary(middle)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +133,7 @@ func TestARouteNeverCrossesAChunkBetweenAreasThatDoNotMeetInIt(t *testing.T) {
 
 func TestARouteWithANodeLimitStopsSearchingForAnUnreachableChunk(t *testing.T) {
 	cfg := tunnelConfig(0)
-	cfg.Source = hexmap.FuncSource(func(cell api.Cell) hexmap.Terrain {
+	cfg.Source = space.FuncSource(func(cell api.Cell) space.Terrain {
 		floor := cell.Depth == 5
 		chamber := cell.Depth == 20 && cell.Hex.R == 8 && cell.Hex.Q >= 8 && cell.Hex.Q <= 10
 		if floor || chamber {
@@ -141,9 +141,9 @@ func TestARouteWithANodeLimitStopsSearchingForAnUnreachableChunk(t *testing.T) {
 		}
 		return rock
 	})
-	cfg.Bounds = hexmap.Bounds{MaxCol: 400, MaxRow: 400, MaxDepth: 40}
+	cfg.Bounds = space.Bounds{MaxCol: 400, MaxRow: 400, MaxDepth: 40}
 	graph := worldgen.NewGraph(cfg)
-	if _, ok, err := graph.Route(hexmap.ChunkKey{Q: 5, R: 5}, hexmap.ChunkKey{Depth: 1}, 10); err != nil || ok {
+	if _, ok, err := graph.Route(space.ChunkKey{Q: 5, R: 5}, space.ChunkKey{Depth: 1}, 10); err != nil || ok {
 		t.Fatalf("route into the sealed chamber: ok %v, err %v; want none", ok, err)
 	}
 	if count := worldgen.SummaryCount(graph); count > 100 {
@@ -153,19 +153,19 @@ func TestARouteWithANodeLimitStopsSearchingForAnUnreachableChunk(t *testing.T) {
 
 func TestARouteFromACellStartsInThatCellsArea(t *testing.T) {
 	cfg := tunnelConfig(0)
-	cfg.Source = hexmap.FuncSource(func(cell api.Cell) hexmap.Terrain {
+	cfg.Source = space.FuncSource(func(cell api.Cell) space.Terrain {
 		if cell.Depth == 5 && cell.Hex.R == 5 && cell.Hex.Q >= 5 && cell.Hex.Q <= 40 && cell.Hex.Q != 24 {
 			return air
 		}
 		return rock
 	})
 	graph := worldgen.NewGraph(cfg)
-	east := hexmap.ChunkKey{Q: 2}
-	west := api.Cell{Hex: api.Hex{Q: hexmap.ChunkSize, R: 5}, Depth: 5}
+	east := space.ChunkKey{Q: 2}
+	west := api.Cell{Hex: api.Hex{Q: space.ChunkSize, R: 5}, Depth: 5}
 	if _, ok, err := graph.RouteFrom(west, east, 0); err != nil || ok {
 		t.Fatalf("route out of the middle chunk's west area: ok %v, err %v; want none", ok, err)
 	}
-	inEast := api.Cell{Hex: api.Hex{Q: 2*hexmap.ChunkSize - 1, R: 5}, Depth: 5}
+	inEast := api.Cell{Hex: api.Hex{Q: 2*space.ChunkSize - 1, R: 5}, Depth: 5}
 	route, ok, err := graph.RouteFrom(inEast, east, 0)
 	if err != nil || !ok {
 		t.Fatalf("route out of the middle chunk's east area: ok %v, err %v", ok, err)

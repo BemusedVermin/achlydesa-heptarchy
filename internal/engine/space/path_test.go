@@ -1,20 +1,20 @@
-package hexmap
+package space
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestPathDownRamp(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth >= 1+max(0, c.Hex.Q) {
 			return rock
 		}
 		return air
-	}), Prisms{})
-	route, ok, err := m.Path(cell(0, 0, 0), cell(3, 0, 3), defaultStepRules(), nil, 1000)
+	}), Prisms{}, catalog)
+	route, ok, err := m.Path(cell(0, 0, 0), cell(3, 0, 3), walk, nil, 1000)
 	if err != nil || !ok {
 		t.Fatalf("Path = %v, %v, %v; want a route", route, ok, err)
 	}
@@ -24,7 +24,7 @@ func TestPathDownRamp(t *testing.T) {
 }
 
 func TestPathLedgeAndDrop(t *testing.T) {
-	high := FuncSource(func(c api.Cell) Terrain {
+	high := FuncSource(func(c kernel.Cell) Terrain {
 		floor := 1
 		if c.Hex.Q >= 1 {
 			floor = -2
@@ -34,13 +34,13 @@ func TestPathLedgeAndDrop(t *testing.T) {
 		}
 		return air
 	})
-	m := NewMap(high, Prisms{})
+	m := New(high, Prisms{}, catalog)
 	top, low := cell(1, 0, -3), cell(0, 0, 0)
 
-	if _, ok, err := m.Path(low, top, defaultStepRules(), nil, 2000); err != nil || ok {
+	if _, ok, err := m.Path(low, top, walk, nil, 2000); err != nil || ok {
 		t.Errorf("climbing a 3-cell ledge: ok=%v err=%v; want refused", ok, err)
 	}
-	route, ok, err := m.Path(top, low, defaultStepRules(), nil, 2000)
+	route, ok, err := m.Path(top, low, walk, nil, 2000)
 	if err != nil || !ok {
 		t.Fatalf("dropping down the ledge: %v %v", ok, err)
 	}
@@ -52,42 +52,45 @@ func TestPathLedgeAndDrop(t *testing.T) {
 func TestPathGivesUp(t *testing.T) {
 	m := floorWorld()
 	raise(t, m, cell(50, 0, 0))
-	route, ok, err := m.Path(cell(0, 0, 0), cell(50, 0, 0), defaultStepRules(), nil, 200)
+	route, ok, err := m.Path(cell(0, 0, 0), cell(50, 0, 0), walk, nil, 200)
 	if err != nil || ok || route != nil {
 		t.Errorf("Path = %v, %v, %v; want no route", route, ok, err)
 	}
 
-	solid := NewMap(FuncSource(func(api.Cell) Terrain { return rock }), Prisms{})
-	if _, ok, err := solid.Path(cell(0, 0, 0), cell(5, 0, 0), defaultStepRules(), nil, 100); err != nil || ok {
+	solid := New(FuncSource(func(kernel.Cell) Terrain { return rock }), Prisms{}, catalog)
+	if _, ok, err := solid.Path(cell(0, 0, 0), cell(5, 0, 0), walk, nil, 100); err != nil || ok {
 		t.Errorf("all-solid map: ok=%v err=%v", ok, err)
 	}
 }
 
 func TestReachableWalksTheStepRulesWithinTheLimit(t *testing.T) {
-	m := NewMap(FuncSource(func(c api.Cell) Terrain {
+	m := New(FuncSource(func(c kernel.Cell) Terrain {
 		if c.Depth >= 1+max(0, c.Hex.Q) {
 			return rock
 		}
 		return air
-	}), Prisms{})
-	reached, err := m.Reachable(cell(0, 0, 0), defaultStepRules(), 3, nil)
+	}), Prisms{}, catalog)
+	reached, err := m.Reachable(cell(0, 0, 0), walk, 3, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reached[cell(3, 0, 3)]; got != 3 {
-		t.Errorf("steps to the ramp's third cell = %d, want 3", got)
+	if !slices.Contains(reached, cell(3, 0, 3)) {
+		t.Error("the ramp's third cell, three steps away, was not reached")
 	}
-	if _, far := reached[cell(4, 0, 4)]; far {
+	if slices.Contains(reached, cell(4, 0, 4)) {
 		t.Error("a cell four steps away was reached with a limit of three")
 	}
-	if _, ok := reached[cell(0, 0, 0)]; !ok {
+	if !slices.Contains(reached, cell(0, 0, 0)) {
 		t.Error("the start is not in the reached set")
 	}
-	only, err := m.Reachable(cell(0, 0, 0), defaultStepRules(), 3, func(c api.Cell) bool { return c.Hex.Q <= 1 })
+	if !slices.IsSortedFunc(reached, CompareCells) {
+		t.Error("Reachable is not sorted by Depth, R, Q")
+	}
+	only, err := m.Reachable(cell(0, 0, 0), walk, 3, func(c kernel.Cell) bool { return c.Hex.Q <= 1 })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, past := only[cell(2, 0, 2)]; past {
+	if slices.Contains(only, cell(2, 0, 2)) {
 		t.Error("allow did not stop the search at q=1")
 	}
 }
@@ -95,11 +98,11 @@ func TestReachableWalksTheStepRulesWithinTheLimit(t *testing.T) {
 func TestPathDeterministic(t *testing.T) {
 	m := floorWorld()
 	raise(t, m, cell(1, 0, 0), cell(1, -1, 0), cell(2, -1, 0))
-	first, ok, err := m.Path(cell(0, 0, 0), cell(4, 0, 0), defaultStepRules(), nil, 1000)
+	first, ok, err := m.Path(cell(0, 0, 0), cell(4, 0, 0), walk, nil, 1000)
 	if err != nil || !ok {
 		t.Fatal(ok, err)
 	}
-	again, _, _ := m.Path(cell(0, 0, 0), cell(4, 0, 0), defaultStepRules(), nil, 1000)
+	again, _, _ := m.Path(cell(0, 0, 0), cell(4, 0, 0), walk, nil, 1000)
 	if !slices.Equal(first, again) {
 		t.Fatalf("route changed between calls: %v, then %v", first, again)
 	}

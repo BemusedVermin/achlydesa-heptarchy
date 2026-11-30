@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -46,8 +46,8 @@ func (p crowdPlanner) Plan(snapshot agents.Snapshot, goal api.ContentID) (agents
 func crowdCell(center api.Cell, i, side int, far bool) api.Cell {
 	offset := (i * 7919) % (side * side)
 	cell := api.Cell{Hex: api.Hex{Q: center.Hex.Q - side/2 + offset%side, R: center.Hex.R - side/2 + offset/side}}
-	if far && hexmap.Distance(cell.Hex, center.Hex) < 4*hexmap.ChunkSize {
-		cell.Hex.Q += 8 * hexmap.ChunkSize
+	if far && space.Distance(cell.Hex, center.Hex) < 4*space.ChunkSize {
+		cell.Hex.Q += 8 * space.ChunkSize
 	}
 	return cell
 }
@@ -71,7 +71,7 @@ func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game,
 			for i := range crowdWells {
 				at := crowdCell(crowdParty, i*61, 360, true)
 				if i < crowdNearWells {
-					at = crowdCell(crowdParty, 3+i*97, 2*hexmap.ChunkSize, false)
+					at = crowdCell(crowdParty, 3+i*97, 2*space.ChunkSize, false)
 				}
 				well, err := w.Spawn("template.source.well", &comp.Pos{At: at})
 				if err != nil {
@@ -84,7 +84,7 @@ func crowdGame(tb testing.TB, seed uint64, crowdNear, crowdFar int) (*game.Game,
 				at := crowdCell(crowdParty, i, 360, true)
 				mark := marks[i%crowdWells]
 				if near {
-					at, mark = crowdCell(crowdParty, i, 2*hexmap.ChunkSize, false), marks[i%crowdNearWells]
+					at, mark = crowdCell(crowdParty, i, 2*space.ChunkSize, false), marks[i%crowdNearWells]
 				}
 				body, err := w.Spawn(farAgent, &comp.Pos{At: at})
 				if err != nil {

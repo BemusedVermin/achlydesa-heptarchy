@@ -32,7 +32,7 @@ An area is about 2,000 to 4,000 lines of non-test Go, or the content, with relat
 1. **Content:** `content/` and `internal/content`.
 2. **Actions:** `internal/core/actions`, `effects` and `timeline`.
 3. **Features:** `internal/core/combat` and `explore`, plus any newer feature packages.
-4. **Foundation:** `internal/core/api`, `sim`, `comp`, `anatomy`, `hexmap`, `inventory`, `knowledge` and `rng`, plus `internal/engine/timeline`.
+4. **Foundation:** `internal/core/api`, `sim`, `comp`, `anatomy`, `inventory`, `knowledge` and `rng`, plus the engine: `internal/engine/kernel`, `registry`, `space` and `timeline`.
 5. **Game and frontend:** `internal/core/game` and `save`, `internal/harness`, `internal/frontend` and `cmd/`.
 6. **Tools:** `internal/tools`.
 

@@ -16,9 +16,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Save writes the whole game as one versioned document. Equal games write equal bytes.
@@ -56,8 +56,8 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 		history = append(history, data)
 	}
 	var edits []save.Edit
-	if g.world.Map != nil {
-		for _, edit := range g.world.Map.Edits() {
+	if g.world.Space() != nil {
+		for _, edit := range g.world.Space().Edits() {
 			edits = append(edits, save.Edit{At: edit.Cell, Terrain: edit.Terrain.ID})
 		}
 	}
@@ -156,7 +156,7 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 	out := explore.Pocket{Openings: pocket.Openings}
 	for _, chunk := range pocket.Chunks {
 		loaded := explore.PocketChunk{
-			Key: hexmap.ChunkKey{Q: chunk.Chunk.Q, R: chunk.Chunk.R, Depth: chunk.Chunk.Depth},
+			Key: space.ChunkKey{Q: chunk.Chunk.Q, R: chunk.Chunk.R, Depth: chunk.Chunk.Depth},
 		}
 		for _, run := range chunk.Runs {
 			loaded.Runs = append(loaded.Runs, explore.PocketRun{Terrain: run.Terrain, Count: run.Count})
@@ -166,34 +166,29 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 	return out
 }
 
-// applyEdits reapplies saved edits to the world, resolving each terrain from content.
 // loadBodyChunks loads the chunk under every body, which a played game has by having walked there:
 // a step from an unloaded chunk is refused.
 func loadBodyChunks(w *gameworld.World) error {
-	if w.Map == nil {
+	if w.Space() == nil {
 		return nil
 	}
+	var keys []space.ChunkKey
 	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
 	for query.Next() {
-		if _, err := w.Map.At(query.Get().At); err != nil {
-			query.Close()
-			return err
-		}
+		keys = append(keys, space.KeyOf(query.Get().At))
 	}
-	return nil
+	slices.SortFunc(keys, space.CompareKeys)
+	return w.Space().Prepare(slices.Compact(keys))
 }
 
+// applyEdits reapplies saved edits to the world; the space resolves each terrain from content.
 func applyEdits(w *gameworld.World, edits []save.Edit) error {
-	if len(edits) > 0 && w.Map == nil {
+	if len(edits) > 0 && w.Space() == nil {
 		return errors.New("saved edits but the world has no cells")
 	}
 	for _, edit := range edits {
-		terrain, err := explore.Terrain(w.Content, edit.Terrain)
-		if err != nil {
+		if err := w.Space().Edit(edit.At, edit.Terrain); err != nil {
 			return fmt.Errorf("saved edit: %w", err)
-		}
-		if err := w.Map.Set(edit.At, terrain); err != nil {
-			return err
 		}
 	}
 	return nil

@@ -10,7 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const alertSystem = "combat.alert"
@@ -56,16 +56,16 @@ func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, e
 			continue
 		}
 		from := positions.Get(member).At
-		if w.Map == nil || !w.Map.IsLoaded(hexmap.KeyOf(from)) {
+		if w.Space() == nil || !w.Space().IsLoaded(space.KeyOf(from)) {
 			continue
 		}
 		for _, other := range candidates {
 			at := positions.Get(other).At
-			if hexmap.Distance(from.Hex, at.Hex) > cfg.SightRadius ||
+			if space.Distance(from.Hex, at.Hex) > cfg.SightRadius ||
 				!anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
 				continue
 			}
-			visible, err := w.Map.Sees(from, at, cfg.SightRadius, cfg.SightDepth)
+			visible, err := w.Space().Sees(from, at, cfg.SightRadius, cfg.SightDepth)
 			if err != nil {
 				return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
 			}

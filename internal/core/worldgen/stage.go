@@ -5,14 +5,14 @@ import (
 	"fmt"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Stage changes one chunk. It reads only its Context and its own random stream, so a chunk's result depends
 // on nothing else. A stage that needs a neighbor chunk's contents computes them from the seed, as noise does,
 // never from a loaded chunk.
 type Stage interface {
-	Run(ctx *Context, chunk *hexmap.Chunk) error
+	Run(ctx *Context, chunk *space.Chunk) error
 }
 
 // CheckParams reports what is wrong with a stage's params in content.

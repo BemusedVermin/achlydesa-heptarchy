@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 func TestEachCellOfALandmarkMarkGivesItsAffordances(t *testing.T) {
@@ -37,10 +37,10 @@ func TestEachCellOfALandmarkMarkGivesItsAffordances(t *testing.T) {
 		}
 		cells = append(cells, pos.At)
 	}
-	slices.SortFunc(cells, hexmap.CompareCells)
+	slices.SortFunc(cells, space.CompareCells)
 	want := []api.Cell{
-		{Hex: hexmap.FromOffsetOddR(at.Col+1, at.Row+1), Depth: at.Depth},
-		{Hex: hexmap.FromOffsetOddR(at.Col+2, at.Row+1), Depth: at.Depth},
+		{Hex: space.FromOffsetOddR(at.Col+1, at.Row+1), Depth: at.Depth},
+		{Hex: space.FromOffsetOddR(at.Col+2, at.Row+1), Depth: at.Depth},
 	}
 	if !slices.Equal(cells, want) {
 		t.Errorf("landmark marks at %v, want %v", cells, want)

@@ -9,8 +9,8 @@ import (
 	"slices"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // JoinStage is the name the join stage registers under.
@@ -67,7 +67,7 @@ type joiner struct {
 }
 
 // Run carves the part of every nearby tunnel that lies in the chunk.
-func (join) Run(ctx *Context, chunk *hexmap.Chunk) error {
+func (join) Run(ctx *Context, chunk *space.Chunk) error {
 	caveParams, ok := ctx.Siblings[CavesStage]
 	if !ok {
 		return errors.New("the geography has no caves stage to join to")
@@ -80,16 +80,16 @@ func (join) Run(ctx *Context, chunk *hexmap.Chunk) error {
 		bias:   ctx.Params["bias"],
 	}
 	origin := ctx.Key.Origin()
-	middle := api.Hex{Q: origin.Hex.Q + hexmap.ChunkSize/2, R: origin.Hex.R + hexmap.ChunkSize/2}
-	span := j.reach + j.radius + hexmap.ChunkSize
+	middle := api.Hex{Q: origin.Hex.Q + space.ChunkSize/2, R: origin.Hex.R + space.ChunkSize/2}
+	span := j.reach + j.radius + space.ChunkSize
 	for _, opening := range ctx.Openings {
 		exit := opening.Exit
-		if hexmap.Distance(exit.Hex, middle) > span ||
-			exit.Depth+span < origin.Depth || exit.Depth-span >= origin.Depth+hexmap.ChunkSize {
+		if space.Distance(exit.Hex, middle) > span ||
+			exit.Depth+span < origin.Depth || exit.Depth-span >= origin.Depth+space.ChunkSize {
 			continue
 		}
 		for _, cell := range j.tunnel(opening) {
-			if hexmap.KeyOf(cell) == ctx.Key {
+			if space.KeyOf(cell) == ctx.Key {
 				chunk.Set(cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth, ctx.Open)
 			}
 		}
@@ -151,7 +151,7 @@ func (j joiner) walk(opening Opening, target api.Cell, spared map[api.Cell]bool)
 		}
 		stands = append(stands, chosen.stand)
 		if chosen.stand.Depth < stand.Depth {
-			spared[hexmap.Prisms{}.Below(chosen.stand).Cell] = true
+			spared[space.Prisms{}.Below(chosen.stand).Cell] = true
 		}
 		stand = chosen.stand
 		if j.joins(stand) {
@@ -173,7 +173,7 @@ type tunnelMove struct {
 func (j joiner) moves(stand, target api.Cell, visited, opened, spared map[api.Cell]bool) []tunnelMove {
 	var moves []tunnelMove
 	for dir := range api.Dir(api.DirCount) {
-		next := hexmap.Prisms{}.Neighbor(stand, dir).Cell
+		next := space.Prisms{}.Neighbor(stand, dir).Cell
 		for _, rise := range []int{0, -1, 1} {
 			to := api.Cell{Hex: next.Hex, Depth: stand.Depth + rise}
 			carve := []api.Cell{to}
@@ -187,10 +187,10 @@ func (j joiner) moves(stand, target api.Cell, visited, opened, spared map[api.Ce
 				slices.ContainsFunc(carve, func(cell api.Cell) bool { return !j.usable(cell) || spared[cell] }) {
 				continue
 			}
-			if rise == -1 && opened[hexmap.Prisms{}.Below(to).Cell] {
+			if rise == -1 && opened[space.Prisms{}.Below(to).Cell] {
 				continue
 			}
-			gain := float64(hexmap.CellDistance(stand, target) - hexmap.CellDistance(to, target))
+			gain := float64(space.CellDistance(stand, target) - space.CellDistance(to, target))
 			moves = append(moves, tunnelMove{stand: to, carve: carve, weight: max(0.1, 1+j.bias*gain)})
 		}
 	}
@@ -207,11 +207,11 @@ func (j joiner) isCave(cell api.Cell) bool { return j.usable(cell) && j.field.op
 // joins reports whether a tunnel ending at the cell is open to a cave: the cell, the one under it or a
 // neighbor on its level is cave.
 func (j joiner) joins(cell api.Cell) bool {
-	if j.isCave(cell) || j.isCave(hexmap.Prisms{}.Below(cell).Cell) {
+	if j.isCave(cell) || j.isCave(space.Prisms{}.Below(cell).Cell) {
 		return true
 	}
 	for dir := range api.Dir(api.DirCount) {
-		if j.isCave(hexmap.Prisms{}.Neighbor(cell, dir).Cell) {
+		if j.isCave(space.Prisms{}.Neighbor(cell, dir).Cell) {
 			return true
 		}
 	}
@@ -223,7 +223,7 @@ func (j joiner) disc(center api.Cell) []api.Cell {
 	var cells []api.Cell
 	for dr := -j.radius; dr <= j.radius; dr++ {
 		for dq := -j.radius; dq <= j.radius; dq++ {
-			if hexmap.Distance(api.Hex{}, api.Hex{Q: dq, R: dr}) > j.radius {
+			if space.Distance(api.Hex{}, api.Hex{Q: dq, R: dr}) > j.radius {
 				continue
 			}
 			cell := api.Cell{Hex: api.Hex{Q: center.Hex.Q + dq, R: center.Hex.R + dr}, Depth: center.Depth}
@@ -235,7 +235,7 @@ func (j joiner) disc(center api.Cell) []api.Cell {
 	return cells
 }
 
-// nearestCave finds the cave cell closest to from within reach, shell by shell of [hexmap.CellDistance].
+// nearestCave finds the cave cell closest to from within reach, shell by shell of [space.CellDistance].
 func (j joiner) nearestCave(from api.Cell) (api.Cell, bool) {
 	for distance := 1; distance <= j.reach; distance++ {
 		for rise := -distance; rise <= distance; rise++ {
@@ -263,7 +263,7 @@ func hexRing(center api.Hex, radius int) []api.Hex {
 	for _, side := range []api.Dir{api.DirE, api.DirNE, api.DirNW, api.DirW, api.DirSW, api.DirSE} {
 		for range radius {
 			ring = append(ring, cell.Hex)
-			cell = hexmap.Prisms{}.Neighbor(cell, side).Cell
+			cell = space.Prisms{}.Neighbor(cell, side).Cell
 		}
 	}
 	return ring

@@ -12,7 +12,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // downCommand stands in for a landing that downs the whole party, parts broken and moved away.
@@ -73,7 +73,7 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 				t.Errorf("part %q is not mended", p.Slot)
 			}
 		}
-		if at := ecs.NewMap[comp.Pos](world.ECS).Get(member).At; hexmap.CellDistance(at, place.At) > 8 {
+		if at := ecs.NewMap[comp.Pos](world.ECS).Get(member).At; space.CellDistance(at, place.At) > 8 {
 			t.Errorf("member woke at %v, far from the rest place %v", at, place.At)
 		}
 	}

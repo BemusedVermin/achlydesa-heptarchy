@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // Fact is one thing an agent believes, in the form a planner reasons over. N is the count of a has
@@ -128,7 +128,7 @@ func StateOf(w *gameworld.World, body ecs.Entity) (State, error) {
 				continue
 			}
 			s = append(s, Fact{Kind: content.FactKnown, Tag: tag})
-			if hexmap.CellDistance(from, landmarks[0].At) <= w.Content.Agents().NearRadius {
+			if space.CellDistance(from, landmarks[0].At) <= w.Content.Agents().NearRadius {
 				s = append(s, Fact{Kind: content.FactNear, Tag: tag})
 			}
 		}

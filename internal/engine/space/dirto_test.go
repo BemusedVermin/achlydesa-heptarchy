@@ -1,9 +1,9 @@
-package hexmap
+package space
 
 import (
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 func TestCellDistanceAddsTheDepthDifference(t *testing.T) {
@@ -32,17 +32,17 @@ func TestCellDistanceAddsTheDepthDifference(t *testing.T) {
 
 func TestDirTo(t *testing.T) {
 	from := cell(0, 0, 0)
-	rules := defaultStepRules()
+	rules := walk
 
 	tests := []struct {
 		name   string
-		raise  []api.Cell
+		raise  []kernel.Cell
 		to     [3]int
 		wantOK bool
 	}{
 		{"neighbour on open ground", nil, [3]int{1, 0, 0}, true},
 		{"too far for one step", nil, [3]int{5, 0, 0}, false},
-		{"blocked neighbour", []api.Cell{cell(1, 0, 0)}, [3]int{1, 0, 0}, false},
+		{"blocked neighbour", []kernel.Cell{cell(1, 0, 0)}, [3]int{1, 0, 0}, false},
 		{"same cell", nil, [3]int{0, 0, 0}, false},
 	}
 	for _, tt := range tests {
@@ -60,9 +60,9 @@ func TestDirTo(t *testing.T) {
 			if !ok {
 				return
 			}
-			step, stepped, err := m.Step(from, dir, rules)
-			if err != nil || !stepped || step.To.Cell != to {
-				t.Fatalf("Step(%v) = %+v, %v, %v; want a step to %v", dir, step, stepped, err, to)
+			step, refusal, err := m.Step(from, dir, rules)
+			if err != nil || refusal.Refused() || step.To.Cell != to {
+				t.Fatalf("Step(%v) = %+v, %+v, %v; want a step to %v", dir, step, refusal, err, to)
 			}
 		})
 	}

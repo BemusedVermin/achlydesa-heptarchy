@@ -6,16 +6,18 @@ import (
 
 // Bundle is the whole of one content set (content/data or content/test) as decoded.
 type Bundle struct {
-	Materials map[string]Material  `json:"materials"`
-	Terrains  map[string]Terrain   `json:"terrains"`
-	Text      map[string]string    `json:"text"`
-	Calendar  Calendar             `json:"calendar"`
-	Templates map[string]Template  `json:"templates"`
-	Party     PartyConfig          `json:"party"`
-	Combat    CombatConfig         `json:"combat"`
-	Timeline  TimelineConfig       `json:"timeline"`
-	Actions   map[string]ActionDef `json:"actions"`
-	World     WorldDef             `json:"world"`
+	Materials map[string]Material `json:"materials"`
+	Terrains  map[string]Terrain  `json:"terrains"`
+	// Moves are the move profiles bodies step by ("move." IDs).
+	Moves     map[string]MoveProfile `json:"moves"`
+	Text      map[string]string      `json:"text"`
+	Calendar  Calendar               `json:"calendar"`
+	Templates map[string]Template    `json:"templates"`
+	Party     PartyConfig            `json:"party"`
+	Combat    CombatConfig           `json:"combat"`
+	Timeline  TimelineConfig         `json:"timeline"`
+	Actions   map[string]ActionDef   `json:"actions"`
+	World     WorldDef               `json:"world"`
 	// Places are the hand-made pieces of the world ("place." IDs).
 	Places map[string]PlaceDef `json:"places"`
 	// Pieces are the building blocks towns are laid out from ("piece." IDs).
@@ -458,6 +460,14 @@ type PlanRise struct {
 	Bold   int `json:"bold"`
 }
 
+// MoveProfile bounds how far a body can climb or fall in one step, in cells.
+type MoveProfile struct {
+	MaxStepUp   int `json:"max_step_up"`
+	MaxStepDown int `json:"max_step_down"`
+	// MaxDrop is the farthest fall that still lands; a fall deeper than MaxStepDown is a drop.
+	MaxDrop int `json:"max_drop"`
+}
+
 // PartyConfig holds the numbers every party shares.
 type PartyConfig struct {
 	// Slots is how many fighters fight at a time.
@@ -471,10 +481,9 @@ type PartyConfig struct {
 	// PlanGlyphs are the glyphs the plan view draws for open cells above and below the party.
 	PlanGlyphs PlanGlyphs `json:"plan_glyphs"`
 	// PlanRise sets how bold a cell above the party draws.
-	PlanRise    PlanRise `json:"plan_rise"`
-	MaxStepUp   int      `json:"max_step_up"`
-	MaxStepDown int      `json:"max_step_down"`
-	MaxDrop     int      `json:"max_drop"`
+	PlanRise PlanRise `json:"plan_rise"`
+	// Move is the move profile the party's members step by.
+	Move kernel.ContentID `json:"move"`
 	// ClimbCost is an Expr with SpeedEnv: ticks added to each step up, on top of the timeline's
 	// step_ticks. Climbing costs more than descending on purpose. Empty means no extra cost.
 	ClimbCost string `json:"climb_cost,omitempty"`

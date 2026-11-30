@@ -55,6 +55,7 @@ type (
 	MindDef           = registry.MindDef
 	Mods              = registry.Mods
 	MoveEnv           = registry.MoveEnv
+	MoveProfile       = registry.MoveProfile
 	OfferEnv          = registry.OfferEnv
 	Operator          = registry.Operator
 	Origin            = registry.Origin

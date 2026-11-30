@@ -6,6 +6,7 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
@@ -13,10 +14,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-var exportRules = hexmap.StepRules{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
+const exportMove api.ContentID = "move.export_check"
 
 type exportOutcome struct {
 	terrain   []api.ContentID
@@ -31,8 +32,8 @@ type exportWorld struct {
 	cfg      game.Config
 	src      *explore.WorldSource
 	cells    []api.Cell
-	home     hexmap.ChunkKey
-	deep     hexmap.ChunkKey
+	home     space.ChunkKey
+	deep     space.ChunkKey
 	creature ecs.Entity
 }
 
@@ -44,6 +45,7 @@ func newExportWorld(t *testing.T, seed uint64) *exportWorld {
 		def.Spawns = nil
 		bundle.Places[id] = def
 	}
+	bundle.Moves[string(exportMove)] = content.MoveProfile{MaxStepUp: 1, MaxStepDown: 1, MaxDrop: 1}
 	bundle.World.Geography = "geography.deep"
 	bundle.World.Cols, bundle.World.Rows, bundle.World.MaxDepth = 100, 40, 7
 	bundle.World.PocketExits = 4
@@ -59,28 +61,28 @@ func newExportWorld(t *testing.T, seed uint64) *exportWorld {
 	for depth := bounds.MinDepth; depth <= bounds.MaxDepth; depth++ {
 		for row := 0; row <= bounds.MaxRow; row++ {
 			for col := 0; col <= bounds.MaxCol; col++ {
-				ew.cells = append(ew.cells, api.Cell{Hex: hexmap.FromOffsetOddR(col, row), Depth: depth})
+				ew.cells = append(ew.cells, api.Cell{Hex: space.FromOffsetOddR(col, row), Depth: depth})
 			}
 		}
 	}
-	slices.SortFunc(ew.cells, hexmap.CompareCells)
+	slices.SortFunc(ew.cells, space.CompareCells)
 	ew.placeMembersInDeep()
 	return ew
 }
 
-func (ew *exportWorld) inPlaceChunk(key hexmap.ChunkKey) bool {
+func (ew *exportWorld) inPlaceChunk(key space.ChunkKey) bool {
 	return slices.Contains(ew.src.ChunkKeys(), key)
 }
 
 // standableIn lists the standable cells of chunks that hold no place, other than skip.
-func (ew *exportWorld) standableIn(skip hexmap.ChunkKey) map[hexmap.ChunkKey][]api.Cell {
-	out := map[hexmap.ChunkKey][]api.Cell{}
+func (ew *exportWorld) standableIn(skip space.ChunkKey) map[space.ChunkKey][]api.Cell {
+	out := map[space.ChunkKey][]api.Cell{}
 	for _, cell := range ew.cells {
-		key := hexmap.KeyOf(cell)
+		key := space.KeyOf(cell)
 		if key == skip || ew.inPlaceChunk(key) {
 			continue
 		}
-		ok, err := ew.w.Map.Standable(cell)
+		ok, err := ew.w.Space().Standable(cell)
 		if err != nil {
 			ew.t.Fatal(err)
 		}
@@ -93,14 +95,14 @@ func (ew *exportWorld) standableIn(skip hexmap.ChunkKey) map[hexmap.ChunkKey][]a
 
 func (ew *exportWorld) placeMembersInDeep() {
 	ew.t.Helper()
-	candidates := ew.standableIn(hexmap.ChunkKey{Q: 1 << 20})
-	keys := make([]hexmap.ChunkKey, 0, len(candidates))
+	candidates := ew.standableIn(space.ChunkKey{Q: 1 << 20})
+	keys := make([]space.ChunkKey, 0, len(candidates))
 	for key, cells := range candidates {
 		if len(cells) >= 4 {
 			keys = append(keys, key)
 		}
 	}
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	if len(keys) < 2 {
 		ew.t.Skipf("only %d deep chunks have room to stand", len(keys))
 	}
@@ -131,15 +133,15 @@ func (ew *exportWorld) placeMembersInDeep() {
 			Q:     ew.deep.Q,
 			R:     ew.deep.R,
 			Depth: ew.deep.Depth,
-			Bits:  make([]uint64, hexmap.ChunkCells/64),
+			Bits:  make([]uint64, space.ChunkCells/64),
 		}
 		chunk.Bits[0] = 1
 		known := seen.Get(party)
 		known.Chunks = append(known.Chunks, chunk)
 		slices.SortFunc(known.Chunks, func(a, b comp.SeenChunk) int {
-			return hexmap.CompareKeys(
-				hexmap.ChunkKey{Q: a.Q, R: a.R, Depth: a.Depth},
-				hexmap.ChunkKey{Q: b.Q, R: b.R, Depth: b.Depth},
+			return space.CompareKeys(
+				space.ChunkKey{Q: a.Q, R: a.R, Depth: a.Depth},
+				space.ChunkKey{Q: b.Q, R: b.R, Depth: b.Depth},
 			)
 		})
 	}
@@ -149,7 +151,7 @@ func (ew *exportWorld) terrain() []api.ContentID {
 	ew.t.Helper()
 	out := make([]api.ContentID, len(ew.cells))
 	for i, cell := range ew.cells {
-		terrain, err := ew.w.Map.At(cell)
+		terrain, err := ew.w.Space().At(cell)
 		if err != nil {
 			ew.t.Fatal(err)
 		}
@@ -186,11 +188,11 @@ func (ew *exportWorld) routeToPlace(from api.Cell) bool {
 			return true
 		}
 		for dir := range api.Dir(api.DirCount) {
-			step, can, err := ew.w.Map.Step(cell, dir, exportRules)
+			step, refusal, err := ew.w.Space().Step(cell, dir, exportMove)
 			if err != nil {
 				ew.t.Fatal(err)
 			}
-			if to := step.To.Cell; can && !seen[to] {
+			if to := step.To.Cell; !refusal.Refused() && !seen[to] {
 				seen[to] = true
 				frontier = append(frontier, to)
 			}
@@ -213,7 +215,7 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 
 	changed := 0
 	for i, cell := range ew.cells {
-		key := hexmap.KeyOf(cell)
+		key := space.KeyOf(cell)
 		switch {
 		case key == ew.home:
 			if before[i] != after[i] {
@@ -243,7 +245,7 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 	}
 
 	for _, at := range ew.bodies() {
-		if ok, err := ew.w.Map.Standable(at); err != nil || !ok {
+		if ok, err := ew.w.Space().Standable(at); err != nil || !ok {
 			t.Errorf("body at %v is not on open ground (err %v)", at, err)
 		}
 	}
@@ -251,7 +253,7 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 	seenQuery := ecs.NewFilter1[comp.Seen](ew.w.ECS).Query()
 	for seenQuery.Next() {
 		for _, chunk := range seenQuery.Get().Chunks {
-			if key := (hexmap.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}); key == ew.deep {
+			if key := (space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}); key == ew.deep {
 				t.Errorf("chunk %v is still seen after regenerating", key)
 			}
 		}
@@ -306,14 +308,14 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 			_, pos := query.Get()
 			members = append(members, pos.At)
 		}
-		floor, err := ew.w.Map.At(hexmap.Prisms{}.Below(members[0]).Cell)
+		floor, err := ew.w.Space().At(space.Prisms{}.Below(members[0]).Cell)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, member := range members {
-			for _, cell := range ew.w.Map.CellsIn(member.Hex, 2, member.Depth-1, member.Depth) {
+			for _, cell := range ew.w.Space().CellsIn(member.Hex, 2, member.Depth-1, member.Depth) {
 				if !slices.Contains(members, cell) {
-					if err := ew.w.Map.Set(cell, floor); err != nil {
+					if err := ew.w.Space().Edit(cell, floor.ID); err != nil {
 						t.Fatal(err)
 					}
 				}

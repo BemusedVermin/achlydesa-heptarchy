@@ -20,8 +20,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -130,7 +130,7 @@ func (f *fight) checkInReach(w *gameworld.World, e api.PartDamaged) {
 		return
 	}
 	from, to := positions.Get(source).At, positions.Get(target).At
-	reach := hexmap.CellDistance(from, to)
+	reach := space.CellDistance(from, to)
 	if reach > 1 {
 		f.fail("body %d hit body %d from %d cells away", e.Source, e.Body, reach)
 	}

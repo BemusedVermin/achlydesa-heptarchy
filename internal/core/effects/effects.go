@@ -17,9 +17,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // rollStream is the RNG stream effect formulas draw their roll from.
@@ -479,7 +479,7 @@ func baseEnv(ctx *Context) content.EffectEnv {
 	positions := ecs.NewMap[comp.Pos](w.ECS)
 	if w.Alive(ctx.Source) && w.Alive(ctx.Target) && positions.Has(ctx.Source) && positions.Has(ctx.Target) {
 		a, b := positions.Get(ctx.Source), positions.Get(ctx.Target)
-		env.Distance = hexmap.Distance(a.At.Hex, b.At.Hex)
+		env.Distance = space.Distance(a.At.Hex, b.At.Hex)
 		env.Height = b.At.Depth - a.At.Depth
 	}
 	return env

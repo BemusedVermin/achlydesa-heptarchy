@@ -12,8 +12,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -113,7 +113,7 @@ func (fx *fightFixture) controller() string {
 
 func (fx *fightFixture) gap() int {
 	positions := ecs.NewMap[comp.Pos](fx.w.ECS)
-	return hexmap.CellDistance(positions.Get(fx.entity(fx.fighter)).At, positions.Get(fx.entity(fx.foe)).At)
+	return space.CellDistance(positions.Get(fx.entity(fx.fighter)).At, positions.Get(fx.entity(fx.foe)).At)
 }
 
 func (fx *fightFixture) goal() api.ContentID {
@@ -187,10 +187,10 @@ func openPair(tb testing.TB, w *gameworld.World) (api.Cell, api.Cell) {
 				a := api.Cell{Hex: api.Hex{Q: q, R: r}, Depth: depth}
 				b := api.Cell{Hex: api.Hex{Q: q + 2, R: r}, Depth: depth}
 				c := api.Cell{Hex: api.Hex{Q: q - 2, R: r}, Depth: depth}
-				okA, _ := w.Map.Standable(a)
-				okB, _ := w.Map.Standable(b)
-				okC, _ := w.Map.Standable(c)
-				seen, _ := w.Map.Sees(a, b, 8, 6)
+				okA, _ := w.Space().Standable(a)
+				okB, _ := w.Space().Standable(b)
+				okC, _ := w.Space().Standable(c)
+				seen, _ := w.Space().Sees(a, b, 8, 6)
 				if okA && okB && okC && seen {
 					return a, b
 				}

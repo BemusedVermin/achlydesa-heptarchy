@@ -145,6 +145,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #MoveEnv: registry.#MoveEnv
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#MoveProfile: registry.#MoveProfile
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #OfferEnv: registry.#OfferEnv
 
 // The content records and the registry, kept at this path for the game; see the registry package.

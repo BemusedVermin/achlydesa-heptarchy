@@ -13,8 +13,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // pocketPlace names the pocket's footprint among the fixed places.
@@ -24,12 +24,12 @@ const pocketPlace api.ContentID = "pocket"
 // to the new deep through a few openings.
 type pocketFixed struct {
 	worldgen.Fixed
-	chunks    map[hexmap.ChunkKey]*hexmap.Chunk
-	footprint hexmap.Footprint
+	chunks    map[space.ChunkKey]*space.Chunk
+	footprint space.Footprint
 }
 
-// Chunk implements [hexmap.Source]. A pocket chunk is shared and must only be read.
-func (p *pocketFixed) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+// Chunk implements [space.Source]. A pocket chunk is shared and must only be read.
+func (p *pocketFixed) Chunk(key space.ChunkKey) (*space.Chunk, error) {
 	if chunk, ok := p.chunks[key]; ok {
 		return chunk, nil
 	}
@@ -38,15 +38,15 @@ func (p *pocketFixed) Chunk(key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 
 // Covers implements [worldgen.Fixed].
 func (p *pocketFixed) Covers(cell api.Cell) bool {
-	_, ok := p.chunks[hexmap.KeyOf(cell)]
+	_, ok := p.chunks[space.KeyOf(cell)]
 	return ok || p.Fixed.Covers(cell)
 }
 
 // Places implements [worldgen.Fixed]. A place's opening walled in by the pocket is left out: the pocket
 // keeps the ground that joined it, and the pocket's own openings join that ground to the new deep.
-func (p *pocketFixed) Places() []hexmap.Footprint {
+func (p *pocketFixed) Places() []space.Footprint {
 	places := p.Fixed.Places()
-	out := make([]hexmap.Footprint, 0, len(places)+1)
+	out := make([]space.Footprint, 0, len(places)+1)
 	for _, place := range places {
 		place.Openings = slices.DeleteFunc(slices.Clone(place.Openings), p.walledIn)
 		out = append(out, place)
@@ -57,7 +57,7 @@ func (p *pocketFixed) Places() []hexmap.Footprint {
 // walledIn reports whether every neighbour of the cell is the pocket's or a place's.
 func (p *pocketFixed) walledIn(cell api.Cell) bool {
 	for dir := range api.Dir(api.DirCount) {
-		if !p.Covers(hexmap.Prisms{}.Neighbor(cell, dir).Cell) {
+		if !p.Covers(space.Prisms{}.Neighbor(cell, dir).Cell) {
 			return false
 		}
 	}
@@ -75,7 +75,7 @@ func regenerate(w *gameworld.World, _ api.ExportBegan) {
 func regenerateDeep(w *gameworld.World) error {
 	world := w.Content.World()
 	base := stateOf(w).world
-	if w.Map == nil || base == nil || world.Geography == "" {
+	if w.Space() == nil || base == nil || world.Geography == "" {
 		return nil
 	}
 	fixed, pocket, err := openPocket(w, base, memberCells(w), world)
@@ -89,7 +89,7 @@ func regenerateDeep(w *gameworld.World) error {
 	st := stateOf(w)
 	st.pocket = fixed
 	st.generated, _ = cells.(*worldgen.Source)
-	w.Map.Replace(cells, fixed.Covers)
+	w.Space().Regenerate(cells, fixed.Covers)
 	setGraph(w, cells, base)
 	forgetSeen(w, slices.Concat(pocket, base.ChunkKeys()))
 	return relocate(w, fixed)
@@ -99,7 +99,7 @@ func regenerateDeep(w *gameworld.World) error {
 // party's ground to new ground.
 func openPocket(
 	w *gameworld.World, base *WorldSource, members []api.Cell, world content.WorldDef,
-) (*pocketFixed, []hexmap.ChunkKey, error) {
+) (*pocketFixed, []space.ChunkKey, error) {
 	radius := world.PocketChunks
 	fixed, pocket, reached, err := buildPocket(w, base, members, world, radius)
 	if err != nil {
@@ -123,11 +123,11 @@ func openPocket(
 // cells the party can walk to.
 func buildPocket(
 	w *gameworld.World, base *WorldSource, members []api.Cell, world content.WorldDef, radius int,
-) (*pocketFixed, []hexmap.ChunkKey, []api.Cell, error) {
+) (*pocketFixed, []space.ChunkKey, []api.Cell, error) {
 	pocket := pocketKeys(members, radius)
-	fixed := &pocketFixed{Fixed: base, chunks: make(map[hexmap.ChunkKey]*hexmap.Chunk, len(pocket))}
+	fixed := &pocketFixed{Fixed: base, chunks: make(map[space.ChunkKey]*space.Chunk, len(pocket))}
 	for _, key := range pocket {
-		chunk, err := snapshot(w.Map, key)
+		chunk, err := snapshot(w.Space(), key)
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -137,18 +137,18 @@ func buildPocket(
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	fixed.footprint = hexmap.Footprint{Place: pocketPlace, Openings: exits}
+	fixed.footprint = space.Footprint{Place: pocketPlace, Openings: exits}
 	return fixed, pocket, reached, nil
 }
 
 // cutTunnel opens the shortest line of cells on one level from the reached region to a cell bordering new
 // ground, keeping the floor under every cell it opens.
-func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bounds hexmap.Bounds) error {
+func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bounds space.Bounds) error {
 	if len(reached) == 0 {
 		return errors.New("no ground to cut a tunnel from")
 	}
-	topo := hexmap.Prisms{}
-	open, err := w.Map.At(reached[0])
+	topo := space.Prisms{}
+	open, err := w.Space().At(reached[0])
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bound
 			if _, seen := parent[next]; seen {
 				continue
 			}
-			floor, err := w.Map.At(topo.Below(next).Cell)
+			floor, err := w.Space().At(topo.Below(next).Cell)
 			if err != nil {
 				return err
 			}
@@ -188,9 +188,9 @@ func cutTunnel(w *gameworld.World, fixed *pocketFixed, reached []api.Cell, bound
 }
 
 // carve opens every cell on the path from end back to the region.
-func carve(w *gameworld.World, parent map[api.Cell]api.Cell, end api.Cell, open hexmap.Terrain) error {
+func carve(w *gameworld.World, parent map[api.Cell]api.Cell, end api.Cell, open space.Terrain) error {
 	for cell := end; parent[cell] != cell; cell = parent[cell] {
-		if err := w.Map.Set(cell, open); err != nil {
+		if err := w.Space().Edit(cell, open.ID); err != nil {
 			return err
 		}
 	}
@@ -218,38 +218,38 @@ func memberCells(w *gameworld.World) []api.Cell {
 }
 
 // pocketKeys lists the chunks within radius chunks of any member, sorted.
-func pocketKeys(members []api.Cell, radius int) []hexmap.ChunkKey {
-	set := map[hexmap.ChunkKey]bool{}
+func pocketKeys(members []api.Cell, radius int) []space.ChunkKey {
+	set := map[space.ChunkKey]bool{}
 	for _, at := range members {
-		home := hexmap.KeyOf(at)
+		home := space.KeyOf(at)
 		for depth := -radius; depth <= radius; depth++ {
 			for r := -radius; r <= radius; r++ {
 				for q := -radius; q <= radius; q++ {
-					key := hexmap.ChunkKey{Q: home.Q + q, R: home.R + r, Depth: home.Depth + depth}
-					if hexmap.ChunkDistance(key, home) <= radius {
+					key := space.ChunkKey{Q: home.Q + q, R: home.R + r, Depth: home.Depth + depth}
+					if space.ChunkDistance(key, home) <= radius {
 						set[key] = true
 					}
 				}
 			}
 		}
 	}
-	keys := make([]hexmap.ChunkKey, 0, len(set))
+	keys := make([]space.ChunkKey, 0, len(set))
 	for key := range set {
 		keys = append(keys, key)
 	}
-	slices.SortFunc(keys, hexmap.CompareKeys)
+	slices.SortFunc(keys, space.CompareKeys)
 	return keys
 }
 
 // snapshot copies a chunk as the map shows it now, edits included.
-func snapshot(m *hexmap.Map, key hexmap.ChunkKey) (*hexmap.Chunk, error) {
+func snapshot(m *space.Space, key space.ChunkKey) (*space.Chunk, error) {
 	first, err := m.At(key.Cell(0))
 	if err != nil {
 		return nil, err
 	}
-	chunk := hexmap.NewChunk(first)
+	chunk := space.NewChunk(first)
 	origin := key.Origin()
-	for slot := range hexmap.ChunkCells {
+	for slot := range space.ChunkCells {
 		cell := key.Cell(slot)
 		t, err := m.At(cell)
 		if err != nil {
@@ -263,10 +263,10 @@ func snapshot(m *hexmap.Map, key hexmap.ChunkKey) (*hexmap.Chunk, error) {
 // pocketExits walks from the members over the old ground, inside the pocket, and picks up to most of the
 // standable cells that border new ground, spread evenly along the sorted list.
 func pocketExits(
-	w *gameworld.World, fixed *pocketFixed, members []api.Cell, bounds hexmap.Bounds, most int,
+	w *gameworld.World, fixed *pocketFixed, members []api.Cell, bounds space.Bounds, most int,
 ) (exits, reached []api.Cell, err error) {
-	rules := stateOf(w).rules
-	topo := hexmap.Prisms{}
+	move := partyMove(w)
+	topo := space.Prisms{}
 	seen := map[api.Cell]bool{}
 	var frontier []api.Cell
 	for _, at := range members {
@@ -284,11 +284,11 @@ func pocketExits(
 			if next := topo.Neighbor(cell, dir).Cell; bounds.Contains(next) && !fixed.Covers(next) {
 				borders = true
 			}
-			step, can, err := w.Map.Step(cell, dir, rules)
+			step, refusal, err := w.Space().Step(cell, dir, move)
 			if err != nil {
 				return nil, nil, err
 			}
-			if to := step.To.Cell; can && fixed.Covers(to) && !seen[to] {
+			if to := step.To.Cell; !refusal.Refused() && fixed.Covers(to) && !seen[to] {
 				seen[to] = true
 				frontier = append(frontier, to)
 			}
@@ -297,9 +297,9 @@ func pocketExits(
 			edge = append(edge, cell)
 		}
 	}
-	slices.SortFunc(edge, hexmap.CompareCells)
+	slices.SortFunc(edge, space.CompareCells)
 	reached = slices.Collect(maps.Keys(seen))
-	slices.SortFunc(reached, hexmap.CompareCells)
+	slices.SortFunc(reached, space.CompareCells)
 	if len(edge) <= most {
 		return edge, reached, nil
 	}
@@ -311,7 +311,7 @@ func pocketExits(
 }
 
 // forgetSeen drops every party's memory of chunks outside kept.
-func forgetSeen(w *gameworld.World, kept []hexmap.ChunkKey) {
+func forgetSeen(w *gameworld.World, kept []space.ChunkKey) {
 	query := ecs.NewFilter1[comp.Seen](w.ECS).Query()
 	for query.Next() {
 		seen := query.Get()
@@ -351,16 +351,16 @@ func relocate(w *gameworld.World, fixed *pocketFixed) error {
 // nearestOpen finds the free standable cell nearest from, in rings of growing radius, ties by cell order.
 // A cell in the pocket does not count.
 func nearestOpen(w *gameworld.World, from api.Cell, self ecs.Entity, fixed *pocketFixed) (api.Cell, error) {
-	reach := 2 * hexmap.ChunkSize
+	reach := 2 * space.ChunkSize
 	for radius := range reach {
-		for _, cell := range w.Map.CellsIn(from.Hex, radius, from.Depth-radius, from.Depth+radius) {
-			if max(hexmap.Distance(cell.Hex, from.Hex), abs(cell.Depth-from.Depth)) != radius {
+		for _, cell := range w.Space().CellsIn(from.Hex, radius, from.Depth-radius, from.Depth+radius) {
+			if max(space.Distance(cell.Hex, from.Hex), abs(cell.Depth-from.Depth)) != radius {
 				continue
 			}
-			if _, pocketed := fixed.chunks[hexmap.KeyOf(cell)]; pocketed {
+			if _, pocketed := fixed.chunks[space.KeyOf(cell)]; pocketed {
 				continue
 			}
-			ok, err := w.Map.Standable(cell)
+			ok, err := w.Space().Standable(cell)
 			if err != nil {
 				return api.Cell{}, err
 			}

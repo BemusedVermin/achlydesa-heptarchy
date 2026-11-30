@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/hexmap"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 const (
@@ -82,12 +82,12 @@ func newLanguageFixture(
 			return agents.RegisterPlanner(w, chatPlanner, noPlan{})
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			w.Map = hexmap.NewMap(hexmap.FuncSource(func(c api.Cell) hexmap.Terrain {
+			w.BuildSpace(space.FuncSource(func(c api.Cell) space.Terrain {
 				if c.Depth > 0 {
-					return hexmap.Terrain{ID: "terrain.packed_clay", Solid: true}
+					return space.Terrain{ID: "terrain.packed_clay", Solid: true}
 				}
-				return hexmap.Terrain{ID: "terrain.air"}
-			}), hexmap.Prisms{})
+				return space.Terrain{ID: "terrain.air"}
+			}), space.Prisms{})
 			speaker, err := w.Spawn(chatterTpl, &comp.Pos{At: walkStart})
 			if err != nil {
 				return err
