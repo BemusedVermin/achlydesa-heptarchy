@@ -58,60 +58,44 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 	timeline.Reschedule(w, body)
 }
 
-func applyDamage(ctx *effects.Context, p effects.Params) error {
-	channels, err := p.Channels("parts")
-	if err != nil {
-		return err
-	}
+// emitPartDamaged publishes the damage a rule did to a part, with the line the log shows.
+func emitPartDamaged(ctx *effects.Context, params map[string]any) error {
 	w := ctx.World
-	parts := ecs.NewMap[comp.Part](w.ECS)
-	for _, c := range channels {
-		body := bodyOf(w, c.Entity)
-		if body.IsZero() || !parts.Has(c.Entity) || parts.Get(c.Entity).Integrity <= 0 {
-			continue
-		}
-		amount, err := nonNegative(p.For(c), "amount")
-		if err != nil {
-			return err
-		}
-		if amount == 0 {
-			continue
-		}
-		part := parts.Get(c.Entity)
-		lost := min(amount, part.Integrity)
-		part.Integrity -= lost
-		w.Bus.Publish(api.PartDamaged{
-			Body: w.UIDOf(body), Part: w.UIDOf(c.Entity), Amount: lost, Integrity: part.Integrity,
-			Chosen: maps.Clone(ctx.Choices), Source: w.UIDOf(ctx.Source), Tick: w.Now(),
-			Line: damageLine(ctx, body, c.Entity, lost, part.Integrity),
-		})
-		if part.Integrity == 0 {
-			sever(w, ctx.Source, c.Entity, api.SeveredWorn)
-		}
+	body, bodyOK := entityParam(w, params, "body")
+	part, partOK := entityParam(w, params, "part")
+	lost, lostOK := params["amount"].(int64)
+	left, leftOK := params["integrity"].(int64)
+	if !bodyOK || !partOK || !lostOK || !leftOK {
+		return fmt.Errorf("combat: part_damaged needs body, part, amount and integrity, got %v", params)
 	}
+	w.Bus.Publish(api.PartDamaged{
+		Body: w.UIDOf(body), Part: w.UIDOf(part), Amount: int(lost), Integrity: int(left),
+		Chosen: maps.Clone(ctx.Choices), Source: w.UIDOf(ctx.Source), Tick: w.Now(),
+		Line: damageLine(ctx, body, part, int(lost), int(left)),
+	})
 	return nil
 }
 
-// applyHeal restores each attached part's integrity by amount, up to its maximum. A severed part is
-// no longer attached, so it never regrows.
-func applyHeal(ctx *effects.Context, p effects.Params) error {
-	channels, err := p.Channels("parts")
+func entityParam(w *gameworld.World, params map[string]any, name string) (ecs.Entity, bool) {
+	uid, ok := params[name].(api.UID)
+	if !ok {
+		return ecs.Entity{}, false
+	}
+	return w.ByUID(uid)
+}
+
+// severExtra lets a rule take a part off its body.
+func severExtra(ctx *effects.Context, args []any) (any, error) {
+	part, err := effects.EntityArg(ctx.World, args, 0)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	parts := ecs.NewMap[comp.Part](ctx.World.ECS)
-	for _, c := range channels {
-		if !ctx.World.ECS.Alive(c.Entity) || !parts.Has(c.Entity) || bodyOf(ctx.World, c.Entity).IsZero() {
-			continue
-		}
-		amount, err := nonNegative(p.For(c), "amount")
-		if err != nil {
-			return err
-		}
-		part := parts.Get(c.Entity)
-		part.Integrity = min(part.MaxIntegrity, part.Integrity+amount)
+	cause, ok := args[1].(string)
+	if !ok {
+		return nil, fmt.Errorf("cause: want a string, got %T", args[1])
 	}
-	return nil
+	sever(ctx.World, ctx.Source, part, cause)
+	return nil, nil
 }
 
 // applyRaiseMaxIntegrity raises the ceiling of each part's integrity. Integrity itself stays as it

@@ -44,9 +44,6 @@ func Install(w *gameworld.World) error {
 	if err != nil {
 		return err
 	}
-	if err := effects.Register(w, restPlacePrimitive()); err != nil {
-		return err
-	}
 	timeline.SetVisible(w, visibleBody)
 	kernel.Subscribe(w.Bus, "explore.export", regenerate)
 	if err := w.Systems.Register(

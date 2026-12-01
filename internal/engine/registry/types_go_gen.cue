@@ -81,6 +81,14 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 	// Schema declares the state entities hold; content/lib gives the library's part of it.
 	schema: #SchemaDef @go(Schema)
+
+	// Steps are effect steps whose behavior is a rule, and Pickers target pickers whose behavior is one.
+	steps?: {[string]: #StepDef} @go(Steps,map[string]StepDef)
+	pickers?: {[string]: #PickerDef} @go(Pickers,map[string]PickerDef)
+
+	// Modules are the rule modules the content reaches. The loader reads them beside the CUE, so
+	// content never sets them.
+	modules?: [...#Module] @go(Modules,[]Module)
 }
 
 // Data is what a record carries for rules to read. Code never reads a tag, prop or list key;

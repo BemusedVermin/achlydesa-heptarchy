@@ -148,6 +148,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #Mods: registry.#Mods
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#Module: registry.#Module
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #MoveEnv: registry.#MoveEnv
 
 // The content records and the registry, kept at this path for the game; see the registry package.
@@ -173,6 +176,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #Phase: registry.#Phase
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#PickerDef: registry.#PickerDef
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #PieceDef: registry.#PieceDef
@@ -245,6 +251,12 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #Start: registry.#Start
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#StepDef: registry.#StepDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#StepKind: registry.#StepKind
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #Status: registry.#Status

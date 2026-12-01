@@ -115,8 +115,7 @@ actions: {
 		windup:   "0"
 		recovery: "240"
 		on_land: [
-			{do: "set_rest_place", params: {affordance: "affordance.rest", range: "2"}},
-			{do: "heal", params: {parts: "self:all", amount: "1"}},
+			{do: "rest", params: {who: "self", affordance: "affordance.rest", reach: "2"}},
 			{do: "satisfy", params: {bodies: "self", drive: "drive.rest", amount: "100"}},
 		]
 		tags: ["rest"]

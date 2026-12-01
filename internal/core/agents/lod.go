@@ -468,7 +468,8 @@ func act(w *gameworld.World, body ecs.Entity, step Step, op content.Operator) (b
 // aimFar picks what a far step's action lands on: what the operator's [FarPicker] picks, else the step's
 // target, else the body. It reports false when the named target is gone or the picker finds nothing.
 func aimFar(w *gameworld.World, body ecs.Entity, step Step, op content.Operator) (actions.Intent, bool, error) {
-	if picker, ok := mindsOf(w).pickers[op.Does.Target].(FarPicker); ok {
+	picker, _ := pickerFor(w, op.Does.Target)
+	if picker, ok := picker.(FarPicker); ok {
 		return picker.PickFar(w, body, step)
 	}
 	if step.Target == nil || step.Target.Subject == 0 {

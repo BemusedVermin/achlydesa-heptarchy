@@ -18,6 +18,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -141,6 +142,12 @@ type state struct {
 	programsFor string
 	hostile     func(w *gameworld.World, a, b ecs.Entity) bool
 	triggers    *triggerIndex
+	// program is the content's rule modules, compiled for programFor.
+	program    *rules.Program
+	programErr error
+	programFor *content.Registry
+	extras     map[string]ExtraFunc
+	emitters   map[string]Emitter
 }
 
 func stateOf(w *gameworld.World) *state {
@@ -151,6 +158,8 @@ func stateOf(w *gameworld.World) *state {
 	st := &state{
 		primitives: map[string]Primitive{},
 		programs:   map[programKey]*program{},
+		extras:     map[string]ExtraFunc{},
+		emitters:   map[string]Emitter{},
 		hostile:    func(*gameworld.World, ecs.Entity, ecs.Entity) bool { return false },
 	}
 	res.Add(st)
@@ -171,6 +180,9 @@ func Install(w *gameworld.World) error {
 		}
 	}
 	if err := registerTiming(w); err != nil {
+		return err
+	}
+	if err := installRules(w); err != nil {
 		return err
 	}
 	return installTriggers(w)
@@ -214,7 +226,7 @@ func Hostile(w *gameworld.World, a, b ecs.Entity) bool { return stateOf(w).hosti
 func Apply(ctx *Context, refs []content.EffectRef) error {
 	st := stateOf(ctx.World)
 	for i, ref := range refs {
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(ctx.World, st, ref.Do)
 		if !ok {
 			return fmt.Errorf("effects: effect %d: unknown primitive %q", i, ref.Do)
 		}
@@ -229,7 +241,7 @@ func Apply(ctx *Context, refs []content.EffectRef) error {
 func Check(ctx *Context, refs []content.EffectRef) (bool, api.Text) {
 	st := stateOf(ctx.World)
 	for _, ref := range refs {
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(ctx.World, st, ref.Do)
 		if !ok || prim.Check == nil {
 			continue
 		}
@@ -245,7 +257,7 @@ func Check(ctx *Context, refs []content.EffectRef) (bool, api.Text) {
 func Impossible(ctx *Context, refs []content.EffectRef) (bool, api.Text) {
 	st := stateOf(ctx.World)
 	for _, ref := range refs {
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(ctx.World, st, ref.Do)
 		if !ok || prim.Impossible == nil {
 			continue
 		}
@@ -261,7 +273,7 @@ func Impossible(ctx *Context, refs []content.EffectRef) (bool, api.Text) {
 func Confirm(ctx *Context, refs []content.EffectRef) api.Text {
 	st := stateOf(ctx.World)
 	for _, ref := range refs {
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(ctx.World, st, ref.Do)
 		if !ok || prim.Confirm == nil {
 			continue
 		}
@@ -283,7 +295,7 @@ func Validate(w *gameworld.World, path string, refs []content.EffectRef) error {
 	var problems []error
 	for i, ref := range refs {
 		at := fmt.Sprintf("%s[%d]", path, i)
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(w, st, ref.Do)
 		if !ok {
 			problems = append(problems, fmt.Errorf("%s: unknown primitive %q", at, ref.Do))
 			continue
@@ -377,6 +389,7 @@ func ValidateContent(w *gameworld.World) error {
 		}
 	}
 	problems = append(problems, validateTriggers(w)...)
+	problems = append(problems, validateSteps(w)...)
 	if err := errors.Join(problems...); err != nil {
 		return fmt.Errorf("effects: content names effects that do not exist or are malformed: %w", err)
 	}
@@ -563,7 +576,7 @@ func Details(ctx *Context, refs []content.EffectRef) []string {
 	st := stateOf(ctx.World)
 	var out []string
 	for _, ref := range refs {
-		prim, ok := st.primitives[ref.Do]
+		prim, ok := primitive(ctx.World, st, ref.Do)
 		if !ok || prim.Detail == nil {
 			continue
 		}

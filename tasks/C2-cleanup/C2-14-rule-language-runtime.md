@@ -1,7 +1,7 @@
 ---
 id: C2-14
 title: Add the rule language and port the sample rules
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-06-rule-language]]", "[[C2-13-declared-state]]"]

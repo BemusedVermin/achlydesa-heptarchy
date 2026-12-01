@@ -62,6 +62,12 @@ type Bundle struct {
 	Recipes   map[string]Recipe   `json:"recipes,omitempty"`
 	// Schema declares the state entities hold; content/lib gives the library's part of it.
 	Schema SchemaDef `json:"schema"`
+	// Steps are effect steps whose behavior is a rule, and Pickers target pickers whose behavior is one.
+	Steps   map[string]StepDef   `json:"steps,omitempty"`
+	Pickers map[string]PickerDef `json:"pickers,omitempty"`
+	// Modules are the rule modules the content reaches. The loader reads them beside the CUE, so
+	// content never sets them.
+	Modules []Module `json:"modules,omitempty"`
 }
 
 // Data is what a record carries for rules to read. Code never reads a tag, prop or list key;

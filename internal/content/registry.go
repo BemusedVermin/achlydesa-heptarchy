@@ -56,6 +56,7 @@ type (
 	Material          = registry.Material
 	MindDef           = registry.MindDef
 	Mods              = registry.Mods
+	Module            = registry.Module
 	MoveEnv           = registry.MoveEnv
 	MoveProfile       = registry.MoveProfile
 	OfferEnv          = registry.OfferEnv
@@ -65,6 +66,7 @@ type (
 	PartyConfig       = registry.PartyConfig
 	PartyDef          = registry.PartyDef
 	Phase             = registry.Phase
+	PickerDef         = registry.PickerDef
 	PieceDef          = registry.PieceDef
 	PlaceAt           = registry.PlaceAt
 	PlaceDef          = registry.PlaceDef
@@ -90,6 +92,8 @@ type (
 	StackDef          = registry.StackDef
 	StageDef          = registry.StageDef
 	Start             = registry.Start
+	StepDef           = registry.StepDef
+	StepKind          = registry.StepKind
 	Status            = registry.Status
 	TargetFilter      = registry.TargetFilter
 	TargetKind        = registry.TargetKind
