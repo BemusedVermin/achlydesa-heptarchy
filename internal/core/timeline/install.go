@@ -19,11 +19,10 @@ import (
 // content. game.SwapContent calls it after the content changes.
 func Reload(w *gameworld.World) error {
 	cfg := w.Content.Timeline()
-	if cfg.Channels.Relation != partOf {
-		return fmt.Errorf("timeline: channels.relation %q: only %q is held", cfg.Channels.Relation, partOf)
+	if err := w.Time.SetContent(w.Content.Calendar(), cfg.Channels, w.Content.Schema()); err != nil {
+		return err
 	}
 	stateOf(w).cfg = cfg
-	w.Time.SetContent(w.Content.Calendar(), cfg.Channels)
 	return nil
 }
 
@@ -144,12 +143,8 @@ func (st *state) visibleEntries(w *gameworld.World) []api.TimelineEntry {
 	return entries
 }
 
-func appearanceOf(w *gameworld.World, e ecs.Entity) (comp.Appearance, bool) {
-	appearances := ecs.NewMap[comp.Appearance](w.ECS)
-	if !appearances.Has(e) {
-		return comp.Appearance{}, false
-	}
-	return *appearances.Get(e), true
+func appearanceOf(w *gameworld.World, e ecs.Entity) (gameworld.Appearance, bool) {
+	return w.Appearance(e)
 }
 
 // buildView fills the timeline section and, on a player's decision, the wait options.

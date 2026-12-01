@@ -20,16 +20,21 @@ func livingMembers(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	return slices.DeleteFunc(anatomy.Members(w, party), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
 }
 
-// hostileCandidates lists every standing body with a position and an allegiance, by UID.
+// hostileCandidates lists every standing body with a position and a faction, by UID.
 func hostileCandidates(w *gameworld.World) []ecs.Entity {
-	allegiances := ecs.NewMap[comp.Allegiance](w.ECS)
 	var out []ecs.Entity
 	for _, uid := range w.Space().Placed() {
-		if e, ok := w.ByUID(uid); ok && allegiances.Has(e) && !anatomy.OutOfFight(w, e) {
+		if e, ok := w.ByUID(uid); ok && hasFaction(w, e) && !anatomy.OutOfFight(w, e) {
 			out = append(out, e)
 		}
 	}
 	return out
+}
+
+// hasFaction reports whether the body fights for a side.
+func hasFaction(w *gameworld.World, body ecs.Entity) bool {
+	_, ok := w.Faction(body)
+	return ok
 }
 
 // firstHostileSeen finds the hostile body with the lowest UID that any living member can see.
@@ -40,7 +45,6 @@ func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, e
 	if err != nil {
 		return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
 	}
-	allegiances := ecs.NewMap[comp.Allegiance](w.ECS)
 	var first ecs.Entity
 	for _, member := range livingMembers(w, party) {
 		from, placed := w.Position(member)
@@ -49,7 +53,7 @@ func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, e
 		}
 		for uid := range m.Within(from, sight.Radius, sight.Depth) {
 			other, ok := w.ByUID(uid)
-			if !ok || !allegiances.Has(other) || !anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
+			if !ok || !hasFaction(w, other) || !anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
 				continue
 			}
 			at, _ := m.Position(uid)

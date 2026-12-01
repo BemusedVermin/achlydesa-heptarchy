@@ -264,7 +264,7 @@ func stepCost(w *gameworld.World, body ecs.Entity, m *space.Space, to api.Cell, 
 // visibleBody is the timeline's visibility hook: party members, and any body standing in a cell
 // the party can see now.
 func visibleBody(w *gameworld.World, body ecs.Entity) bool {
-	if ecs.NewMap[comp.MemberOf](w.ECS).Has(body) {
+	if _, member := anatomy.PartyOf(w, body); member {
 		return true
 	}
 	party, ok := anatomy.ControlledParty(w)

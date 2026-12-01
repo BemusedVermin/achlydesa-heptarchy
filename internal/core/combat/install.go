@@ -1,12 +1,8 @@
 package combat
 
 import (
-	"github.com/mlange-42/ark/ecs"
-
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -93,17 +89,6 @@ func installSides(w *gameworld.World) error {
 		if err := register(w.Codec); err != nil {
 			return err
 		}
-	}
-	err := w.RegisterSpawner(
-		gameworld.Spawner{Name: "allegiance", Apply: func(w *gameworld.World, e ecs.Entity, t content.Template) error {
-			if t.Faction != nil {
-				ecs.NewMap[comp.Allegiance](w.ECS).Add(e, &comp.Allegiance{Faction: *t.Faction})
-			}
-			return nil
-		}},
-	)
-	if err != nil {
-		return err
 	}
 	if err := timeline.RegisterController(w, stillController, stiller{}); err != nil {
 		return err

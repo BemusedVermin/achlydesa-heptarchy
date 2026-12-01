@@ -11,6 +11,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
@@ -69,9 +70,10 @@ func nearMembers(w *gameworld.World, key space.ChunkKey, members []space.ChunkKe
 // memberChunks lists the chunks party members stand in, each once, in key order.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
-	for query.Next() {
-		if at, placed := w.Position(query.Entity()); placed {
+	for _, uid := range w.Space().Placed() {
+		e, _ := w.ByUID(uid)
+		if _, member := anatomy.PartyOf(w, e); member {
+			at, _ := w.Position(e)
 			out = append(out, space.KeyOf(at))
 		}
 	}

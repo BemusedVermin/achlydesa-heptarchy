@@ -25,30 +25,23 @@ func TestSpawnParty(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := ecs.NewMap[comp.Identity](w.ECS)
-	appearance := ecs.NewMap[comp.Appearance](w.ECS)
 	partyMap := ecs.NewMap[comp.Party](w.ECS)
-	memberOf := ecs.NewMap[comp.MemberOf](w.ECS)
-
-	if _, placed := w.Position(party); !id.Has(party) || placed {
-		t.Fatal("party needs Identity and no position")
+	if _, placed := w.Position(party); w.UIDOf(party) == 0 || placed {
+		t.Fatal("party needs a UID and no position")
 	}
-	members := ecs.NewFilter1[comp.MemberOf](w.ECS).Relations(ecs.Rel[comp.MemberOf](party))
 	var got []api.ContentID
 	var colors []string
 	var uids []api.UID
-	query := members.Query()
-	for query.Next() {
-		e := query.Entity()
-		got = append(got, id.Get(e).Template)
-		uids = append(uids, id.Get(e).UID)
+	for _, e := range w.Sources(party, w.Lib().MemberOf) {
+		got = append(got, w.TemplateOf(e))
+		uids = append(uids, w.UIDOf(e))
 		if _, placed := w.Position(e); placed {
 			t.Error("member has a position")
 		}
-		if memberOf.GetRelation(e) != party {
-			t.Error("member not MemberOf the party")
+		if target, _ := w.Target(e, w.Lib().MemberOf); target != party {
+			t.Error("member not member_of the party")
 		}
-		look := appearance.Get(e)
+		look, _ := w.Appearance(e)
 		if look.Glyph != "@" {
 			t.Errorf("glyph = %q", look.Glyph)
 		}
@@ -78,14 +71,20 @@ func TestDespawnRemovesAttachedParts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
+	partOf := w.Lib().PartOf
+	attach := func(part, to ecs.Entity) {
+		t.Helper()
+		if err := w.Relate(part, partOf, to); err != nil {
+			t.Fatal(err)
+		}
+	}
 	attached := w.NewIdentified("part.test")
-	partOf.Add(attached, &comp.PartOf{}, body)
+	attach(attached, body)
 	nested := w.NewIdentified("part.test")
-	partOf.Add(nested, &comp.PartOf{}, attached)
+	attach(nested, attached)
 	severed := w.NewIdentified("part.test")
 	kept := w.NewIdentified("part.test")
-	partOf.Add(kept, &comp.PartOf{}, other)
+	attach(kept, other)
 	attachedUID := w.UIDOf(attached)
 
 	w.Despawn(body)
@@ -96,14 +95,14 @@ func TestDespawnRemovesAttachedParts(t *testing.T) {
 	if _, ok := w.ByUID(attachedUID); ok {
 		t.Error("attached part still in the UID index")
 	}
+	if w.Store().Alive(attachedUID) {
+		t.Error("attached part still in the store")
+	}
 	if !w.ECS.Alive(severed) || !w.ECS.Alive(kept) {
 		t.Error("an unrelated part was removed")
 	}
-	query := ecs.NewFilter1[comp.PartOf](w.ECS).Query()
-	for query.Next() {
-		if partOf.GetRelation(query.Entity()).IsZero() {
-			t.Error("a part with a zero PartOf target remains")
-		}
+	if target, ok := w.Target(kept, partOf); !ok || target != other {
+		t.Error("the kept part lost its body")
 	}
 }
 
@@ -183,8 +182,7 @@ func TestSpawnFailureRemovesEntity(t *testing.T) {
 	if _, err := w.Spawn("template.party.main", nil); err == nil {
 		t.Fatal("want an error")
 	}
-	query := ecs.NewFilter1[comp.Identity](w.ECS).Query()
-	if n := query.Count(); n != 0 {
+	if n := len(w.Links()); n != 0 {
 		t.Errorf("%d entities left behind", n)
 	}
 }

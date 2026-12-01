@@ -132,7 +132,7 @@ func TestHiringTakesTheBundleAndJoinsTheParty(t *testing.T) {
 	if got := inventory.Count(fx.w, guard, lees, 0); got != 2 {
 		t.Errorf("recruit holds %d lees, want the bundle", got)
 	}
-	if got := ecs.NewMap[comp.Allegiance](fx.w.ECS).Get(guard).Faction; got != "faction.party" {
+	if got, _ := fx.w.Faction(guard); got != "faction.party" {
 		t.Errorf("recruit faction %q, want the party's", got)
 	}
 	if got := ecs.NewMap[comp.Actor](fx.w.ECS).Get(guard).Controller; got != "follow" {
@@ -152,7 +152,9 @@ func TestAFullPartyCannotHire(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		anatomy.Join(fx.w, fx.party(), extra)
+		if err := anatomy.Join(fx.w, fx.party(), extra); err != nil {
+			t.Fatal(err)
+		}
 	}
 	intent := actions.Intent{Actor: fx.leader(), Action: "action.hire", Target: fx.entity(fx.guard)}
 	if ok, _ := actions.Validate(fx.w, intent); ok {
@@ -188,7 +190,7 @@ func TestAnUnpaidRecruitGrumblesThenWalksOffWithItsInventory(t *testing.T) {
 		t.Fatal("the recruit never quit")
 	}
 	guard := fx.entity(fx.guard)
-	if got := ecs.NewMap[comp.Allegiance](fx.w.ECS).Get(guard).Faction; got != "faction.deserters" {
+	if got, _ := fx.w.Faction(guard); got != "faction.deserters" {
 		t.Errorf("deserter faction %q", got)
 	}
 	if got := inventory.Count(fx.w, guard, lees, 0); got != 2 {

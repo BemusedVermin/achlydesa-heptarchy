@@ -1,7 +1,6 @@
 package explore
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -10,6 +9,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -199,21 +199,13 @@ func carve(w *gameworld.World, parent map[api.Cell]api.Cell, end api.Cell, open 
 
 // memberCells lists where every party member stands, by UID.
 func memberCells(w *gameworld.World) []api.Cell {
-	type member struct {
-		uid api.UID
-		at  api.Cell
-	}
-	var found []member
-	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
-	for query.Next() {
-		if at, placed := w.Position(query.Entity()); placed {
-			found = append(found, member{uid: w.UIDOf(query.Entity()), at: at})
+	var cells []api.Cell
+	for _, uid := range w.Space().Placed() {
+		e, _ := w.ByUID(uid)
+		if _, member := anatomy.PartyOf(w, e); member {
+			at, _ := w.Position(e)
+			cells = append(cells, at)
 		}
-	}
-	slices.SortFunc(found, func(a, b member) int { return cmp.Compare(a.uid, b.uid) })
-	cells := make([]api.Cell, len(found))
-	for i, m := range found {
-		cells[i] = m.at
 	}
 	return cells
 }

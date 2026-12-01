@@ -69,6 +69,8 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 			Seed: g.world.RNG.Seed(), Tick: g.world.Now(),
 		},
 		World:     world,
+		Store:     g.world.Store().Export(),
+		Links:     g.world.Links(),
 		RNG:       streams,
 		NextUID:   g.world.NextUID(),
 		Timeline:  timeline.Export(g.world),
@@ -109,7 +111,7 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 	if err := arkserde.Deserialize(snapshot.World, w.ECS, arkserde.Opts.SkipAllResources()); err != nil {
 		return fmt.Errorf("game: load: world (does Config.Install spawn entities?): %w", err)
 	}
-	if err := w.ReindexUIDs(); err != nil {
+	if err := w.Restore(snapshot.Store, snapshot.Links); err != nil {
 		return fmt.Errorf("game: load: %w", err)
 	}
 	w.SetNextUID(snapshot.NextUID)

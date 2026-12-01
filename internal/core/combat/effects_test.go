@@ -434,15 +434,14 @@ func TestSpawnFromPart(t *testing.T) {
 		t.Fatal("an attached part became a body")
 	}
 	r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part"), spawn)
-	partOf := ecs.NewMap[comp.PartOf](r.w.ECS)
-	if !partOf.Has(maw) {
+	body, ok := r.w.Target(maw, r.w.Lib().PartOf)
+	if !ok {
 		t.Fatal("the severed maw was not made a body")
 	}
-	body := partOf.GetRelation(maw)
 	if got := anatomy.Parts(r.w, body); len(got) != 1 || got[0] != maw {
 		t.Errorf("the new body's parts = %v, want just the maw", got)
 	}
-	if faction := ecs.NewMap[comp.Allegiance](r.w.ECS).Get(body).Faction; faction != "faction.wild" {
+	if faction, _ := r.w.Faction(body); faction != "faction.wild" {
 		t.Errorf("faction = %q", faction)
 	}
 	if controller := ecs.NewMap[comp.Actor](r.w.ECS).Get(body).Controller; controller != "idle" {

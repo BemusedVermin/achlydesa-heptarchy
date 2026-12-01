@@ -128,7 +128,9 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 			}
 			ecs.NewMap[comp.Actor](w.ECS).Remove(arm)
 			ecs.NewMap[comp.Part](w.ECS).Add(arm, &comp.Part{Slot: "arm", Integrity: 1, MaxIntegrity: 1})
-			ecs.NewMap[comp.PartOf](w.ECS).Add(arm, &comp.PartOf{}, fx.fighter)
+			if err := w.Relate(arm, w.Lib().PartOf, fx.fighter); err != nil {
+				return err
+			}
 			fx.arms = append(fx.arms, arm)
 		}
 		return nil

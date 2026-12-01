@@ -78,6 +78,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	operators?: {[string]: #Operator} @go(Operators,map[string]Operator)
 	goals?: {[string]: #Goal} @go(Goals,map[string]Goal)
 	recipes?: {[string]: #Recipe} @go(Recipes,map[string]Recipe)
+
+	// Schema declares the state entities hold; content/lib gives the library's part of it.
+	schema: #SchemaDef @go(Schema)
 }
 
 // Data is what a record carries for rules to read. Code never reads a tag, prop or list key;

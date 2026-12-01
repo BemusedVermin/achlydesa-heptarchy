@@ -206,7 +206,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | done | debt | L | C2-09 |
 | [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | todo | debt | L | C2-10 |
 | [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | done | debt | L | C2-08 |
-| [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | todo | debt | L | C2-07, C2-12 |
+| [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | done | debt | L | C2-07, C2-12 |
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | todo | debt | L | C2-06, C2-13 |
 | [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | todo | debt | L | C2-14 |
 | [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | todo | debt | M | C2-10, C2-15 |
@@ -255,6 +255,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [C2-08.F1](followups/C2-08.F1-protected-paths-for-the-engine.md) | Point the protected config at the kernel and the registry | proposed | debt | C2 | C2-08 |
 | [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | proposed | debt | C2 | C2-12 |
+| [C2-13.F1](followups/C2-13.F1-store-events.md) | The store emits spawned, despawned, tag_expired and changed | proposed | seam | C2 | C2-13 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
@@ -282,6 +283,8 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-09.F3](followups/C2-09.F3-protected-files-name-space.md) | Name space where the protected files name hexmap | done | debt | C2 | C2-09 |
 | [C2-10.F1](followups/C2-10.F1-first-wander-reads-zero-cell.md) | A body's first wander looks from the zero cell | done | bug | unplanned | C2-10 |
 | [C2-12.F2](followups/C2-12.F2-protected-docs-for-time.md) | Point the protected docs at the engine timeline | done | debt | C2 | C2-12 |
+| [C2-13.F1.F1](followups/C2-13.F1.F1-where-store-events-go.md) | Question: where do the store's events go? | done | question | C2 | C2-13.F1 |
+| [C2-13.F2](followups/C2-13.F2-any-channel-relation.md) | Let timeline.channels name any declared relation | done | debt | C2 | C2-13 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |

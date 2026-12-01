@@ -103,8 +103,8 @@ func bodyView(w *gameworld.World, party ecs.Entity, members []ecs.Entity, body e
 			break
 		}
 	}
-	if allegiances := ecs.NewMap[comp.Allegiance](w.ECS); allegiances.Has(body) {
-		if faction, ok := w.Content.Faction(allegiances.Get(body).Faction); ok {
+	if id, ok := w.Faction(body); ok {
+		if faction, ok := w.Content.Faction(id); ok {
 			view.Faction = w.Content.Render(api.Text{ID: faction.Name})
 		}
 	}

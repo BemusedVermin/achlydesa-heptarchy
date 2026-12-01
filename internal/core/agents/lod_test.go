@@ -8,6 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
@@ -175,9 +176,10 @@ func setGround(w *gameworld.World, ground space.Source) {
 // placeParty puts every party member at the cell.
 func placeParty(tb testing.TB, w *gameworld.World, at api.Cell) {
 	tb.Helper()
-	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
-	for query.Next() {
-		placeAt(tb, w, query.Entity(), at)
+	for _, link := range w.Links() {
+		if _, member := anatomy.PartyOf(w, link.Entity); member {
+			placeAt(tb, w, link.Entity, at)
+		}
 	}
 }
 

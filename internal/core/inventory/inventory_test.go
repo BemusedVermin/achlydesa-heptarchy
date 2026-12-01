@@ -16,7 +16,7 @@ import (
 )
 
 func newHolder(w *gameworld.World) ecs.Entity {
-	return ecs.NewMap1[comp.Identity](w.ECS).NewEntity(&comp.Identity{UID: w.NewUID()})
+	return w.NewIdentified("")
 }
 
 func stacks(w *gameworld.World, holder ecs.Entity) []comp.ItemStack {
@@ -102,7 +102,7 @@ func TestSpawningGivesTheTemplatesInventory(t *testing.T) {
 	}
 	party := query.Entity()
 	query.Close()
-	id := ecs.NewMap[comp.Identity](world.ECS).Get(party).Template
+	id := world.TemplateOf(party)
 	template, ok := reg.Template(id)
 	if !ok {
 		t.Fatalf("unknown template %q", id)

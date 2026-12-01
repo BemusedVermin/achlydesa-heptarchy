@@ -24,27 +24,14 @@ type triggerIndex struct {
 	byKind map[string][]content.TriggerSite
 }
 
-// installTriggers gives new entities the triggers of their template and subscribes the runner.
+// installTriggers subscribes the runner. An entity carries its template's triggers, and a graft its
+// piece's: nothing is stored per entity.
 //
 // The runner is one subscriber to every event rather than one per kind: a typed subscription needs
 // the event's Go type, which content cannot name, and one subscriber that looks the kind up in the
 // index also keeps working when content is swapped for one that listens to more kinds.
 func installTriggers(w *gameworld.World) error {
-	err := w.RegisterSpawner(gameworld.Spawner{Name: "triggers", Apply: spawnTriggers})
-	if err != nil {
-		return err
-	}
 	w.Bus.SubscribeAll(triggerSystem, runTriggers)
-	return nil
-}
-
-// spawnTriggers records the trigger IDs of the template an entity came from.
-func spawnTriggers(w *gameworld.World, e ecs.Entity, t content.Template) error {
-	if len(t.Triggers) == 0 {
-		return nil
-	}
-	identity := ecs.NewMap[comp.Identity](w.ECS).Get(e)
-	ecs.NewMap[comp.Triggers](w.ECS).Add(e, &comp.Triggers{IDs: w.Content.TemplateTriggerIDs(identity.Template)})
 	return nil
 }
 
@@ -83,10 +70,13 @@ type firing struct {
 	viaPart bool
 }
 
-// ownsTrigger says whether the entity's own trigger list holds the site, as a graft's does.
-func ownsTrigger(w *gameworld.World, e ecs.Entity, site content.TriggerSite) bool {
-	triggers := ecs.NewMap[comp.Triggers](w.ECS)
-	return triggers.Has(e) && slices.Contains(triggers.Get(e).IDs, site.ID)
+// ownsTrigger says whether the part carries the site itself: a graft carries its piece's triggers.
+func ownsTrigger(w *gameworld.World, part ecs.Entity, site content.TriggerSite) bool {
+	if site.Owner != content.OwnerItem {
+		return false
+	}
+	grafts := ecs.NewMap[comp.Graft](w.ECS)
+	return grafts.Has(part) && grafts.Get(part).Piece == site.OwnerID
 }
 
 // runTriggers applies the triggers that listen for e. Matches fire in UID order of the entity that
@@ -191,8 +181,7 @@ func entityOf(w *gameworld.World, uid api.UID) ecs.Entity {
 func carries(w *gameworld.World, e ecs.Entity, site content.TriggerSite) bool {
 	switch site.Owner {
 	case content.OwnerTemplate:
-		triggers := ecs.NewMap[comp.Triggers](w.ECS)
-		return triggers.Has(e) && slices.Contains(triggers.Get(e).IDs, site.ID)
+		return w.TemplateOf(e) == site.OwnerID
 	case content.OwnerMaterial:
 		parts := ecs.NewMap[comp.Part](w.ECS)
 		return parts.Has(e) && parts.Get(e).Material == site.OwnerID

@@ -96,14 +96,14 @@ func (f *field) creature() ecs.Entity {
 	from := cellOf(f.w, f.members()[0])
 	var found ecs.Entity
 	best := 0
-	query := ecs.NewFilter1[comp.Identity](f.w.ECS).Query()
-	for query.Next() {
-		if query.Get().Template != "template.creature.moving_clay" {
+	for _, uid := range f.w.Space().Placed() {
+		e, _ := f.w.ByUID(uid)
+		if f.w.TemplateOf(e) != "template.creature.moving_clay" {
 			continue
 		}
-		distance := space.CellDistance(from, cellOf(f.w, query.Entity()))
+		distance := space.CellDistance(from, cellOf(f.w, e))
 		if found.IsZero() || distance < best {
-			found, best = query.Entity(), distance
+			found, best = e, distance
 		}
 	}
 	if found.IsZero() {
@@ -266,9 +266,9 @@ func TestLosingEveryVitalPartKillsABodyAndLeavesACorpse(t *testing.T) {
 		t.Error("the corpse is still on the timeline")
 	}
 	cfg := f.w.Content.Combat()
-	look := ecs.NewMap[comp.Appearance](f.w.ECS).Get(creature)
+	look, _ := f.w.Appearance(creature)
 	if look.Glyph != cfg.CorpseGlyph || look.Color != cfg.CorpseColor {
-		t.Errorf("corpse looks like %+v, want %q in %q", *look, cfg.CorpseGlyph, cfg.CorpseColor)
+		t.Errorf("corpse looks like %+v, want %q in %q", look, cfg.CorpseGlyph, cfg.CorpseColor)
 	}
 	if _, placed := f.w.Position(creature); !placed {
 		t.Error("the corpse left the map")

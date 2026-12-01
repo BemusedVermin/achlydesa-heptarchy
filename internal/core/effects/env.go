@@ -18,8 +18,8 @@ func BodyEnvOf(w *gameworld.World, body, part ecs.Entity) content.BodyEnv {
 		Template: content.EmptyRecord(), Part: content.EmptyRecord(), Material: content.EmptyRecord(),
 	}
 	if w.Alive(body) {
-		if identities := ecs.NewMap[comp.Identity](w.ECS); identities.Has(body) {
-			env.Template, _ = w.Content.Record(identities.Get(body).Template)
+		if w.UIDOf(body) != 0 {
+			env.Template, _ = w.Content.Record(w.TemplateOf(body))
 		}
 		env.WindingUp = len(timeline.PendingOf(w, w.UIDOf(body))) > 0
 		if statuses := ecs.NewMap[comp.Statuses](w.ECS); statuses.Has(body) {

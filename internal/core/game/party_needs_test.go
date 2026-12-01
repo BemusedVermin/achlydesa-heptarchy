@@ -163,7 +163,7 @@ func TestRestingByABedMendsAPartAndSetsTheRestPlaceButNeverRegrowsASeveredOne(t 
 	}
 	parts.Get(arms[0]).Integrity = 1
 	parts.Get(arms[1]).Integrity = 1
-	ecs.NewMap[comp.PartOf](fx.w.ECS).Remove(arms[1])
+	fx.w.Unrelate(arms[1], fx.w.Lib().PartOf)
 
 	if _, err := fx.g.Apply(fx.option("rest").Command); err != nil {
 		t.Fatal(err)

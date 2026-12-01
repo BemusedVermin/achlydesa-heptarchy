@@ -47,6 +47,7 @@ sights: {
 }
 combat: {ai_score: "1.0", aims: "true", attack_tag: "attack", step_action: "action.step", sight: "sight.party", selector_sight: "sight.party"}
 timeline: {step_ticks: "speed >= 2 ? 10 : 20", speed: "grant.speed", default_speed: 2, window_ticks: 30, channels: {relation: "part_of", agent: "body", related: "part", grant_prefix: "grant:"}}
+schema: relations: ["part_of"]
 knowledge: cap: 64
 agents: {sight: "sight.agents", seen_confidence: 1}
 calendar: {

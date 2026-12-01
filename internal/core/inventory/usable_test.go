@@ -6,6 +6,7 @@ import (
 
 	"github.com/mlange-42/ark/ecs"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
@@ -42,8 +43,11 @@ func TestUsableCountsUnboundStacksAndStacksBoundToTheTarget(t *testing.T) {
 
 func TestHolderOfIsThePartyForAMember(t *testing.T) {
 	w := gameworld.NewWorld(1)
+	w.Content = contenttest.Sample(t)
 	party, member, loner := newHolder(w), newHolder(w), newHolder(w)
-	ecs.NewMap[comp.MemberOf](w.ECS).Add(member, &comp.MemberOf{}, party)
+	if err := w.Relate(member, w.Lib().MemberOf, party); err != nil {
+		t.Fatal(err)
+	}
 	if got := inventory.HolderOf(w, member); got != party {
 		t.Errorf("HolderOf(member) = %v, want the party %v", got, party)
 	}

@@ -35,7 +35,8 @@ Every file is in `package data`, and CUE merges them all into one bundle, so a r
 | `rules.cue` | `rules`: named formulas |
 | `choices.cue` | `choices`: what an action can ask the player to pick |
 | `vocabulary.cue` | `vocabulary`: which tags, grant kinds and list values are allowed |
-| `party.cue`, `combat.cue`, `timeline.cue`, `calendar.cue` | one config record each: the numbers every party shares, alert, sight and how creatures hunt, the timeline (with `channels`: which relation makes a body's parts its channels, and the tags of a body, a part and a part's grants), the day's phases |
+| `party.cue`, `combat.cue`, `timeline.cue`, `calendar.cue` | one config record each: the numbers every party shares, alert, sight and how creatures hunt, the timeline (with `channels`: which relation the schema declares ties a body's channels to it, `part_of` for its parts, and the tags of a body, a part and a part's grants), the day's phases |
+| `schema.cue` | `schema`: the state entities hold, taken from the content library (`content/lib/schema.cue`, which both sets import). It names the collections whose records are templates (`templates`, `parts`, `places`), the declared `fields` (each a `kind`, optional `min` and `max`, and `from`, the path in a template record its spawn value is read from, such as `appearance.glyph`; a counter map read from a list also names the entry's `key` and `count`), and the `relations` (`part_of`, `member_of`) |
 | `text.cue` | only the schema of `text` |
 | `text/` | engine messages, one file per core package (`text/combat.cue`, `text/actions.cue`, ...) |
 

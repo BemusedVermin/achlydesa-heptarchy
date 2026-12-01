@@ -1,6 +1,8 @@
 package combat
 
 import (
+	"fmt"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
@@ -106,17 +108,18 @@ func leaveTimeline(w *gameworld.World, body ecs.Entity) {
 
 func makeCorpse(w *gameworld.World, body ecs.Entity) {
 	cfg := w.Content.Combat()
-	gameworld.Put(w, body, comp.Appearance{Glyph: cfg.CorpseGlyph, Color: cfg.CorpseColor})
+	if err := w.SetAppearance(body, gameworld.Appearance{Glyph: cfg.CorpseGlyph, Color: cfg.CorpseColor}); err != nil {
+		w.Bus.Fail(fmt.Errorf("combat: corpse: %w", err))
+	}
 }
 
 // checkPartyWiped publishes PartyWiped when the body belonged to the controlled party and every
 // member of it is now dead or downed.
 func checkPartyWiped(w *gameworld.World, body ecs.Entity) {
-	memberOf := ecs.NewMap[comp.MemberOf](w.ECS)
-	if !memberOf.Has(body) {
+	party, ok := anatomy.PartyOf(w, body)
+	if !ok {
 		return
 	}
-	party := memberOf.GetRelation(body)
 	if !ecs.NewMap[comp.Controlled](w.ECS).Has(party) || len(livingMembers(w, party)) > 0 {
 		return
 	}

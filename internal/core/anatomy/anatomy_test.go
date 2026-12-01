@@ -85,7 +85,16 @@ func (r *rig) plan(t *testing.T, body ecs.Entity) []content.PartTemplate {
 	return defs
 }
 
-func totals(grants ...[]comp.Grant) map[string]int {
+// grantsOf is what the part grants, by kind.
+func grantsOf(w *gameworld.World, part ecs.Entity) map[string]int {
+	out := map[string]int{}
+	for _, grant := range w.Grants(part) {
+		out[w.Store().Schema().Name(grant.Key)] = grant.Count
+	}
+	return out
+}
+
+func totals(grants ...[]content.Grant) map[string]int {
 	out := map[string]int{}
 	for _, list := range grants {
 		for _, grant := range list {
@@ -102,7 +111,6 @@ func TestPartyMembersGetTheirPlansParts(t *testing.T) {
 		t.Fatal("the party has no members")
 	}
 	parts := ecs.NewMap[comp.Part](r.w.ECS)
-	identities := ecs.NewMap[comp.Identity](r.w.ECS)
 	for _, member := range members {
 		plan := r.plan(t, member)
 		var want []string
@@ -129,9 +137,9 @@ func TestPartyMembersGetTheirPlansParts(t *testing.T) {
 		if _, placed := r.w.Position(got[0]); placed {
 			t.Error("an attached part has a position")
 		}
-		template, ok := r.w.Content.Template(identities.Get(member).Template)
+		template, ok := r.w.Content.Template(r.w.TemplateOf(member))
 		if !ok {
-			t.Fatalf("unknown template %q", identities.Get(member).Template)
+			t.Fatalf("unknown template %q", r.w.TemplateOf(member))
 		}
 		if protected := ecs.NewMap[comp.Protected](r.w.ECS).Has(member); protected != template.Protected {
 			t.Errorf("protected = %v, want %v as the template says", protected, template.Protected)
@@ -151,15 +159,17 @@ func TestChannelsAreTheBodyThenEachPartTagged(t *testing.T) {
 		t.Errorf("first channel = %+v, want the body", channels[0])
 	}
 	for i, c := range channels[1:] {
-		want := []string{"part", plan[i].Slot}
+		var kinds []string
 		for _, grant := range plan[i].Grants {
-			want = append(want, "grant:"+grant.Kind)
+			kinds = append(kinds, "grant:"+grant.Kind)
 		}
+		slices.Sort(kinds)
+		want := append([]string{"part", plan[i].Slot}, slices.Compact(kinds)...)
 		if !slices.Equal(c.Tags, want) {
 			t.Errorf("%s tags = %v, want %v", plan[i].Slot, c.Tags, want)
 		}
 	}
-	ecs.NewMap[comp.PartOf](r.w.ECS).Remove(anatomy.Parts(r.w, member)[1])
+	r.w.Unrelate(anatomy.Parts(r.w, member)[1], r.w.Lib().PartOf)
 	if got := len(timeline.Channels(r.w, member)); got != len(plan) {
 		t.Errorf("channels after severing a part = %d, want %d", got, len(plan))
 	}
@@ -176,11 +186,10 @@ func TestLosingTheSpeedPartsSlowsSteps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := ecs.NewMap[comp.Part](r.w.ECS)
 	severed := 0
 	for _, part := range anatomy.Parts(r.w, member) {
-		if slices.ContainsFunc(parts.Get(part).Grants, func(g comp.Grant) bool { return g.Kind == "speed" }) {
-			ecs.NewMap[comp.PartOf](r.w.ECS).Remove(part)
+		if grantsOf(r.w, part)["speed"] > 0 {
+			r.w.Unrelate(part, r.w.Lib().PartOf)
 			severed++
 		}
 	}
@@ -217,7 +226,7 @@ func TestAFailingSpeedFormulaIsAnError(t *testing.T) {
 func TestGrantsSumThePlansGrants(t *testing.T) {
 	r := newRig(t, nil)
 	member := r.member(t)
-	var grants [][]comp.Grant
+	var grants [][]content.Grant
 	for _, def := range r.plan(t, member) {
 		grants = append(grants, def.Grants)
 	}
@@ -236,16 +245,15 @@ func TestDetachingAPartDropsItFromPartsAndGrants(t *testing.T) {
 	all := anatomy.GrantTotals(r.w, member)
 	count := len(anatomy.Parts(r.w, member))
 	part := anatomy.Parts(r.w, member)[1]
-	partData := ecs.NewMap[comp.Part](r.w.ECS).Get(part)
 	without := maps.Clone(all)
-	for _, grant := range partData.Grants {
-		without[grant.Kind] -= grant.Value
+	for kind, count := range grantsOf(r.w, part) {
+		without[kind] -= count
 	}
 	maps.DeleteFunc(without, func(_ string, total int) bool { return total == 0 })
 	if !anatomy.Functioning(r.w, part) {
 		t.Fatal("a fresh part is not functioning")
 	}
-	ecs.NewMap[comp.PartOf](r.w.ECS).Remove(part)
+	r.w.Unrelate(part, r.w.Lib().PartOf)
 	if anatomy.Functioning(r.w, part) {
 		t.Error("a severed part is functioning")
 	}
@@ -255,7 +263,9 @@ func TestDetachingAPartDropsItFromPartsAndGrants(t *testing.T) {
 	if got := anatomy.GrantTotals(r.w, member); !maps.Equal(got, without) {
 		t.Errorf("grants = %v, want %v", got, without)
 	}
-	ecs.NewMap[comp.PartOf](r.w.ECS).Add(part, &comp.PartOf{}, member)
+	if err := r.w.Relate(part, r.w.Lib().PartOf, member); err != nil {
+		t.Fatal(err)
+	}
 	if got := anatomy.GrantTotals(r.w, member); !maps.Equal(got, all) {
 		t.Errorf("grants after reattaching = %v, want %v", got, all)
 	}
@@ -289,11 +299,10 @@ func TestAMaterialOverrideChangesThePartsMaterial(t *testing.T) {
 func TestSpawningIsDeterministic(t *testing.T) {
 	describe := func(r *rig) []string {
 		var out []string
-		identities := ecs.NewMap[comp.Identity](r.w.ECS)
 		for _, member := range anatomy.Members(r.w, r.party) {
-			out = append(out, fmt.Sprintf("%s#%d", identities.Get(member).Template, r.w.UIDOf(member)))
+			out = append(out, fmt.Sprintf("%s#%d", r.w.TemplateOf(member), r.w.UIDOf(member)))
 			for _, part := range anatomy.Parts(r.w, member) {
-				out = append(out, fmt.Sprintf("%s#%d", identities.Get(part).Template, r.w.UIDOf(part)))
+				out = append(out, fmt.Sprintf("%s#%d", r.w.TemplateOf(part), r.w.UIDOf(part)))
 			}
 		}
 		return out

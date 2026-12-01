@@ -4,11 +4,8 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 )
 
 // TestEachCreatureOfTheDenSpawnsAndFightsBack starts on the den once for each of its creatures, the
@@ -32,10 +29,9 @@ func TestEachCreatureOfTheDenSpawnsAndFightsBack(t *testing.T) {
 				b.Places["place.test.den"] = den
 			})
 			var creature api.UID
-			query := ecs.NewFilter1[comp.Identity](f.w.ECS).Query()
-			for query.Next() {
-				if identity := query.Get(); identity.Template == template {
-					creature = identity.UID
+			for _, link := range f.w.Links() {
+				if f.w.TemplateOf(link.Entity) == template {
+					creature = link.UID
 				}
 			}
 			if creature == 0 {

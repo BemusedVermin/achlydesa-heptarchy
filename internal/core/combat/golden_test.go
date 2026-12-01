@@ -166,7 +166,7 @@ func TestGoldenACrawlingPartOutlivesItsBody(t *testing.T) {
 		reaper := f.members()[0]
 		arm := f.partOf(remnant, "arm")
 		f.apply(reaper, remnant, arm, contenttest.Do("sever", "parts", "target_part"))
-		crawling := ecs.NewMap[comp.PartOf](f.w.ECS).GetRelation(arm)
+		crawling, _ := f.w.Target(arm, f.w.Lib().PartOf)
 		f.damage(reaper, remnant, "torso")
 		f.damage(reaper, f.creature(), "torso")
 		dead := ecs.NewMap[comp.Dead](f.w.ECS)

@@ -91,6 +91,12 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #FactKind: registry.#FactKind
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#FieldDef: registry.#FieldDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#FieldKind: registry.#FieldKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #Faction: registry.#Faction
 
 // The content records and the registry, kept at this path for the game; see the registry package.
@@ -203,6 +209,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #Requirement: registry.#Requirement
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#SchemaDef: registry.#SchemaDef
 
 // The content records and the registry, kept at this path for the game; see the registry package.
 #ScoreEnv: registry.#ScoreEnv

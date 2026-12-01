@@ -25,7 +25,7 @@ type busy struct {
 func (t *Timeline) Channels(id kernel.UID) []Channel {
 	decl := t.channels
 	channels := []Channel{{ID: id, Owner: id, Tags: []string{decl.Agent}}}
-	for _, related := range t.entities.Sources(id, decl.Relation) {
+	for _, related := range t.entities.Sources(id, t.relation) {
 		own := t.entities.Tags(related)
 		grants := t.entities.Grants(related)
 		tags := make([]string, 0, 1+len(own)+len(grants))

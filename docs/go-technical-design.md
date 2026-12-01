@@ -27,7 +27,7 @@ The game will change once it's played, so every place the game design already ex
 | The world | One world, not maps: a position is a cell, a hex plus a depth step, each 1.5 m. The world is stored in chunks, its size bounded by content, and neighbors come from a topology. Towns and set pieces are places in it, never maps of their own | Soops crossing over and under each other, slopes and ledges, sinks, a larger world, impossible folds |
 | Plan view | The core projects the 3D world into one 2D hex view: for each hex, the visible cell nearest the party's depth, marked by a glyph, tint and weight for how far above or below it lies, and flagged when the party cannot reach it. The view never holds a depth or a layer | A seamless deep in the terminal now, and the same view or a richer one for Ebitengine later |
 | Entity templates | Content defines templates as bags of optional components, not one Go type per kind; one spawn function builds any of them | A person who becomes a monster, a creature that trades, a recruit who becomes a candidate, with no new content types |
-| Parts as entities | Each part is its own entity, tied to its body by an Ark relation, `PartOf` | Severed parts that crawl off and fight, a hand that latches onto an ally, moving clay taking a part, grafting and reattaching |
+| Parts as entities | Each part is its own entity, tied to its body by `part_of`, a relation content declares | Severed parts that crawl off and fight, a hand that latches onto an ally, moving clay taking a part, grafting and reattaching |
 | System scheduler | Each system registers with a cadence (per entry, per phase, per day, or on an event) and the systems it runs after; the order is sorted once, deterministically | The flock, dreams and export effects slot in without touching the tick loop |
 | Time | Every body acts on one shared timeline of ticks, and the body and each of its parts is a channel with its own busy-until tick; phases per day, ticks per phase and costs are content | Exploration and fights on one clock, multi-limb actions, wind-ups, dodging, hit-and-run, staggering, retuning the calendar |
 | Commands and events | Plain serializable structs with a stable kind name, kept with the view types in the api package; each package registers handlers for its own commands | New verbs without growing `core/game`, JSON replay logs now, protobuf later |
@@ -37,12 +37,12 @@ The game will change once it's played, so every place the game design already ex
 | Effects anywhere | Effect primitives act on entities through a generic context, not on combat state | Consumables used while exploring, seat prices, dreams with effects, traps |
 | Actions | Every action, a step included, is content: which channels it occupies (by tag and count), wind-up and recovery formulas, target and range, and effects on start and on landing. The choices an action asks for, and what a chosen type or item changes about it, are content too; code adds only primitives | Two-handed and lunging actions, new forms, effects that hit several limbs or stop a whole body, alternative combat rules tried in CUE |
 | Rules | Content records carry generic tags, numbers and lists. Named formulas (`rules`) and content-defined choices read them, and code names no content record, tag or rule | Reworking what weakness means, partial resistances, types that only work on pinned parts, new kinds of item or grant, all in CUE |
-| Triggers | A `Triggers` component from content: on an event, if an Expr condition holds, apply effects | Graft autonomy, curdle modes, exotic recruit abilities and material reactions, all as data |
+| Triggers | Content triggers on a template (or a graft's piece, a material, a status, an item): on an event, if an Expr condition holds, apply effects. An entity carries its template's, and nothing is stored per entity | Graft autonomy, curdle modes, exotic recruit abilities and material reactions, all as data |
 | Behaviors | Agents hold weighted drives; a decision scores them into a goal, and a planner (GOAP for important individuals, HTN recipes for the rest) turns it into steps of content-defined actions over the agent's beliefs. Monsters, people, recruits and candidates share one path | Simulating candidates later (a wish is one more drive), new creature families as pure data |
 | Knowledge | One fact store per knower (subject, claim, source, confidence); the piece, rumors, clues and dreams all write facts | New clue sources, false positives, NPCs who know things, the journal as a view over facts |
 | Identity | Every individual gets a stable `UID`; content IDs are namespaced strings (`material.violet`); components hold IDs, never pointers into content | Persistent nemeses and deserters, rumors about the dead, hot reload, saves that survive content edits |
 | Saves | A save header carries a save version and a content hash; migration functions run in order | Changing components without breaking old saves |
-| Text and looks | Player-facing text lives in content by ID; an `Appearance` component holds the glyph, color and a sprite ID | Rewriting tone, translation, and the Ebitengine frontend reading the same content |
+| Text and looks | Player-facing text lives in content by ID; the declared fields `glyph`, `color` and `sprite` hold how an entity is drawn | Rewriting tone, translation, and the Ebitengine frontend reading the same content |
 | Procgen stages | Generation is a pipeline of named stages (noise, carve, join the fixed places, place set pieces, populate, verify) declared per geography in content | Crawlspaces with different geographies, new export effects |
 | The party | The party is an entity with members; commands name the acting party; the slot count is content | A fifth slot, splitting the party, a second group to control |
 
@@ -107,8 +107,8 @@ achlydesa-heptarchy/
 │   ├── core/               # pure engine: no UI imports (depguard)
 │   │   ├── game/           # public API: command router, view assembly
 │   │   ├── api/            # plain-data commands, events and view types
-│   │   ├── gameworld/      # the game's world: Ark world, the engine timeline, registries, spawning
-│   │   ├── comp/           # Ark component structs and relations
+│   │   ├── gameworld/      # the game's world: Ark world, the store, the engine timeline, registries, spawning
+│   │   ├── comp/           # Ark component structs that rules still write
 │   │   ├── anatomy/        # body and part queries
 │   │   ├── timeline/       # controllers, decisions, landing actions, over the engine timeline
 │   │   ├── knowledge/      # fact store per knower
@@ -128,13 +128,17 @@ achlydesa-heptarchy/
 │   ├── engine/             # the simulation core: imports nothing of the game
 │   │   ├── kernel/         # world handle, UIDs, named math/rand/v2 streams, event bus, plain types
 │   │   ├── space/          # the one owner of the cells and positions: 3D hex chunks, edits, topology, move and sight profiles, A*, the chunk graph
-│   │   └── registry/       # Go content structs, generated *_go_gen.cue schemas, loader, Expr compile, hot reload
+│   │   ├── store/          # entities and their declared fields, tags and relations, one column per field
+│   │   ├── timeline/       # time: now, cadences, channels, pending actions, the ready queue
+│   │   └── registry/       # Go content structs, generated *_go_gen.cue schemas, loader, state schema, Expr compile, hot reload
 │   ├── content/            # the registry at the path the game imports (aliases)
 │   └── frontend/
 │       ├── tui/            # Bubble Tea screens
 │       └── gui/            # Ebitengine, later
 ├── content/
-│   └── data/               # templates, materials, forms, places, text...
+│   ├── lib/                # the content library both sets import: the state schema (fields, relations)
+│   ├── data/               # templates, materials, forms, places, text...
+│   └── test/               # the test content, on the same schema
 ├── docs/                   # game design, this technical design, story system
 ├── tasks/                  # task specs for agents (start at tasks/README.md)
 ├── Taskfile.yml            # dev commands: go tool task check, run, schema...
@@ -143,7 +147,7 @@ achlydesa-heptarchy/
 
 - **One API boundary.** Frontends and the harness talk only to `core/game`: they send commands and receive events plus a read-only view.
 - **No package reaches sideways into another's internals.** Packages communicate through components and Ark events.
-- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `timeline`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`, `space`, `timeline`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
+- **Two layers.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `timeline`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) can be imported by anyone. Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; `game` and `save` sit on top. depguard enforces it. Below them all sits the engine (`internal/engine`: `kernel`, `registry`, `space`, `store`, `timeline`), which anything may import and which imports nothing of the game; `internal/engine/imports_test.go` enforces that.
 
 ## Core packages
 
@@ -153,8 +157,9 @@ Each package owns one part of the rules and leans on a library for everything el
 | --- | --- | --- |
 | `game` | The public API: `Apply(cmd) []Event`, `View() Snapshot`, new game, load, save. Routes each command to the handler its package registered, and assembles the view from each package's section | `gameworld` and everything below |
 | `api` | Plain-data commands, events and view types: the boundary that frontends, the harness and replay logs share | The standard library only |
-| `gameworld` | The game's world: the kernel's handle plus the Ark world, the engine timeline and its systems, the command and view registries, and spawning | Ark, `kernel`, engine `timeline` |
-| `comp` | Plain component structs and relations: `Identity` (UID), `Body`, `Part` and `PartOf`, `Needs`, `Memory`, `Relationships`, `Seat`, `Graft`, `Appearance`, `Triggers` | Ark stores and queries them |
+| `gameworld` | The game's world: the kernel's handle plus the Ark world, the store, the engine timeline and its systems, the command and view registries, and spawning. Each entity is a UID in the store and an Ark entity for the components rules still write, linked both ways; `Lib` resolves the library's fields and relations once per content | Ark, `kernel`, engine `timeline`, `store` |
+| `store` (`internal/engine/store`) | Entities and the state content declares for them: a UID and template per entity, one dense column per declared field (number, integer, flag, ID, string, counter map), tags with an optional end tick, and relations kept both ways. Rows are recycled through a free list; queries come back in UID order. Its events (`spawned`, `despawned`, `tag_expired`, `changed`) are to go into the kernel's event queue, which C2-15 builds. Saves and hot reload go by name, so renumbered content keeps what it still declares | `registry` (the schema) |
+| `comp` | Plain component structs that rules still write: `Body`, `Part`, `Graft`, `Statuses`, `Dead` and the rest. They move to declared fields as their rules move to content | Ark stores and queries them |
 | `anatomy` | Queries over bodies and parts: attached parts, functioning parts, grants, party members, and whether two bodies are hostile by their factions | `comp` |
 | `timeline` | The game's side of the engine timeline: a body's channels as Ark entities, its speed, when it next decides, landers for actions that land later, controllers (player, follow, behaviors) and a hand-off from a body's own controller to a delegate and back, and playing time forward until the player is needed | Ark resources, engine `timeline` |
 | engine `timeline` | Time: Now, the calendar and its cadences (each step, phase and day), the systems run on them (cadence plus run-after ordering), every channel's busy time, pending actions and the queue of agents waiting to decide, all keyed by UID and saved as plain data. Channels are an agent and what content's `timeline.channels` declaration relates to it | `kernel`, `registry` |
@@ -225,7 +230,7 @@ Systems register with the engine timeline's systems, each declaring a cadence an
 
 ### Saves and replays
 
-- **A save** is one JSON document: the entity store's columns as plain slices (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. The store's output is canonical (rows in UID order, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
+- **A save** is one JSON document: the store's entities by name (UID, template, fields, tags and relations), the Ark components rules still write (through ark-serde, until the last of them moves to the store) with a link from each UID to its Ark entity (resources are rebuilt by `Install`, and the timeline is exported by `timeline`), every RNG stream's state, the UID counter, the export count and next export day, the world's edits, the command history and the message log. The store's output is canonical (rows in UID order, keys sorted) so equal worlds give equal bytes, and `Game.Hash` is the SHA-256 of those bytes.
 - **A replay** is the world seed plus the player's command log. The harness uses replays to reproduce any bug or odd emergent run.
 - **Versioned.** Every save header carries a save version and a content hash, and migration functions upgrade older saves one version at a time. Until v1.0.0, saves are disposable: a change bumps the save version without a migration, and older saves stop loading.
 

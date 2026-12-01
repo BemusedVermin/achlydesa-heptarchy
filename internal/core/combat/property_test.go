@@ -140,7 +140,6 @@ func (f *fight) checkInReach(w *gameworld.World, e api.PartDamaged) {
 func (f *fight) check() {
 	w := f.w
 	dead := ecs.NewMap[comp.Dead](w.ECS)
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
 
 	cells := map[api.Cell]api.UID{}
 	query := ecs.NewFilter1[comp.Actor](w.ECS).Query()
@@ -156,10 +155,9 @@ func (f *fight) check() {
 		cells[pos] = w.UIDOf(body)
 	}
 	owner := map[ecs.Entity]api.UID{}
-	all := ecs.NewFilter1[comp.Identity](w.ECS).Query()
 	var everyone []ecs.Entity
-	for all.Next() {
-		everyone = append(everyone, all.Entity())
+	for _, link := range w.Links() {
+		everyone = append(everyone, link.Entity)
 	}
 	for _, body := range everyone {
 		for _, part := range anatomy.Parts(w, body) {
@@ -193,7 +191,7 @@ func (f *fight) check() {
 				f.fail("channel %d of %d is gone", channel, p.Actor)
 				continue
 			}
-			if part != actor && (!partOf.Has(part) || partOf.GetRelation(part) != actor) {
+			if body, _ := w.Target(part, w.Lib().PartOf); part != actor && body != actor {
 				f.fail("channel %d acts for %d but is not on it", channel, p.Actor)
 			}
 		}

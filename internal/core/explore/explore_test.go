@@ -374,7 +374,7 @@ func TestASlowerBodysStepsTakeLonger(t *testing.T) {
 		fx := newFixture(t, "", func(b *content.Bundle) {
 			b.Timeline.StepTicks = "speed >= 2 ? 10 : 25"
 			legs := b.Parts["part.human_legs"]
-			legs.Grants = []comp.Grant{{Kind: "speed", Value: int(speed)}}
+			legs.Grants = []content.Grant{{Kind: "speed", Value: int(speed)}}
 			b.Parts["part.human_legs"] = legs
 		})
 		before := fx.view().Tick

@@ -8,6 +8,7 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
@@ -107,12 +108,8 @@ func (ew *exportWorld) placeMembersInDeep() {
 		ew.t.Skipf("only %d deep chunks have room to stand", len(keys))
 	}
 	ew.home, ew.deep = keys[0], keys[1]
-	query := ecs.NewFilter1[comp.MemberOf](ew.w.ECS).Query()
-	var members []ecs.Entity
-	for query.Next() {
-		members = append(members, query.Entity())
-	}
-	slices.SortFunc(members, func(a, b ecs.Entity) int { return int(ew.w.UIDOf(a)) - int(ew.w.UIDOf(b)) })
+	party, _ := anatomy.ControlledParty(ew.w)
+	members := anatomy.Members(ew.w, party)
 	for i, member := range members {
 		placeAt(ew.t, ew.w, member, candidates[ew.home][i])
 	}
@@ -223,12 +220,12 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 		t.Error("the deep around the pocket did not change")
 	}
 
-	query := ecs.NewFilter1[comp.MemberOf](ew.w.ECS).Query()
-	if !query.Next() {
+	party, _ := anatomy.ControlledParty(ew.w)
+	members := anatomy.Members(ew.w, party)
+	if len(members) == 0 {
 		t.Fatal("no party member")
 	}
-	start := cellOf(ew.w, query.Entity())
-	query.Close()
+	start := cellOf(ew.w, members[0])
 	if !ew.routeToPlace(start) {
 		t.Errorf("no route from the party at %v to any place", start)
 	}
@@ -292,9 +289,9 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 	for _, seed := range []uint64{1, 2, 3} {
 		ew := newExportWorld(t, seed)
 		var members []api.Cell
-		query := ecs.NewFilter1[comp.MemberOf](ew.w.ECS).Query()
-		for query.Next() {
-			members = append(members, cellOf(ew.w, query.Entity()))
+		party, _ := anatomy.ControlledParty(ew.w)
+		for _, member := range anatomy.Members(ew.w, party) {
+			members = append(members, cellOf(ew.w, member))
 		}
 		floor, err := ew.w.Space().TerrainAt(space.Prisms{}.Below(members[0]).Cell)
 		if err != nil {

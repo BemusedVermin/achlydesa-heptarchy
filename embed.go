@@ -13,7 +13,7 @@ const ContentDir = "content/data"
 
 // files holds the production content with the CUE module and generated schemas it imports.
 //
-//go:embed cue.mod/module.cue content/data
+//go:embed cue.mod/module.cue content/data content/lib
 //go:embed internal/content/*_go_gen.cue internal/core/api/*_go_gen.cue internal/core/comp/*_go_gen.cue
 //go:embed internal/engine/kernel/*_go_gen.cue internal/engine/registry/*_go_gen.cue
 var files embed.FS
