@@ -23,7 +23,7 @@ tasks:
       - go vet ./...
 
   test:
-    desc: "Run tests (extra args after --, e.g. -- -run Foo ./internal/core/sim)"
+    desc: "Run tests (extra args after --, e.g. -- -run Foo ./internal/core/gameworld)"
     cmds:
       - go test {{if .CLI_ARGS}}{{.CLI_ARGS}}{{else}}./...{{end}}
 
@@ -49,7 +49,7 @@ tasks:
   schema:
     desc: Regenerate the CUE schemas (*_go_gen.cue) from the Go content structs
     cmds:
-      - go tool cue get go --local ./internal/core/api ./internal/core/comp ./internal/content
+      - go tool cue get go --local ./internal/engine/kernel ./internal/engine/registry ./internal/core/api ./internal/core/comp ./internal/content
       - go run ./internal/tools/cuefix internal
 
   content:

@@ -9,7 +9,7 @@ Every rule in AGENTS.md applies here. This is how they play out in the code. Nam
 
 ## Determinism (rule 3)
 
-- Draw randomness from `rng.Streams.Get("<subsystem>")`: one stream per subsystem, so that a new draw in one system never shifts another system's sequence. Procgen uses `Derived("procgen", exportCount)`. depguard rejects `math/rand` everywhere else in the core.
+- Draw randomness from `kernel.Streams.Get("<subsystem>")`: one stream per subsystem, so that a new draw in one system never shifts another system's sequence. Procgen uses `Derived("procgen", exportCount)`. depguard rejects `math/rand` everywhere else in the core.
 - Before you act on a map's contents, collect its keys and sort them by `comp.UID` or content ID. Results from goroutines get the same treatment.
 - At a single tick, landings go first, then decisions in UID order. A new system takes its place in that order through its cadence (`timeline.EachStep`, `EachPhase`, `EachDay`) and run-after, never through the order of calls.
 - Work on another goroutine only computes and returns. Only the world's goroutine applies the results, in a fixed order.
