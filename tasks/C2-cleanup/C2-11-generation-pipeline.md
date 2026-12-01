@@ -1,7 +1,7 @@
 ---
 id: C2-11
 title: Generation as a pure pipeline
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-10-space-owns-positions-and-sight]]"]

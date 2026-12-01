@@ -30,6 +30,8 @@ _#ground: [{
 		width: 2
 		reach: 24
 		bias:  1.5
+		// The least weight a step of a tunnel keeps, however far it leads from the cave.
+		weight_floor: 0.1
 	}
 }, {
 	stage: "sinks"
@@ -55,6 +57,8 @@ _#verify: {
 		min_pocket:    24
 		// Chunks the check holds at once; first value.
 		max_chunks: 256
+		// Rounds the repair may take beyond one per area it starts with.
+		repair_rounds: 256
 	}
 }
 

@@ -92,7 +92,7 @@ func TestTheGraphHasTheOpeningsOfTheLoadedChunksBeforeAndAfterAnExport(t *testin
 	for _, seed := range []uint64{1, 2, 3} {
 		ew := newExportWorld(t, seed)
 		ew.checkGraphMatchesTheMap(seed, "at start")
-		ew.w.ExportCount = 1
+		ew.w.Epoch = 1
 		ew.w.Bus.Publish(api.ExportBegan{Day: 30, Count: 1})
 		if _, err := ew.w.Bus.Drain(ew.w); err != nil {
 			t.Fatal(err)

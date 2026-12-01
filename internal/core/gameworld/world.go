@@ -8,6 +8,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
@@ -28,13 +29,15 @@ type World struct {
 	Commands *Commands
 	Views    *Views
 	Codec    *api.Codec
+	// generated is what the cells come from; see Generated.
+	generated *gen.Source
 	// space is the world's cells and positions. It has no cells until BuildSpace.
 	space *space.Space
 	// Content is the loaded content; game.New sets it.
 	Content *content.Registry
-	// ExportCount is how many exports have begun, and NextExportDay the day of the next one (0
+	// Epoch is how many exports have begun, and NextExportDay the day of the next one (0
 	// until the first is scheduled). Only explore writes them.
-	ExportCount   int
+	Epoch         int
 	NextExportDay int
 	// Spawning state belongs to the world's one writer, like the ECS.
 	maps     *mappers

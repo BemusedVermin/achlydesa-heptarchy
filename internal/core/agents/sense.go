@@ -152,7 +152,7 @@ func senseGround(
 	levels := map[int]int64{}
 	unfound := map[int64]bool{}
 	for depth := from.Depth - sight.Depth; depth <= from.Depth+sight.Depth; depth++ {
-		level, err := w.Content.DecayLevel(geography, content.DecayEnv{Depth: depth, Exports: max(w.ExportCount, 0)})
+		level, err := w.Content.DecayLevel(geography, content.DecayEnv{Depth: depth, Exports: max(w.Epoch, 0)})
 		if err != nil {
 			return fmt.Errorf("agents: ground: %w", err)
 		}

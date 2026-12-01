@@ -204,7 +204,7 @@ func TestAPlanThatStopsHoldingIsDropped(t *testing.T) {
 		replaced bool
 	}{
 		{"a lost claim", func(fx *mindFixture) { fx.w.Despawn(fx.entity(fx.well)) }, false},
-		{"an export", func(fx *mindFixture) { fx.w.ExportCount++ }, true},
+		{"an export", func(fx *mindFixture) { fx.w.Epoch++ }, true},
 		{"a contradicted belief", func(fx *mindFixture) {
 			ecs.NewMap[comp.Drives](fx.w.ECS).Get(fx.entity(fx.thinkers[0])).Levels[water] = 0
 		}, false},

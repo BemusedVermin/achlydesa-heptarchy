@@ -16,6 +16,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
 )
 
 // Config says how to start a game.
@@ -48,7 +49,13 @@ type Game struct {
 // player decision.
 func New(cfg Config) (*Game, error) {
 	g, err := build(cfg, func(w *gameworld.World) error {
+		if err := w.Generate(gen.Pocket{}); err != nil {
+			return fmt.Errorf("game: start: %w", err)
+		}
 		if err := explore.Start(w); err != nil {
+			return fmt.Errorf("game: start: %w", err)
+		}
+		if err := w.Populate(); err != nil {
 			return fmt.Errorf("game: start: %w", err)
 		}
 		return nil

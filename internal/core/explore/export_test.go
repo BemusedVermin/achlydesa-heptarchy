@@ -11,10 +11,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -31,7 +31,7 @@ type exportWorld struct {
 	w        *gameworld.World
 	g        *game.Game
 	cfg      game.Config
-	src      *explore.WorldSource
+	src      *gen.World
 	cells    []api.Cell
 	home     space.ChunkKey
 	deep     space.ChunkKey
@@ -53,7 +53,7 @@ func newExportWorld(t *testing.T, seed uint64) *exportWorld {
 	bundle.World.PocketChunks = 0
 	reg := contenttest.Registry(t, bundle)
 	g, w, cfg := gametest.Start(t, game.Config{Seed: seed, Content: reg})
-	src, err := explore.NewWorldSource(reg, 0)
+	src, err := gen.NewWorld(reg, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 	t.Helper()
 	ew := newExportWorld(t, seed)
 	before := ew.terrain()
-	ew.w.ExportCount = 1
+	ew.w.Epoch = 1
 	ew.w.Bus.Publish(api.ExportBegan{Day: 30, Count: 1})
 	if _, err := ew.w.Bus.Drain(ew.w); err != nil {
 		t.Fatal(err)
@@ -260,7 +260,7 @@ func TestExportRegeneratesTheDeepAroundThePocket(t *testing.T) {
 // TestExportedWorldSurvivesSaveAndLoad checks that a save after an export loads with the same ground and hash.
 func TestExportedWorldSurvivesSaveAndLoad(t *testing.T) {
 	ew := newExportWorld(t, 1)
-	ew.w.ExportCount = 1
+	ew.w.Epoch = 1
 	ew.w.Bus.Publish(api.ExportBegan{Day: 30, Count: 1})
 	if _, err := ew.w.Bus.Drain(ew.w); err != nil {
 		t.Fatal(err)
@@ -309,7 +309,7 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 		if ew.routeToPlace(members[0]) {
 			t.Fatalf("seed %d: the chamber is not closed", seed)
 		}
-		ew.w.ExportCount = 1
+		ew.w.Epoch = 1
 		ew.w.Bus.Publish(api.ExportBegan{Day: 30, Count: 1})
 		if _, err := ew.w.Bus.Drain(ew.w); err != nil {
 			t.Fatal(err)

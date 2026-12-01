@@ -672,20 +672,37 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Geography builds the cells no place covers ("geography." ID). Empty leaves them all Fill.
 	geography?: kernel.#ContentID @go(Geography)
 
-	// ChunkBudget is the most chunks kept in memory; chunks far from every party member are dropped past
-	// it. 0 keeps every chunk.
+	// KeepAround names the declared relation whose holders the world is kept around: a placed entity
+	// with a target for it keeps its near chunks loaded, and an export keeps its pocket as it was.
+	keep_around?: string @go(KeepAround)
+
+	// ChunkBudget is the most chunks kept in memory; chunks far from everything KeepAround keeps are
+	// dropped past it. 0 keeps every chunk.
 	chunk_budget?: int @go(ChunkBudget)
 
-	// NearChunks is the radius in chunks around each party member whose chunks are never dropped.
+	// NearChunks is the radius in chunks around each entity KeepAround keeps whose chunks are never
+	// dropped.
 	near_chunks?: int @go(NearChunks)
 
-	// PocketChunks is the radius in chunks around each party member kept as it was when an export
-	// regenerates the deep.
+	// PocketChunks is the radius in chunks around each entity KeepAround keeps that stays as it was when
+	// an export regenerates the deep.
 	pocket_chunks?: int @go(PocketChunks)
 
 	// PocketExits is the most ways out of the pocket that the regenerated deep is joined to. A world with
 	// a geography needs at least 1.
 	pocket_exits?: int @go(PocketExits)
+
+	// PocketReach is how far, in chunks, a body left standing in the regenerated deep may be moved to
+	// open ground. A world with a geography needs at least 1.
+	pocket_reach?: int @go(PocketReach)
+
+	// LayAttempts is how many layouts of a settlement are drawn, the stream moving on each one,
+	// before laying it fails. A world with settlements needs at least 1.
+	lay_attempts?: int @go(LayAttempts)
+
+	// LandmarkTries is how many positions a geography's landmark draws before placing it fails. A world
+	// whose geography has landmarks needs at least 1.
+	landmark_tries?: int @go(LandmarkTries)
 }
 
 // GeographyDef lists the stages that build chunks of one kind of ground, in order.

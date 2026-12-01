@@ -155,7 +155,7 @@ func BenchmarkThousandAgentsSenseOnce(b *testing.B) {
 	bundle := contenttest.SampleBundle(b)
 	bundle.World.Geography = "geography.deep"
 	w.Content = contenttest.Registry(b, bundle)
-	w.ExportCount = 2
+	w.Epoch = 2
 	var bodies []ecs.Entity
 	for i := range 1000 {
 		bodies = append(bodies, spawnBody(b, w, at(i%32*2, i/32*2, i/7%4)))
