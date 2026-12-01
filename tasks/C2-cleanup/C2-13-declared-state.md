@@ -68,14 +68,14 @@ Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implem
 
 - **A `string` value kind.** The proposal's kinds have no string, but `glyph`, `color` and `sprite` are not content IDs. `KindString` is a plain string column. The list, cell and relation-as-field kinds are not built: nothing declares one yet.
 - **`Registry.Template(TemplateID) *Template` is `Schema.Plan(TemplateID) SpawnPlan`**, because `Registry.Template(ContentID)` already returns the record. The interning lookups (`FieldID`, `TagID`, `RelationID`, `TemplateID`, `NameID`) live on `registry.Schema`, with `Registry.FieldID` as the spec names it.
-- **The store emits no events** (`spawned`, `despawned`, `tag_expired`, `changed`): the kernel has no untyped event queue yet. `Expire(now)` returns the expired tags instead. Filed as C2-13.F1.
+- **The store's events** (`spawned`, `despawned`, `tag_expired`, `changed`) were left out at first and added by C2-13.F1 on this branch. The store keeps its own queue (`Store.Drain`), because the kernel has no untyped one yet; C2-13.F1.F1 asks where they should go.
 - **Extra store calls** beside the firm API: `Int`/`SetInt`, `Flag`/`SetFlag`, `String`/`SetString`, `Counts`, `HasField`, `Clear`, `Template`, `Expire`, `Export`/`Import`, `Rebind`. `Store.New` takes the `*registry.Schema`, and `Spawn` takes UIDs from the `kernel.World`.
 - **Rows aren't kept in UID order.** C2-07 chose a free list, so `Query` sorts what it collects. `Sources` is kept sorted as it is written.
 - **Hot reload re-interns lazily.** `World.Store()` compares the store's schema with the content's and calls `Rebind` (export by name, import into the new layout) when they differ, so `SwapContent` and tests that set `w.Content` both work. Values the new content no longer declares, or declares with another kind, are dropped. A consequence: an entity spawned before a reload now carries its template's new triggers; before, it kept the trigger IDs it spawned with.
 - **`NewIdentified` keeps its signature**; a name the content doesn't declare as a template gives an entity of no template. Every caller in the game passes a part, place or template ID the loader has checked, and the package tests pass names such as `part.test`.
 - **A crawling part without `crawls_as` gets a body of the part's own template**, as before, which now also carries that template's `grants` on the body itself. Nothing reads a body's own grants.
 - **Order of a part's grant tags.** A channel's grant tags now come in interned-name order (alphabetical), not the order the part lists its grants. Only membership is ever read. `TestChannelsAreTheBodyThenEachPartTagged`'s expectation in `anatomy_test.go` was changed to match.
-- **The channel relation is still only `part_of`**: the body code reads parts through it by name. Filed as C2-13.F2, with a TODO on the constant.
+- **The channel relation** was only `part_of` at first. C2-13.F2, on this branch, lets `timeline.channels` name any declared relation.
 
 **Saves.** The save version is 20. A save holds the store by name (`store`: entities in UID order, each with its template and its values keyed by field, tag and relation name), the Ark components rules still write through ark-serde, and `links` from each UID to its Ark entity (`gameworld.Link`). `game.Load` restores the ECS, then `World.Restore`. An empty counter map is absent, so a save and a load of it give equal bytes.
 
@@ -100,4 +100,6 @@ Every benchmark allocates less. The load makes single timings swing by up to 2x,
 
 **Name lookups.** A CPU profile of `BenchmarkStep` (20 steps of each case) shows no sample in `registry.Schema`'s or `Registry.FieldID`'s lookups: `gameworld.Lib` resolves the library's fields and relations once per content. The name lookups left on a step's path are a template by name when something spawns (a severed part crawling off, a graft) and an interned ID by name in `SetFaction`; neither is a field, tag or relation.
 
-**Follow-ups filed:** C2-13.F1 (the store's events), C2-13.F2 (any declared relation as the channel relation).
+**Follow-ups filed:** C2-13.F1 (the store's events) and C2-13.F2 (any declared relation as the channel relation). The owner triaged both to todo, and both are done on this branch. C2-13.F1 filed C2-13.F1.F1 (where the store's events go).
+
+**Regenerated schemas.** `internal/core/comp/comp_go_gen.cue` still held the removed components until the follow-ups' commits ran `go tool task schema`. No content imports them.

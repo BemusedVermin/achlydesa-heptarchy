@@ -93,6 +93,11 @@ func NewWorld(seed uint64) *World {
 
 func drain(w *World) error {
 	_, err := w.Bus.Drain(w)
+	if w.store != nil {
+		// TODO(C2-13.F1.F1): hand the store's events to the rules once they can react to them;
+		// nothing in the game does yet, and dropping them keeps the queue from growing.
+		w.store.Drain()
+	}
 	return err
 }
 

@@ -4,28 +4,11 @@
 
 package comp
 
-import (
-	"github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
-	"github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
-)
+import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // Pos is where an entity is.
 #Pos: {
 	at: kernel.#Cell @go(At,api.Cell)
-}
-
-// Identity is what makes an entity an individual.
-#Identity: {
-	uid:      kernel.#UID       @go(UID,api.UID)
-	template: kernel.#ContentID @go(Template,api.ContentID)
-}
-
-// Appearance is how an entity is drawn.
-#Appearance: {
-	// One grapheme, for the terminal
-	glyph:   string @go(Glyph)
-	color?:  string @go(Color)
-	sprite?: string @go(Sprite)
 }
 
 // Party is what a whole party shares. It sits on the party entity, which has no position.
@@ -63,9 +46,6 @@ import (
 #Trail: {
 	last: kernel.#Cell @go(Last,api.Cell)
 }
-
-// MemberOf is the Ark relation from a party member to its party entity.
-#MemberOf: {}
 
 // Actor puts a body on the timeline.
 #Actor: {
@@ -114,29 +94,21 @@ import (
 	facts: [...kernel.#Fact] @go(Facts,[]api.Fact)
 }
 
-// Grant is something a part gives its body: the ability to act, to aim, or speed.
-#Grant: registry.#Grant
-
 // Body marks an entity as a body made of parts.
 #Body: {
 	plan: kernel.#ContentID @go(Plan,api.ContentID)
 }
 
-// Part is one part of a body, an entity of its own. It belongs to a body while it has PartOf.
+// Part is one part of a body, an entity of its own. It belongs to a body while its part_of relation
+// points at one; what it grants is the declared grants counter map.
 #Part: {
 	template:      kernel.#ContentID @go(Template,api.ContentID)
 	slot:          string            @go(Slot)
 	material:      kernel.#ContentID @go(Material,api.ContentID)
 	integrity:     int               @go(Integrity)
 	max_integrity: int               @go(MaxIntegrity)
-
-	// Copied from content at spawn
-	grants: [...registry.#Grant] @go(Grants,[]Grant)
-	vital: bool @go(Vital)
+	vital:         bool              @go(Vital)
 }
-
-// PartOf is the Ark relation from a part to the body it is attached to. Removing it severs the part.
-#PartOf: {}
 
 // Protected gives a body plot armor: when it would die it is downed instead.
 #Protected: {}
@@ -170,14 +142,3 @@ import (
 
 // Reattached marks a body's own severed part that was put back. Unlike a Graft, Relic and Rot ignore it.
 #Reattached: {}
-
-// Allegiance is the side a body fights for.
-#Allegiance: {
-	faction: kernel.#ContentID @go(Faction,api.ContentID)
-}
-
-// Triggers lists the content triggers an entity carries from its template, by trigger ID (see
-// content.TriggerID). The trigger runner reads it so it need not look at content for every event.
-#Triggers: {
-	ids: [...string] @go(IDs,[]string)
-}

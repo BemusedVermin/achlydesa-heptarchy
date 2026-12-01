@@ -123,8 +123,9 @@ func (s *Store) Rebind(schema *registry.Schema) {
 }
 
 // load inserts the entities, then their values. A setter's error means the value doesn't fit the
-// schema, and such values are dropped.
+// schema, and such values are dropped. Loading is no change to the world, so it emits nothing.
 func (s *Store) load(saved Saved) {
+	defer func() { s.events = nil }()
 	for _, entity := range saved.Entities {
 		t, _ := s.schema.TemplateID(entity.Template)
 		s.insert(entity.UID, t)

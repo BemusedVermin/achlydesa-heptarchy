@@ -47,6 +47,8 @@ type FieldDef struct {
 	// member naming the key, and the member holding the count. Entries with one key add up.
 	Key   string `json:"key,omitempty"`
 	Count string `json:"count,omitempty"`
+	// Watched makes the store emit changed when the field's value changes.
+	Watched bool `json:"watched,omitempty"`
 }
 
 // FieldID is a declared field's dense index; 0 is no field.
@@ -70,6 +72,7 @@ type Field struct {
 	Kind FieldKind
 	// Min and Max are the bounds, -Inf and +Inf when none is declared.
 	Min, Max float64
+	Watched  bool
 }
 
 // Count is one entry of a counter map.
@@ -246,7 +249,7 @@ func declare(p *problems, def SchemaDef) *Schema {
 		if (field.Key != "" || field.Count != "") != (field.Kind == KindCounter && field.From != "") {
 			p.addf("%s: key and count go with a counter map read from a list (from)", path)
 		}
-		bounds := Field{Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1)}
+		bounds := Field{Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1), Watched: field.Watched}
 		if field.Min != nil {
 			bounds.Min = *field.Min
 		}

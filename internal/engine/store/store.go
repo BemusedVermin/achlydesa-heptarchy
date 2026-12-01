@@ -72,7 +72,53 @@ type Store struct {
 	columns   []column
 	tags      []tagColumn
 	relations []relation
+	// events is what happened since the last Drain, in order.
+	events []Event
 }
+
+// EventKind is what happened to an entity.
+type EventKind uint8
+
+// The kinds of event the store emits.
+const (
+	Spawned EventKind = iota + 1
+	Despawned
+	TagExpired
+	// Changed is emitted for a watched field whose value a setter changed, added or removed.
+	Changed
+)
+
+// String is the kind's name, as content would write it.
+func (k EventKind) String() string {
+	switch k {
+	case Spawned:
+		return "spawned"
+	case Despawned:
+		return "despawned"
+	case TagExpired:
+		return "tag_expired"
+	case Changed:
+		return "changed"
+	}
+	return "unknown"
+}
+
+// Event is something that happened to an entity. Field is set for changed, Tag for tag_expired.
+type Event struct {
+	Kind  EventKind
+	ID    kernel.UID
+	Field registry.FieldID
+	Tag   registry.TagID
+}
+
+// Drain returns the events since the last Drain, in the order they happened, and forgets them.
+func (s *Store) Drain() []Event {
+	events := s.events
+	s.events = nil
+	return events
+}
+
+func (s *Store) emit(e Event) { s.events = append(s.events, e) }
 
 // New returns an empty store laid out by the schema, which takes new UIDs from world.
 func New(world *kernel.World, schema *registry.Schema) *Store {
@@ -105,6 +151,7 @@ func (s *Store) Spawn(t registry.TemplateID) (kernel.UID, error) {
 	for _, value := range s.schema.Plan(t).Values {
 		s.put(r, value)
 	}
+	s.emit(Event{Kind: Spawned, ID: id})
 	return id, nil
 }
 
@@ -147,6 +194,7 @@ func (s *Store) Despawn(id kernel.UID) {
 	s.rows[id] = 0
 	s.uids[r], s.templates[r] = 0, 0
 	s.free = append(s.free, r)
+	s.emit(Event{Kind: Despawned, ID: id})
 }
 
 func (s *Store) row(id kernel.UID) (row, bool) {
@@ -273,7 +321,7 @@ func (s *Store) SetNumber(id kernel.UID, f registry.FieldID, v float64) error {
 	if err != nil {
 		return err
 	}
-	s.put(r, registry.Value{Field: f, Number: math.Min(math.Max(v, c.field.Min), c.field.Max)})
+	s.write(r, registry.Value{Field: f, Number: math.Min(math.Max(v, c.field.Min), c.field.Max)})
 	return nil
 }
 
@@ -287,7 +335,7 @@ func (s *Store) SetInt(id kernel.UID, f registry.FieldID, v int64) error {
 	if clamped != float64(v) {
 		v = int64(clamped)
 	}
-	s.put(r, registry.Value{Field: f, Int: v})
+	s.write(r, registry.Value{Field: f, Int: v})
 	return nil
 }
 
@@ -297,7 +345,7 @@ func (s *Store) SetFlag(id kernel.UID, f registry.FieldID, v bool) error {
 	if err != nil {
 		return err
 	}
-	s.put(r, registry.Value{Field: f, Flag: v})
+	s.write(r, registry.Value{Field: f, Flag: v})
 	return nil
 }
 
@@ -310,7 +358,7 @@ func (s *Store) SetID(id kernel.UID, f registry.FieldID, v registry.ID) error {
 	if v == 0 || s.schema.Name(v) == "" {
 		return fmt.Errorf("store: no interned name %d", v)
 	}
-	s.put(r, registry.Value{Field: f, ID: v})
+	s.write(r, registry.Value{Field: f, ID: v})
 	return nil
 }
 
@@ -320,7 +368,7 @@ func (s *Store) SetString(id kernel.UID, f registry.FieldID, v string) error {
 	if err != nil {
 		return err
 	}
-	s.put(r, registry.Value{Field: f, String: v})
+	s.write(r, registry.Value{Field: f, String: v})
 	return nil
 }
 
@@ -348,18 +396,59 @@ func (s *Store) AddCount(id kernel.UID, f registry.FieldID, key registry.ID, del
 		counts = slices.Insert(counts, i, registry.Count{Key: key, Count: delta})
 	}
 	if len(counts) == 0 {
-		c.present.clear(r)
+		s.remove(r, f)
 		return nil
 	}
-	s.put(r, registry.Value{Field: f, Counts: counts})
+	s.write(r, registry.Value{Field: f, Counts: counts})
 	return nil
 }
 
 // Clear removes the entity's value for the field. A dead entity or absent value does nothing.
 func (s *Store) Clear(id kernel.UID, f registry.FieldID) {
-	if c, r, ok := s.cell(id, f); ok {
-		c.present.clear(r)
+	if _, r, ok := s.cell(id, f); ok {
+		s.remove(r, f)
 	}
+}
+
+// remove takes a present value off the row, emitting changed for a watched field.
+func (s *Store) remove(r row, f registry.FieldID) {
+	c := &s.columns[f]
+	if !c.present.has(r) {
+		return
+	}
+	c.present.clear(r)
+	if c.field.Watched {
+		s.emit(Event{Kind: Changed, ID: s.uids[r], Field: f})
+	}
+}
+
+// write stores a value a setter was given, emitting changed for a watched field whose value differs.
+func (s *Store) write(r row, v registry.Value) {
+	c := &s.columns[v.Field]
+	changed := c.field.Watched && !(c.present.has(r) && same(c, r, v))
+	s.put(r, v)
+	if changed {
+		s.emit(Event{Kind: Changed, ID: s.uids[r], Field: v.Field})
+	}
+}
+
+// same reports whether the row's present value equals v.
+func same(c *column, r row, v registry.Value) bool {
+	switch c.field.Kind {
+	case registry.KindNumber:
+		return c.numbers[r] == v.Number
+	case registry.KindInteger:
+		return c.ints[r] == v.Int
+	case registry.KindFlag:
+		return (c.ints[r] != 0) == v.Flag
+	case registry.KindID:
+		return c.ids[r] == v.ID
+	case registry.KindString:
+		return c.strings[r] == v.String
+	case registry.KindCounter:
+		return slices.Equal(c.counts[r], v.Counts)
+	}
+	return false
 }
 
 // put stores a value in its column at the row, growing the column as needed.
@@ -430,7 +519,8 @@ type Expired struct {
 	Tag registry.TagID
 }
 
-// Expire takes off every tag whose end is at or before now, and returns them by UID, then tag.
+// Expire takes off every tag whose end is at or before now, and returns them by UID, then tag,
+// emitting tag_expired for each in that order.
 func (s *Store) Expire(now int64) []Expired {
 	var out []Expired
 	for t := range s.tags {
@@ -443,6 +533,9 @@ func (s *Store) Expire(now int64) []Expired {
 		}
 	}
 	slices.SortFunc(out, func(a, b Expired) int { return cmp.Or(cmp.Compare(a.ID, b.ID), cmp.Compare(a.Tag, b.Tag)) })
+	for _, e := range out {
+		s.emit(Event{Kind: TagExpired, ID: e.ID, Tag: e.Tag})
+	}
 	return out
 }
 
