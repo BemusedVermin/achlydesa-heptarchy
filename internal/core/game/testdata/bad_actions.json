@@ -9,7 +9,7 @@
     "name": "text.action.step", "key": "bad_parameter",
     "uses": [{"tag": "body", "count": 1}], "target": "self",
     "windup": "0", "recovery": "1",
-    "on_start": [{"do": "lock", "params": {"channels": "self:body"}}]
+    "on_start": [{"do": "occupy", "params": {"channels": "self:body"}}]
   },
   "action.bad_selector": {
     "name": "text.action.step", "key": "bad_selector",

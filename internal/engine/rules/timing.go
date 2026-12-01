@@ -20,9 +20,6 @@ const (
 )
 
 // timingVerbs are the verbs over time: occupy, extend, release and cancel_actions.
-//
-// TODO(C2-15.F1): lock, delay, ready and interrupt are their old names, kept while a fixed test
-// fixture still names lock.
 func (r *Rules) timingVerbs() []Verb {
 	channelsKind := map[string]Kind{"channels": KindChannels}
 	cancelKinds := map[string]Kind{"bodies": KindEntities, "channels": KindChannels}
@@ -38,13 +35,7 @@ func (r *Rules) timingVerbs() []Verb {
 		Name: "cancel_actions", Optional: []string{"bodies", "channels", "when"}, Kinds: cancelKinds,
 		Verify: verifyCancel, Apply: r.applyCancel,
 	}
-	lock := Verb{
-		Name: "lock", Params: []string{"channels", "ticks"}, Kinds: channelsKind,
-		Apply: func(call *Call, p Params) error { return r.occupy(p, true) },
-	}
-	delay, ready, interrupt := extend, release, cancel
-	delay.Name, ready.Name, interrupt.Name = "delay", "ready", "interrupt"
-	return []Verb{occupy, extend, release, cancel, lock, delay, ready, interrupt}
+	return []Verb{occupy, extend, release, cancel}
 }
 
 // windingUp lists the pending actions that use the channel, so taking it away can cancel them.

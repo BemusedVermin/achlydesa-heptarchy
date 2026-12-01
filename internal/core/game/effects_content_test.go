@@ -44,7 +44,7 @@ func TestNewRejectsBadActionEffects(t *testing.T) {
 	}
 	for _, want := range []string{
 		`actions["action.bad_primitive"].on_land[0]: unknown primitive "no_such_primitive"`,
-		`actions["action.bad_parameter"].on_start[0] (lock): missing parameter "ticks"`,
+		`actions["action.bad_parameter"].on_start[0] (occupy): missing parameter "ticks"`,
 		`actions["action.bad_selector"].on_land[0] (damage).parts: bad channel selector "bogus"`,
 		`actions["action.bad_status"].on_land[0] (add_status): unknown status "status.nope"`,
 		`actions["action.bad_item"].on_land[0] (consume): unknown item "item.nope"`,
