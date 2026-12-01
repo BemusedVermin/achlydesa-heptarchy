@@ -13,7 +13,7 @@ import (
 	"go.starlark.net/syntax"
 )
 
-// Module is one rule module's source, named by its path from the content's root, such as
+// Module is one rule module's source, named by its path from the repository root, such as
 // "content/lib/body.star".
 type Module struct {
 	Path   string `json:"path"`
@@ -122,7 +122,6 @@ func (r *Registry) checkSteps() []error {
 	return p.errs
 }
 
-// starSuffix ends every rule module's file name.
 const starSuffix = ".star"
 
 // importedDirs lists the folders of every CUE package the instance imports, directly or not, as

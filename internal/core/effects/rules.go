@@ -197,7 +197,6 @@ func (h *host) Get(uid kernel.UID, field string) (any, error) {
 	return nil, fmt.Errorf("get: %q is a %s field", field, def.Kind)
 }
 
-// Set changes the entity's field.
 func (h *host) Set(uid kernel.UID, field string, value any) error {
 	e, alive := h.entity(uid)
 	if !alive {
@@ -289,7 +288,6 @@ func (h *host) Alive(uid kernel.UID) bool {
 // Position is the cell the entity is in.
 func (h *host) Position(uid kernel.UID) (kernel.Cell, bool) { return h.ctx.World.Space().Position(uid) }
 
-// Space is the world's cells.
 func (h *host) Space() *space.Space { return h.ctx.World.Space() }
 
 // Nearest finds the nearest landmark giving the affordance named by tag: an entity with
@@ -333,13 +331,10 @@ func (h *host) Emit(event string, params map[string]any) error {
 	return emit(h.ctx, params)
 }
 
-// Now is the current tick.
 func (h *host) Now() int64 { return h.ctx.World.Now() }
 
-// Stream is the named random stream.
 func (h *host) Stream(name string) *kernel.Stream { return h.ctx.World.Stream(name) }
 
-// Extra runs a registered extra.
 func (h *host) Extra(name string, args []any) (any, error) {
 	fn, ok := h.st.extras[name]
 	if !ok {
@@ -348,7 +343,6 @@ func (h *host) Extra(name string, args []any) (any, error) {
 	return fn(h.ctx, args)
 }
 
-// Checking reports whether the rule only checks.
 func (h *host) Checking() bool { return h.checking }
 
 // EntityArg reads an extra's argument as a living entity.
@@ -450,9 +444,12 @@ func stepArgs(w *gameworld.World, def content.StepDef, p Params) (map[string]any
 			keywords[name], err = p.Int(name)
 		case registry.StepIntEach:
 			keywords[name] = rules.Func(func(args []any) (any, error) {
+				if len(args) != 1 {
+					return nil, errors.New("want one of the step's selected entities")
+				}
 				uid, _ := args[0].(kernel.UID)
 				c, ok := channels[uid]
-				if len(args) != 1 || !ok {
+				if !ok {
 					return nil, errors.New("want one of the step's selected entities")
 				}
 				return p.For(c).Int(name)

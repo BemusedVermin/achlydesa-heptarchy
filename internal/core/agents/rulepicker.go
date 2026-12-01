@@ -74,7 +74,7 @@ type rulePicker struct {
 	def  content.PickerDef
 }
 
-// Pick is rulePick's.
+// Pick aims as rulePick does.
 func (p rulePicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
 	return rulePick(p).Pick(w, body, step)
 }

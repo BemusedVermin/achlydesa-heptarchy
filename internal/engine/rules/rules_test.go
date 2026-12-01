@@ -23,18 +23,21 @@ func newHost() *fakeHost {
 	return &fakeHost{fields: map[kernel.UID]map[string]any{}, streams: kernel.NewStreams(1)}
 }
 
-func (h *fakeHost) Get(e kernel.UID, f string) (any, error) { return h.fields[e][f], nil }
-func (h *fakeHost) Set(e kernel.UID, f string, v any) error {
-	if h.fields[e] == nil {
-		h.fields[e] = map[string]any{}
+func (h *fakeHost) Get(entity kernel.UID, field string) (any, error) {
+	return h.fields[entity][field], nil
+}
+
+func (h *fakeHost) Set(entity kernel.UID, field string, value any) error {
+	if h.fields[entity] == nil {
+		h.fields[entity] = map[string]any{}
 	}
-	h.fields[e][f] = v
+	h.fields[entity][field] = value
 	return nil
 }
 
-func (h *fakeHost) Add(e kernel.UID, f string, d int64) (int64, error) {
-	n, _ := h.fields[e][f].(int64)
-	return n + d, h.Set(e, f, n+d)
+func (h *fakeHost) Add(entity kernel.UID, field string, delta int64) (int64, error) {
+	n, _ := h.fields[entity][field].(int64)
+	return n + delta, h.Set(entity, field, n+delta)
 }
 func (h *fakeHost) TargetOf(kernel.UID, string) (kernel.UID, bool, error) { return 0, false, nil }
 func (h *fakeHost) SourcesOf(kernel.UID, string) ([]kernel.UID, error)    { return nil, nil }
@@ -134,7 +137,7 @@ func TestCallsAreCheckedAtLoad(t *testing.T) {
 			"add's delta: want a int, got the literal \"1\"",
 		},
 		{"an unknown name", "def f(e):\n    teleport(e)\n", "m0.star:2:5: undefined: teleport"},
-		{"a load from outside the root", "load(\"lib.star\", \"x\")\n", "name a module from the content's root"},
+		{"a load from outside the root", "load(\"lib.star\", \"x\")\n", "name a module from the repository root"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -178,19 +181,14 @@ func TestACheckMayNotChangeTheWorldOrDraw(t *testing.T) {
 	)
 	host := newHost()
 	host.checking = true
-	for _, rule := range []string{"m0.change", "m1.draw"} {
-		var args []any
-		if rule == "m0.change" {
-			args = []any{kernel.UID(1)}
-		}
-		if _, err := program.Call(
-			host,
-			rule,
-			args,
-			nil,
-		); err == nil ||
-			!strings.Contains(err.Error(), "a check must not change the world") {
-			t.Errorf("%s: err = %v, want a refusal", rule, err)
+	calls := []struct {
+		rule string
+		args []any
+	}{{"m0.change", []any{kernel.UID(1)}}, {"m1.draw", nil}}
+	for _, call := range calls {
+		_, err := program.Call(host, call.rule, call.args, nil)
+		if err == nil || !strings.Contains(err.Error(), "a check must not change the world") {
+			t.Errorf("%s: err = %v, want a refusal", call.rule, err)
 		}
 	}
 }

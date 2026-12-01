@@ -16,6 +16,7 @@ require (
 	github.com/mlange-42/ark-serde v0.3.2
 	github.com/ojrac/opensimplex-go v1.0.2
 	github.com/spf13/cobra v1.10.2
+	go.starlark.net v0.0.0-20261130202016-9e0f10d6a215
 	pgregory.net/rapid v1.3.0
 )
 
@@ -137,7 +138,6 @@ require (
 	go.opentelemetry.io/otel/sdk v1.45.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.45.0 // indirect
 	go.opentelemetry.io/otel/trace v1.45.0 // indirect
-	go.starlark.net v0.0.0-20261130202016-9e0f10d6a215 // indirect
 	go.yaml.in/yaml/v3 v3.0.4 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/mod v0.41.0 // indirect

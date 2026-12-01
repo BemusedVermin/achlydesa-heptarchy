@@ -15,10 +15,15 @@ import (
 // Entity holds an entity's UID for a rule; entities compare and sort by UID.
 type Entity kernel.UID
 
+// String shows the UID.
 func (e Entity) String() string        { return fmt.Sprintf("entity(%d)", uint64(e)) }
+// Type is "entity".
 func (e Entity) Type() string          { return "entity" }
+// Freeze does nothing: an entity is a value.
 func (e Entity) Freeze()               {}
+// Truth is always true.
 func (e Entity) Truth() starlark.Bool  { return starlark.True }
+// Hash lets an entity key a dict.
 func (e Entity) Hash() (uint32, error) { return uint32(e) ^ uint32(uint64(e)>>32), nil }
 
 // CompareSameType orders entities by UID.
@@ -29,12 +34,17 @@ func (e Entity) CompareSameType(op syntax.Token, other starlark.Value, _ int) (b
 // Cell holds a cell for a rule, with the attributes q, r and depth. Cells hash, so they may key a dict.
 type Cell kernel.Cell
 
+// String shows q, r and depth.
 func (c Cell) String() string {
 	return fmt.Sprintf("cell(%d, %d, %d)", c.Hex.Q, c.Hex.R, c.Depth)
 }
+// Type is "cell".
 func (c Cell) Type() string         { return "cell" }
+// Freeze does nothing: a cell is a value.
 func (c Cell) Freeze()              {}
+// Truth is always true.
 func (c Cell) Truth() starlark.Bool { return starlark.True }
+// Hash lets a cell key a dict.
 func (c Cell) Hash() (uint32, error) {
 	return uint32(c.Hex.Q)*73856093 ^ uint32(c.Hex.R)*19349663 ^ uint32(c.Depth)*83492791, nil
 }

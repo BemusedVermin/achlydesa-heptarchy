@@ -21,7 +21,7 @@ var ErrTooManySteps = errors.New("rules: a rule took too many steps")
 // control flow outside a function.
 var fileOptions = &syntax.FileOptions{}
 
-// loadPrefix starts every load path: modules are named from the content's root.
+// loadPrefix starts every load path: modules are named from the repository root.
 const loadPrefix = "//"
 
 // Program is a content set's rule modules, compiled and frozen. It never changes, so one Program
@@ -119,7 +119,7 @@ func (c *compiler) load(name string) (starlark.StringDict, error) {
 		Load: func(_ *starlark.Thread, module string) (starlark.StringDict, error) {
 			if !strings.HasPrefix(module, loadPrefix) {
 				return nil, fmt.Errorf(
-					"load %q: name a module from the content's root, as %q",
+					"load %q: name a module from the repository root, as %q",
 					module,
 					"//content/lib/body.star",
 				)
