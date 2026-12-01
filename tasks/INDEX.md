@@ -204,7 +204,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-08](C2-cleanup/C2-08-kernel-and-registry.md) | The kernel and the registry | done | debt | L | C2-03, C2-04 |
 | [C2-09](C2-cleanup/C2-09-space-owns-the-cells.md) | Space owns the cells | done | debt | L | C2-08 |
 | [C2-10](C2-cleanup/C2-10-space-owns-positions-and-sight.md) | Space owns positions, sight and the chunk graph | done | debt | L | C2-09 |
-| [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | in-progress | debt | L | C2-10 |
+| [C2-11](C2-cleanup/C2-11-generation-pipeline.md) | Generation as a pure pipeline | done | debt | L | C2-10 |
 | [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | done | debt | L | C2-08 |
 | [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | done | debt | L | C2-07, C2-12 |
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | todo | debt | L | C2-06, C2-13 |
