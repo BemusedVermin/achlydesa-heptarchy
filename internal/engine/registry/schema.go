@@ -2,6 +2,7 @@ package registry
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -206,6 +207,27 @@ func at(names []string, index int) string {
 func (r *Registry) compileSchema() []error {
 	p := r.problems()
 	def := r.bundle.Schema
+	s := declare(p, def)
+	r.schema = s
+	if len(p.errs) > 0 {
+		return p.errs
+	}
+	return r.planTemplates(p, s, def)
+}
+
+// DeclaredSchema compiles the fields, tags and relations of def alone, with no templates: for
+// engine tests that need a schema without a whole content set.
+func DeclaredSchema(def SchemaDef) (*Schema, error) {
+	p := &problems{}
+	s := declare(p, def)
+	if err := errors.Join(p.errs...); err != nil {
+		return nil, fmt.Errorf("schema: %w", err)
+	}
+	return s, nil
+}
+
+// declare interns the declared fields, tags and relations.
+func declare(p *problems, def SchemaDef) *Schema {
 	s := &Schema{
 		fields: []Field{{}}, fieldIDs: map[string]FieldID{},
 		tags: []string{""}, tagIDs: map[string]TagID{},
@@ -213,7 +235,6 @@ func (r *Registry) compileSchema() []error {
 		templates: []string{""}, plans: []SpawnPlan{{}}, templateID: map[string]TemplateID{},
 		names: []string{""}, nameIDs: map[string]ID{},
 	}
-	r.schema = s
 	for _, name := range sortedKeys(def.Fields) {
 		field := def.Fields[name]
 		path := fmt.Sprintf("schema.fields[%q]", name)
@@ -254,9 +275,11 @@ func (r *Registry) compileSchema() []error {
 		s.relIDs[name] = RelationID(len(s.relations))
 		s.relations = append(s.relations, name)
 	}
-	if len(p.errs) > 0 {
-		return p.errs
-	}
+	return s
+}
+
+// planTemplates interns the names templates use and builds each template's spawn plan.
+func (r *Registry) planTemplates(p *problems, s *Schema, def SchemaDef) []error {
 	collections, err := bundleCollections(r.bundle)
 	if err != nil {
 		return []error{fmt.Errorf("schema: %w", err)}

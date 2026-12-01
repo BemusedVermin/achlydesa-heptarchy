@@ -21,8 +21,8 @@ type Agents interface {
 
 // Entities is what the timeline reads of the entities to find their channels.
 type Entities interface {
-	// Sources lists, in UID order, the entities whose link named relation points at target.
-	Sources(target kernel.UID, relation string) []kernel.UID
+	// Sources lists, in UID order, the entities whose relation points at target.
+	Sources(target kernel.UID, relation registry.RelationID) []kernel.UID
 	// Tags lists the entity's own tags, such as a part's slot.
 	Tags(id kernel.UID) []string
 	// Grants lists the kinds of what the entity grants, in order.
@@ -43,6 +43,8 @@ type Timeline struct {
 	now      Tick
 	calendar *Calendar
 	channels registry.ChannelsDef
+	// relation is channels.Relation, resolved against the content's schema.
+	relation registry.RelationID
 	agents   Agents
 	entities Entities
 	busy     map[kernel.UID]busy
@@ -75,10 +77,16 @@ func New() *Timeline {
 // Attach tells the timeline how to read the agents and the entities. Call it before scheduling.
 func (t *Timeline) Attach(agents Agents, entities Entities) { t.agents, t.entities = agents, entities }
 
-// SetContent replaces the calendar and the channels declaration, as when content is swapped. Ticks
-// keep their meaning, but a new day length moves where days and phases fall.
-func (t *Timeline) SetContent(cal registry.Calendar, channels registry.ChannelsDef) {
-	t.calendar, t.channels = NewCalendar(cal), channels
+// SetContent replaces the calendar and the channels declaration, resolving its relation against the
+// schema, as when content is swapped. Ticks keep their meaning, but a new day length moves where
+// days and phases fall. It fails, changing nothing, when the schema declares no such relation.
+func (t *Timeline) SetContent(cal registry.Calendar, channels registry.ChannelsDef, schema *registry.Schema) error {
+	relation, ok := schema.RelationID(channels.Relation)
+	if !ok {
+		return fmt.Errorf("timeline: channels.relation %q is no relation the schema declares", channels.Relation)
+	}
+	t.calendar, t.channels, t.relation = NewCalendar(cal), channels, relation
+	return nil
 }
 
 // Now is the current tick.

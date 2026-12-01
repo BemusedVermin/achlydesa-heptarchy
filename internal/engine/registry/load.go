@@ -438,6 +438,9 @@ func (r *Registry) compileTimeline() []error {
 			p.addf("timeline.channels.%s: required", field.name)
 		}
 	}
+	if _, ok := r.Schema().RelationID(channels.Relation); channels.Relation != "" && !ok {
+		p.addf("timeline.channels.relation: %q is no relation the schema declares", channels.Relation)
+	}
 	program, err := r.Compile(cfg.StepTicks, SpeedEnv{}, expr.AsInt64())
 	if err != nil {
 		p.addf("timeline.step_ticks: %w", err)

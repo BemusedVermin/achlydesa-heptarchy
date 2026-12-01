@@ -11,6 +11,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
 
@@ -19,12 +20,6 @@ const MaxAITurns = 10_000
 
 // maxHandOffs is the most hand-offs between controllers in one decision.
 const maxHandOffs = 2
-
-// partOf is the one relation content may name as the channel relation: the body code in anatomy
-// reads a body's parts through the library's part_of.
-//
-// TODO(C2-13.F2): take any declared relation once a body's parts are read through the declaration.
-const partOf = gameworld.RelationPartOf
 
 // The cadences systems run on.
 const (
@@ -139,18 +134,10 @@ func (h host) ReadyTick(uid api.UID) timeline.Tick {
 	return h.st.decisionTick(h.w, e)
 }
 
-// Sources implements [timeline.Entities]: the attached parts of a body.
-func (h host) Sources(target api.UID, _ string) []api.UID {
-	body, ok := h.w.ByUID(target)
-	if !ok {
-		return nil
-	}
-	parts := anatomy.Parts(h.w, body)
-	uids := make([]api.UID, len(parts))
-	for i, part := range parts {
-		uids[i] = h.w.UIDOf(part)
-	}
-	return uids
+// Sources implements [timeline.Entities]: the entities the relation ties to the target, such as a
+// body's attached parts.
+func (h host) Sources(target api.UID, relation registry.RelationID) []api.UID {
+	return h.w.Store().Sources(target, relation)
 }
 
 // Tags implements [timeline.Entities]: a part's slot.

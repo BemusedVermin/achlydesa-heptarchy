@@ -22,7 +22,9 @@ var channels = registry.ChannelsDef{Relation: "part_of", Agent: "body", Related:
 
 // world is a host for the timeline: agents are ready when their own channel is free.
 type world struct {
-	time   *timeline.Timeline
+	time *timeline.Timeline
+	// partOf is the channel relation in the world's schema.
+	partOf registry.RelationID
 	agents map[kernel.UID]bool
 	parts  map[kernel.UID][]kernel.UID
 	slots  map[kernel.UID]string
@@ -35,7 +37,14 @@ func newWorld() *world {
 		slots: map[kernel.UID]string{}, grants: map[kernel.UID][]string{},
 	}
 	w.time.Attach(w, w)
-	w.time.SetContent(calendar, channels)
+	schema, err := registry.DeclaredSchema(registry.SchemaDef{Relations: []string{"worn_by", channels.Relation}})
+	if err != nil {
+		panic(err)
+	}
+	w.partOf, _ = schema.RelationID(channels.Relation)
+	if err := w.time.SetContent(calendar, channels, schema); err != nil {
+		panic(err)
+	}
 	return w
 }
 
@@ -43,8 +52,8 @@ func (w *world) IsAgent(id kernel.UID) bool { return w.agents[id] }
 
 func (w *world) ReadyTick(id kernel.UID) timeline.Tick { return w.time.BusyUntil(id) }
 
-func (w *world) Sources(target kernel.UID, relation string) []kernel.UID {
-	if relation != channels.Relation {
+func (w *world) Sources(target kernel.UID, relation registry.RelationID) []kernel.UID {
+	if relation != w.partOf {
 		return nil
 	}
 	return w.parts[target]

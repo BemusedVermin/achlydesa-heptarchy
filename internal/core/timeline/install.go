@@ -19,11 +19,10 @@ import (
 // content. game.SwapContent calls it after the content changes.
 func Reload(w *gameworld.World) error {
 	cfg := w.Content.Timeline()
-	if cfg.Channels.Relation != partOf {
-		return fmt.Errorf("timeline: channels.relation %q: only %q is held", cfg.Channels.Relation, partOf)
+	if err := w.Time.SetContent(w.Content.Calendar(), cfg.Channels, w.Content.Schema()); err != nil {
+		return err
 	}
 	stateOf(w).cfg = cfg
-	w.Time.SetContent(w.Content.Calendar(), cfg.Channels)
 	return nil
 }
 
