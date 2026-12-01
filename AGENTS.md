@@ -22,7 +22,7 @@ Every development command is a task in `Taskfile.yml`, run through Go so nothing
 
 - Everything before you finish: `go tool task check` (format, vet, tests, lint, content)
 - One part: `go tool task test`, `go tool task lint`, `go tool task content`
-- Pass arguments after `--`: `go tool task test -- -run TestName ./internal/core/sim`
+- Pass arguments after `--`: `go tool task test -- -run TestName ./internal/core/gameworld`
 - Benchmarks only, no tests: `go tool task bench BENCH=Step -- -count 6 ./internal/core/game`
 - Regenerate CUE schemas after changing content structs: `go tool task schema`
 - Regenerate the task index after changing a task file or milestone brief: `go tool task index`. The after-edit hook does it after your edits, and the pre-commit hook in every commit once `go tool task hooks` has turned the git hooks on
@@ -37,11 +37,11 @@ Module path: `github.com/BemusedVermin/achlydesa-heptarchy`. The owner works in 
 ## Rules that never bend
 
 1. **The core is pure.** `internal/core` imports no UI package (Bubble Tea, Bubbles, Lip Gloss, Ebitengine).
-2. **Layers hold.** Foundation packages (`api`, `sim`, `comp`, `anatomy`, `rng`, `timeline`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) may be imported anywhere in the core, and so may the engine packages under `internal/engine` (`kernel`, `registry`, `space`, `timeline`). Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; they talk through components and events. `game` and `save` sit on top.
-3. **Determinism.** Randomness comes only from `internal/core/rng` named streams. Never call `time.Now` in the core. Never let map iteration order or thread timing decide an outcome: sort by `comp.UID` or content ID first.
+2. **Layers hold.** Foundation packages (`api`, `gameworld`, `comp`, `anatomy`, `clock`, `timeline`, `worldgen`, `knowledge`, `inventory`, `effects`, `actions`) may be imported anywhere in the core, and so may the engine packages under `internal/engine` (`kernel`, `registry`, `space`, `timeline`). Feature packages (`explore`, `procgen`, `combat`, `agents`, `seats`, `cast`, `rumor`, `investigation`) import only foundation packages, never each other; they talk through components and events. The engine under `internal/engine` sits below them and imports nothing of the game. `game` and `save` sit on top.
+3. **Determinism.** Randomness comes only from `internal/engine/kernel` named streams. Never call `time.Now` in the core. Never let map iteration order or thread timing decide an outcome: sort by `comp.UID` or content ID first.
    - **One writer.** Only one goroutine at a time changes the world: the ECS, the timeline (`World.Time`) and the RNG streams.
    - **Parallel, then in order.** Work may run on other goroutines only as a pure computation: it reads its inputs and returns a result without touching the world. The world's goroutine then applies the results in a fixed order (by chunk key, region ID or seed). Procgen chunks, harness games run side by side, and far agents' decisions all fit this pattern.
-   - **Safe registries aren't a safe world.** The registries (bus, the timeline's systems, commands, views, UID counter) are safe for concurrent use, but that doesn't make concurrent changes to the world deterministic.
+   - **Safe registries aren't a safe world.** The `gameworld` registries (scheduler, commands, views) and the `kernel` bus and UID counter are safe for concurrent use, but that doesn't make concurrent changes to the world deterministic.
 4. **Content is data.** Anything a designer would tune (numbers, names, text, glyphs, formulas) lives in `content/data` as CUE, not in Go. Player-facing strings are content text IDs.
 5. **IDs, not pointers.** Components hold content IDs (strings like `material.clay`) and UIDs, never pointers into the content registry or into other entities.
 6. **The boundary is plain data.** Commands, events and view types live in `internal/core/api` as serializable structs with no behavior.

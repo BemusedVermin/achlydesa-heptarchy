@@ -16,7 +16,9 @@ Read `docs/content-guide.md` first, and use the terms in `docs/glossary.md`.
 - After editing data, run `go tool cue fmt ./content/...` and `go tool task content` (`cue vet` against the schemas, and `cue fmt --check`). A formula that names an unknown variable or rule only fails when content loads, so also run the loader's tests: `go tool task test -- ./internal/content`.
 - `content/data` is the production content and `content/test` the test content, on one schema. A new kind of content the tests use needs records in both; tuning `content/data` never needs a test change. The content guide's "Test content and production content" has the rules.
 
-## Schemas and the loader (`internal/content`)
+## Schemas and the loader (`internal/engine/registry`)
+
+`internal/content` is the facade the game imports.
 
 - The Go structs are the source of truth. Never edit a `*_go_gen.cue` file by hand. After changing a content struct, run `go tool task schema` and commit the regenerated files with your change.
 - Compile every formula through `(*Registry).Compile`, the one place that inlines named rules. forbidigo rejects `expr.Compile` and `expr.Eval` everywhere else.

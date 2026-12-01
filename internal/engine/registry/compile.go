@@ -23,8 +23,7 @@ const ruleVar = "rule"
 func (r *Registry) Compile(src string, env any, options ...expr.Option) (*vm.Program, error) {
 	inliner := &inliner{reg: r, failure: new(error)}
 	all := append([]expr.Option{expr.Env(env), expr.Patch(inliner)}, options...)
-	// TODO(C2-08.F1): forbidigo's exception still names internal/content/compile.go.
-	program, err := expr.Compile(src, all...) //nolint:forbidigo // This is the one place formulas compile.
+	program, err := expr.Compile(src, all...)
 	if *inliner.failure != nil {
 		return nil, *inliner.failure
 	}

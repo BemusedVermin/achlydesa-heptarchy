@@ -78,12 +78,12 @@ linters:
         randomness-through-rng:
           files:
             - "$all"
-            - "!**/internal/core/rng/**"
+            - "!**/internal/engine/kernel/**"
           deny:
             - pkg: "math/rand"
-              desc: "use internal/core/rng named streams (AGENTS.md rule 3)"
+              desc: "use the kernel's named streams (AGENTS.md rule 3)"
             - pkg: "math/rand/v2"
-              desc: "use internal/core/rng named streams (AGENTS.md rule 3)"
+              desc: "use the kernel's named streams (AGENTS.md rule 3)"
     forbidigo:
       analyze-types: true
       forbid:
@@ -102,4 +102,4 @@ linters:
       - linters:
           - forbidigo
         text: "content.Registry.Compile"
-        path: internal/content/compile\.go
+        path: internal/engine/registry/compile\.go
