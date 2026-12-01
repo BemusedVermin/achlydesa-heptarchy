@@ -79,14 +79,14 @@ func newPorterFixture(t *testing.T, porters, stock int, steps ...api.ContentID) 
 			return agents.RegisterPlanner(w, porterPlanner, porterPlan{fx: fx, steps: steps})
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			well, err := w.Spawn("template.source.well", &comp.Pos{At: porterAt})
+			well, err := w.Spawn("template.source.well", &porterAt)
 			if err != nil {
 				return err
 			}
 			ecs.NewMap[comp.Source](w.ECS).Get(well).Stock = stock
 			fx.well = w.UIDOf(well)
 			for range porters {
-				body, err := w.Spawn(porter, &comp.Pos{At: porterAt})
+				body, err := w.Spawn(porter, &porterAt)
 				if err != nil {
 					return err
 				}

@@ -28,9 +28,10 @@ func sightWorld(tb testing.TB) *gameworld.World {
 	return w
 }
 
-func spawnBody(w *gameworld.World, at api.Cell) ecs.Entity {
+func spawnBody(tb testing.TB, w *gameworld.World, at api.Cell) ecs.Entity {
+	tb.Helper()
 	body := w.NewIdentified("template.test")
-	ecs.NewMap[comp.Pos](w.ECS).Add(body, &comp.Pos{At: at})
+	placeAt(tb, w, body, at)
 	ecs.NewMap[comp.Body](w.ECS).Add(body, &comp.Body{})
 	return body
 }
@@ -40,14 +41,15 @@ func at(q, r, depth int) api.Cell { return api.Cell{Hex: api.Hex{Q: q, R: r}, De
 func TestABodySeesOnlyInsideItsRadiusAndLineOfSight(t *testing.T) {
 	w := sightWorld(t)
 	cfg := w.Content.Agents()
-	radius := cfg.SightRadius
-	looker := spawnBody(w, at(0, 0, 0))
-	near := spawnBody(w, at(0, 3, 0))
-	edge := spawnBody(w, at(-radius, 0, 0))
-	beyond := spawnBody(w, at(-radius-1, 0, 0))
-	behindWall := spawnBody(w, at(4, 0, 0))
-	tooDeep := spawnBody(w, at(0, 1, cfg.SightDepth+1))
-	corpse := spawnBody(w, at(0, -2, 0))
+	sight, _ := w.Content.Sight(cfg.Sight)
+	radius := sight.Radius
+	looker := spawnBody(t, w, at(0, 0, 0))
+	near := spawnBody(t, w, at(0, 3, 0))
+	edge := spawnBody(t, w, at(-radius, 0, 0))
+	beyond := spawnBody(t, w, at(-radius-1, 0, 0))
+	behindWall := spawnBody(t, w, at(4, 0, 0))
+	tooDeep := spawnBody(t, w, at(0, 1, sight.Depth+1))
+	corpse := spawnBody(t, w, at(0, -2, 0))
 	ecs.NewMap[comp.Dead](w.ECS).Add(corpse, &comp.Dead{})
 
 	if err := sense(w, looker); err != nil {
@@ -83,14 +85,13 @@ func TestABodySeesOnlyInsideItsRadiusAndLineOfSight(t *testing.T) {
 func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 	w := sightWorld(t)
 	cfg := w.Content.Agents()
-	looker := spawnBody(w, at(0, 0, 0))
-	walker := spawnBody(w, at(0, 2, 0))
+	looker := spawnBody(t, w, at(0, 0, 0))
+	walker := spawnBody(t, w, at(0, 2, 0))
 	uid := w.UIDOf(walker)
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	positions.Get(walker).At = at(5, 0, 0)
+	placeAt(t, w, walker, at(5, 0, 0))
 	w.Warp(10)
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
@@ -104,7 +105,7 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 		fact.Tick != 0 {
 		t.Errorf("after an unseen move the belief is %+v, want the old cell at tick 0", fact)
 	}
-	positions.Get(walker).At = at(1, 1, 0)
+	placeAt(t, w, walker, at(1, 1, 0))
 	w.Warp(20)
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
@@ -117,9 +118,9 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 
 func TestReSensingAnUnchangedScenePublishesNothing(t *testing.T) {
 	w := sightWorld(t)
-	looker := spawnBody(w, at(0, 0, 0))
-	spawnBody(w, at(0, 2, 0))
-	corpse := spawnBody(w, at(0, -2, 0))
+	looker := spawnBody(t, w, at(0, 0, 0))
+	spawnBody(t, w, at(0, 2, 0))
+	corpse := spawnBody(t, w, at(0, -2, 0))
 	ecs.NewMap[comp.Dead](w.ECS).Add(corpse, &comp.Dead{})
 	var learned int
 	w.Bus.SubscribeAll("test", func(_ *gameworld.World, e api.Event) {
@@ -157,7 +158,7 @@ func BenchmarkThousandAgentsSenseOnce(b *testing.B) {
 	w.ExportCount = 2
 	var bodies []ecs.Entity
 	for i := range 1000 {
-		bodies = append(bodies, spawnBody(w, at(i%32*2, i/32*2, i/7%4)))
+		bodies = append(bodies, spawnBody(b, w, at(i%32*2, i/32*2, i/7%4)))
 	}
 	b.ResetTimer()
 	for b.Loop() {

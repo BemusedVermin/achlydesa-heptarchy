@@ -268,9 +268,9 @@ func TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified(t *testing.T) {
 			s := newScene(t, 1, soloParty, contenttest.NoPartyNeeds, contenttest.StepOnlyParty, tracePlans, arena(
 				map[string]api.ContentID{"c": "template.creature.moving_clay"}, []string{
 					"############",
-					"#.@.#......#",
-					"#...#....c.#",
-					"#...#......#",
+					"#.@........#",
+					"#..........#",
+					"#......c...#",
 					"#..........#",
 					"############",
 				}), func(b *content.Bundle) {
@@ -279,16 +279,6 @@ func TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified(t *testing.T) {
 					c.Drives = map[string]float64{"drive.safety": 4}
 				})
 			})
-			s.wait(30)
-			for _, dir := range []string{"sw", "se", "sw", "e", "e", "e", "e", "e"} {
-				if s.view().Party.Alert {
-					break
-				}
-				s.stepLeader(dir)
-			}
-			if !s.view().Party.Alert {
-				t.Fatal("the party never came in sight of the clay")
-			}
 			clay, reaper := s.body("Moving clay").UID, s.leader()
 			s.events = nil
 			start := s.gap(clay, reaper)

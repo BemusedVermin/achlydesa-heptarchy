@@ -9,9 +9,9 @@ combat: {
 	// An alert ends once no hostile has been in sight for this many ticks.
 	calm_ticks: 30
 	// A creature with no mind of its own keeps still for this long between looks.
-	still_ticks:  50
-	sight_radius: 6
-	sight_depth:  6
+	still_ticks:    50
+	sight:          "sight.combat"
+	selector_sight: "sight.selectors"
 	// A dead body stays where it fell, drawn like this.
 	corpse_glyph: "%"
 	corpse_color: "gray"

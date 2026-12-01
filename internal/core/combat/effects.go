@@ -49,9 +49,10 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 		timeline.Cancel(w, pending, severedReason)
 	}
 	ecs.NewMap[comp.PartOf](w.ECS).Remove(part)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if positions.Has(body) {
-		gameworld.Put(w, part, *positions.Get(body))
+	if at, placed := w.Position(body); placed {
+		if err := w.Place(part, at); err != nil {
+			w.Bus.Fail(fmt.Errorf("combat: sever: %w", err))
+		}
 	}
 	w.Bus.Publish(api.PartSevered{
 		Body: w.UIDOf(body), Part: w.UIDOf(part), Cause: cause, Source: w.UIDOf(source), Tick: w.Now(),
@@ -260,24 +261,17 @@ func verifyAttach(raw map[string]string) error {
 
 // severedNear is the severed part with the lowest UID lying where the body stands, or zero.
 func severedNear(w *gameworld.World, body ecs.Entity) ecs.Entity {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !w.ECS.Alive(body) || !positions.Has(body) {
+	at, placed := w.Position(body)
+	if !w.ECS.Alive(body) || !placed {
 		return ecs.Entity{}
 	}
-	at := *positions.Get(body)
-	partOf := ecs.NewMap[comp.PartOf](w.ECS)
-	var found []ecs.Entity
-	query := ecs.NewFilter2[comp.Part, comp.Pos](w.ECS).Query()
-	for query.Next() {
-		_, pos := query.Get()
-		if *pos == at && !partOf.Has(query.Entity()) {
-			found = append(found, query.Entity())
+	parts, partOf := ecs.NewMap[comp.Part](w.ECS), ecs.NewMap[comp.PartOf](w.ECS)
+	for _, uid := range w.Space().At(at) {
+		if e, ok := w.ByUID(uid); ok && parts.Has(e) && !partOf.Has(e) {
+			return e
 		}
 	}
-	if len(found) == 0 {
-		return ecs.Entity{}
-	}
-	return slices.MinFunc(found, w.CompareUID)
+	return ecs.Entity{}
 }
 
 // attachBody is the body a part attaches to: the effect's target, or its source when to is "source".
@@ -327,7 +321,7 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 	var part ecs.Entity
 	if from == api.AttachedFromSevered {
 		part = severedFor(ctx, p, body)
-		ecs.NewMap[comp.Pos](w.ECS).Remove(part)
+		w.Unplace(part)
 	} else {
 		item, err := p.String("item")
 		if err != nil {
@@ -528,9 +522,8 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 	if part.IsZero() {
 		return nil
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	identities := ecs.NewMap[comp.Identity](w.ECS)
-	at := *positions.Get(part)
+	at, _ := w.Position(part)
 	identity := identities.Get(part).Template
 	var appearance *comp.Appearance
 	if def, ok := w.Content.Part(identity); ok && def.CrawlsAs != "" {
@@ -549,8 +542,10 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 		ecs.NewMap[comp.Appearance](w.ECS).Add(body, appearance)
 	}
 	ecs.NewMap[comp.Body](w.ECS).Add(body, &comp.Body{})
-	positions.Add(body, &at)
-	positions.Remove(part)
+	if err := w.Place(body, at); err != nil {
+		return err
+	}
+	w.Unplace(part)
 	ecs.NewMap[comp.Allegiance](w.ECS).Add(body, &comp.Allegiance{Faction: api.ContentID(faction)})
 	ecs.NewMap[comp.Actor](w.ECS).Add(body, &comp.Actor{Controller: controller})
 	ecs.NewMap[comp.PartOf](w.ECS).Add(part, &comp.PartOf{}, body)
@@ -563,11 +558,11 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 func severedPart(ctx *effects.Context) ecs.Entity {
 	w := ctx.World
 	partOf := ecs.NewMap[comp.PartOf](w.ECS)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	parts := ecs.NewMap[comp.Part](w.ECS)
-	if part := ctx.TargetPart; w.ECS.Alive(part) && !part.IsZero() &&
-		parts.Has(part) && !partOf.Has(part) && positions.Has(part) {
-		return part
+	if part := ctx.TargetPart; w.ECS.Alive(part) && !part.IsZero() && parts.Has(part) && !partOf.Has(part) {
+		if _, placed := w.Position(part); placed {
+			return part
+		}
 	}
 	return severedNear(w, ctx.Target)
 }

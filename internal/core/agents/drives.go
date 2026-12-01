@@ -90,8 +90,7 @@ func spawnDrives(w *gameworld.World, e ecs.Entity, t content.Template) error {
 func spawnSalt(w *gameworld.World, e ecs.Entity) uint64 {
 	hasher := fnv.New64a()
 	_, _ = fmt.Fprint(hasher, w.TemplateOf(e))
-	if positions := ecs.NewMap[comp.Pos](w.ECS); positions.Has(e) {
-		at := positions.Get(e).At
+	if at, placed := w.Position(e); placed {
 		_, _ = fmt.Fprintf(hasher, "@%d,%d,%d", at.Hex.Q, at.Hex.R, at.Depth)
 	} else {
 		_, _ = fmt.Fprintf(hasher, "#%d", w.UIDOf(e))

@@ -1,7 +1,6 @@
 package agents
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -35,14 +34,17 @@ type sighting struct {
 // of the world. What it saw before and no longer sees stays believed until a new sighting replaces it.
 func sense(w *gameworld.World, body ecs.Entity) error {
 	cfg := w.Content.Agents()
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
-	if w.Space() == nil || !w.Alive(body) || !positions.Has(body) || deaths.Has(body) {
+	from, placed := w.Position(body)
+	if !w.Space().HasCells() || !w.Alive(body) || !placed || deaths.Has(body) {
 		return nil
 	}
-	from := positions.Get(body).At
+	sight, err := w.Space().Sight(cfg.Sight)
+	if err != nil {
+		return fmt.Errorf("agents: sight: %w", err)
+	}
 	if cfg.AtClaim != "" || cfg.DeadClaim != "" {
-		seen, err := sightings(w, body, from, cfg)
+		seen, err := sightings(w, body, from, cfg, sight)
 		if err != nil {
 			return err
 		}
@@ -51,53 +53,43 @@ func sense(w *gameworld.World, body ecs.Entity) error {
 		}
 	}
 	if cfg.GroundClaim != "" {
-		return senseGround(w, body, from, cfg)
+		return senseGround(w, body, from, cfg, sight)
 	}
 	return nil
 }
 
 // sightings lists the bodies and landmarks other than the looker that it sees, in UID order.
-func sightings(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) ([]sighting, error) {
+func sightings(
+	w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig, sight content.SightProfile,
+) ([]sighting, error) {
+	m := w.Space()
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
+	bodies := ecs.NewMap[comp.Body](w.ECS)
 	affordances := ecs.NewMap[comp.Affordance](w.ECS)
 	var seen []sighting
-	look := func(other ecs.Entity, at api.Cell) error {
-		if other == body {
-			return nil
+	for uid := range m.Within(from, sight.Radius, sight.Depth) {
+		other, ok := w.ByUID(uid)
+		if !ok || other == body {
+			continue
 		}
-		visible, err := w.Space().Sees(from, at, cfg.SightRadius, cfg.SightDepth)
+		mark := affordances.Has(other) && !bodies.Has(other)
+		if !bodies.Has(other) && (!mark || cfg.GivesClaim == "") {
+			continue
+		}
+		at, _ := m.Position(uid)
+		visible, err := m.Sees(from, at, cfg.Sight)
 		if err != nil {
-			return fmt.Errorf("agents: sight: %w", err)
+			return nil, fmt.Errorf("agents: sight: %w", err)
 		}
 		if visible {
-			s := sighting{subject: w.UIDOf(other), at: at, dead: deaths.Has(other)}
+			s := sighting{subject: uid, at: at, dead: deaths.Has(other)}
 			if affordances.Has(other) {
 				s.landmark = true
 				s.gives = givenNow(w, other, affordances.Get(other).Tags)
 			}
 			seen = append(seen, s)
 		}
-		return nil
 	}
-	bodies := ecs.NewFilter2[comp.Pos, comp.Body](w.ECS).Query()
-	for bodies.Next() {
-		pos, _ := bodies.Get()
-		if err := look(bodies.Entity(), pos.At); err != nil {
-			bodies.Close()
-			return nil, err
-		}
-	}
-	if cfg.GivesClaim != "" {
-		marks := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Without(ecs.C[comp.Body]()).Query()
-		for marks.Next() {
-			pos, _ := marks.Get()
-			if err := look(marks.Entity(), pos.At); err != nil {
-				marks.Close()
-				return nil, err
-			}
-		}
-	}
-	slices.SortFunc(seen, func(a, b sighting) int { return cmp.Compare(a.subject, b.subject) })
 	return seen, nil
 }
 
@@ -150,14 +142,16 @@ func givesValue(tags []api.ContentID) string {
 // with depth, so the nearest cell is all a mind needs to head for that ground.
 //
 // TODO(M6-07.F1): confirm one cell per level, rather than every open cell seen.
-func senseGround(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig) error {
+func senseGround(
+	w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig, sight content.SightProfile,
+) error {
 	geography := w.Content.World().Geography
 	if geography == "" {
 		return nil
 	}
 	levels := map[int]int64{}
 	unfound := map[int64]bool{}
-	for depth := from.Depth - cfg.SightDepth; depth <= from.Depth+cfg.SightDepth; depth++ {
+	for depth := from.Depth - sight.Depth; depth <= from.Depth+sight.Depth; depth++ {
 		level, err := w.Content.DecayLevel(geography, content.DecayEnv{Depth: depth, Exports: max(w.ExportCount, 0)})
 		if err != nil {
 			return fmt.Errorf("agents: ground: %w", err)
@@ -166,11 +160,11 @@ func senseGround(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content
 		unfound[level] = true
 	}
 	var candidates []api.Cell
-	for distance := 0; distance <= cfg.SightRadius+cfg.SightDepth && len(unfound) > 0; distance++ {
+	for distance := 0; distance <= sight.Radius+sight.Depth && len(unfound) > 0; distance++ {
 		candidates = candidates[:0]
-		for offset := -min(distance, cfg.SightDepth); offset <= min(distance, cfg.SightDepth); offset++ {
+		for offset := -min(distance, sight.Depth); offset <= min(distance, sight.Depth); offset++ {
 			depth, ring := from.Depth+offset, distance-max(offset, -offset)
-			if ring <= cfg.SightRadius && unfound[levels[depth]] {
+			if ring <= sight.Radius && unfound[levels[depth]] {
 				candidates = appendRing(candidates, api.Cell{Hex: from.Hex, Depth: depth}, ring)
 			}
 		}
@@ -180,14 +174,14 @@ func senseGround(w *gameworld.World, body ecs.Entity, from api.Cell, cfg content
 			if !unfound[level] {
 				continue
 			}
-			terrain, err := w.Space().At(cell)
+			terrain, err := w.Space().TerrainAt(cell)
 			if err != nil {
 				return fmt.Errorf("agents: ground: %w", err)
 			}
 			if terrain.Solid && cell != from {
 				continue
 			}
-			visible, err := w.Space().Sees(from, cell, cfg.SightRadius, cfg.SightDepth)
+			visible, err := w.Space().Sees(from, cell, cfg.Sight)
 			if err != nil {
 				return fmt.Errorf("agents: sight: %w", err)
 			}

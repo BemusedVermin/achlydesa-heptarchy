@@ -45,8 +45,8 @@ func newRecruitFixture(tb testing.TB) *recruitFixture {
 			return nil
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			placeParty(w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
-			guard, err := w.Spawn("template.person.guard", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 41, R: 44}}})
+			placeParty(tb, w, api.Cell{Hex: api.Hex{Q: 40, R: 44}})
+			guard, err := w.Spawn("template.person.guard", new(api.Cell{Hex: api.Hex{Q: 41, R: 44}}))
 			fx.guard = w.UIDOf(guard)
 			return err
 		}
@@ -144,11 +144,11 @@ func TestAFullPartyCannotHire(t *testing.T) {
 	fx := newRecruitFixture(t)
 	fx.w.Content.Party()
 	state := ecs.NewMap[comp.Party](fx.w.ECS).Get(fx.party())
-	if _, err := fx.w.Spawn("template.person.guard", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 40, R: 43}}}); err != nil {
+	if _, err := fx.w.Spawn("template.person.guard", new(api.Cell{Hex: api.Hex{Q: 40, R: 43}})); err != nil {
 		t.Fatal(err)
 	}
 	for range fx.w.Content.Party().Slots - len(state.Order) {
-		extra, err := fx.w.Spawn("template.person.salken", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 40, R: 44}}})
+		extra, err := fx.w.Spawn("template.person.salken", new(api.Cell{Hex: api.Hex{Q: 40, R: 44}}))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -144,11 +144,11 @@ func TestRestingByABedMendsAPartAndSetsTheRestPlaceButNeverRegrowsASeveredOne(t 
 			t.Fatalf("rest is offered with no bed near: %v", o)
 		}
 	}
-	at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.member).At
+	at := cellOf(fx.w, fx.member)
 	bedAt := at
 	bedAt.Hex.Q++
 	bed := fx.w.NewIdentified("test.bed")
-	ecs.NewMap[comp.Pos](fx.w.ECS).Add(bed, &comp.Pos{At: bedAt})
+	placeAt(t, fx.w, bed, bedAt)
 	ecs.NewMap[comp.Affordance](fx.w.ECS).Add(bed, &comp.Affordance{Tags: []api.ContentID{"affordance.rest"}})
 
 	parts := ecs.NewMap[comp.Part](fx.w.ECS)

@@ -83,11 +83,10 @@ type Landmark struct {
 // is left out, as is everything when the body has no position.
 func Known(w *gameworld.World, body ecs.Entity, tag api.ContentID) ([]Landmark, error) {
 	cfg := w.Content.Agents()
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if cfg.GivesClaim == "" || !w.Alive(body) || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if cfg.GivesClaim == "" || !w.Alive(body) || !placed {
 		return nil, nil
 	}
-	from := positions.Get(body).At
 	var out []Landmark
 	for _, gives := range factsOf(w, body, cfg.GivesClaim) {
 		if !slices.Contains(strings.Split(gives.Value, givesSeparator), string(tag)) ||
@@ -123,11 +122,10 @@ type Ground struct {
 // own cell, then in cell order, so that a mind needing undecayed ground heads for the first.
 func KnownGround(w *gameworld.World, body ecs.Entity) ([]Ground, error) {
 	cfg := w.Content.Agents()
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if cfg.GroundClaim == "" || !w.Alive(body) || !positions.Has(body) {
+	from, placed := w.Position(body)
+	if cfg.GroundClaim == "" || !w.Alive(body) || !placed {
 		return nil, nil
 	}
-	from := positions.Get(body).At
 	var out []Ground
 	for _, fact := range factsOf(w, body, cfg.GroundClaim) {
 		if fact.Cell == nil || slices.ContainsFunc(out, func(g Ground) bool { return g.At == *fact.Cell }) {

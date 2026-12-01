@@ -78,23 +78,20 @@ func newFightFixture(t *testing.T, terror float64) *fightFixture {
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
 			here, there := openPair(t, w)
-			body, err := w.Spawn(fighter, &comp.Pos{At: here})
+			body, err := w.Spawn(fighter, &here)
 			if err != nil {
 				return err
 			}
 			ecs.NewMap[comp.Drives](w.ECS).Get(body).Levels[safety] = terror
 			fx.fighter = w.UIDOf(body)
-			other, err := w.Spawn(foe, &comp.Pos{At: there})
+			other, err := w.Spawn(foe, &there)
 			fx.foe = w.UIDOf(other)
 			return err
 		}
 	})
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](fx.w.ECS).Query()
-	for query.Next() {
-		_, pos := query.Get()
-		pos.At = ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.entity(fx.fighter)).At
-		pos.At.Hex.R += 24
-	}
+	away := cellOf(fx.w, fx.entity(fx.fighter))
+	away.Hex.R += 24
+	placeParty(t, fx.w, away)
 	return fx
 }
 
@@ -112,8 +109,7 @@ func (fx *fightFixture) controller() string {
 }
 
 func (fx *fightFixture) gap() int {
-	positions := ecs.NewMap[comp.Pos](fx.w.ECS)
-	return space.CellDistance(positions.Get(fx.entity(fx.fighter)).At, positions.Get(fx.entity(fx.foe)).At)
+	return space.CellDistance(cellOf(fx.w, fx.entity(fx.fighter)), cellOf(fx.w, fx.entity(fx.foe)))
 }
 
 func (fx *fightFixture) goal() api.ContentID {
@@ -190,7 +186,7 @@ func openPair(tb testing.TB, w *gameworld.World) (api.Cell, api.Cell) {
 				okA, _ := w.Space().Standable(a)
 				okB, _ := w.Space().Standable(b)
 				okC, _ := w.Space().Standable(c)
-				seen, _ := w.Space().Sees(a, b, 8, 6)
+				seen, _ := w.Space().Sees(a, b, w.Content.Agents().Sight)
 				if okA && okB && okC && seen {
 					return a, b
 				}

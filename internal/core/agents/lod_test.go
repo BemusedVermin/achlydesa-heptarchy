@@ -16,7 +16,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -137,18 +136,18 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 			return agents.RegisterPlanner(w, carryPlanner, drinkPlanner{well: &fx.well, carry: true})
 		}
 		cfg.Spawn = func(w *gameworld.World) error {
-			placeParty(w, partyAt)
-			well, err := w.Spawn("template.source.well", &comp.Pos{At: farWell})
+			placeParty(tb, w, partyAt)
+			well, err := w.Spawn("template.source.well", &farWell)
 			if err != nil {
 				return err
 			}
 			fx.well = w.UIDOf(well)
-			other, err := w.Spawn("template.source.well", &comp.Pos{At: farBed})
+			other, err := w.Spawn("template.source.well", &farBed)
 			if err != nil {
 				return err
 			}
 			fx.farOther = w.UIDOf(other)
-			body, err := w.Spawn(template, &comp.Pos{At: farStart})
+			body, err := w.Spawn(template, &farStart)
 			if err != nil {
 				return err
 			}
@@ -165,22 +164,20 @@ func newFarFixture(tb testing.TB, seed uint64, template api.ContentID) *farFixtu
 func setGround(w *gameworld.World, ground space.Source) {
 	w.BuildSpace(ground, space.Prisms{})
 	walk, _ := w.Content.Move(w.Content.Party().Move)
-	graph := ecs.NewResource[worldgen.Graph](w.ECS)
-	graph.Remove()
-	graph.Add(worldgen.NewGraph(worldgen.GraphConfig{
+	w.Space().SetChunkGraph(space.ChunkGraphConfig{
 		Source: ground,
 		Bounds: space.Bounds{MaxCol: 599, MaxRow: 399, MaxDepth: 7},
 		Edge:   space.Terrain{ID: "terrain.packed_clay", Solid: true},
 		Rules:  walk,
-	}))
+	})
 }
 
 // placeParty puts every party member at the cell.
-func placeParty(w *gameworld.World, at api.Cell) {
-	query := ecs.NewFilter2[comp.MemberOf, comp.Pos](w.ECS).Query()
+func placeParty(tb testing.TB, w *gameworld.World, at api.Cell) {
+	tb.Helper()
+	query := ecs.NewFilter1[comp.MemberOf](w.ECS).Query()
 	for query.Next() {
-		_, pos := query.Get()
-		pos.At = at
+		placeAt(tb, w, query.Entity(), at)
 	}
 }
 
@@ -243,7 +240,7 @@ func TestAFarAgentTravelsTheGraphToAWellItKnowsAndDrinks(t *testing.T) {
 	if level := fx.thirst(); level >= 1 {
 		t.Fatalf("thirst %v after travelling, want it met", level)
 	}
-	if at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.body()).At; at != farWell {
+	if at := cellOf(fx.w, fx.body()); at != farWell {
 		t.Errorf("agent drank at %v, want at the well %v", at, farWell)
 	}
 	if _, ok := knowledge.Best(fx.w, fx.body(), fx.farOther, fx.w.Content.Agents().GivesClaim); !ok {
@@ -287,13 +284,13 @@ func TestAFarAgentThePartyComesNearStandsOnGroundAndDecidesAsABody(t *testing.T)
 	inRock := farStart
 	inRock.Depth = 3
 	ecs.NewMap[comp.Far](fx.w.ECS).Get(fx.body()).Hops = nil
-	ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.body()).At = inRock
+	placeAt(t, fx.w, fx.body(), inRock)
 	nearby := farStart
 	nearby.Hex.Q -= 4
-	placeParty(fx.w, nearby)
+	placeParty(fx.tb, fx.w, nearby)
 	fx.wait(1)
 	body := fx.body()
-	at := ecs.NewMap[comp.Pos](fx.w.ECS).Get(body).At
+	at := cellOf(fx.w, body)
 	if ok, err := fx.w.Space().Standable(at); err != nil || !ok {
 		t.Fatalf("promoted agent stands at %v, standable %v, err %v", at, ok, err)
 	}

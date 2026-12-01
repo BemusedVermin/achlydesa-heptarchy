@@ -26,13 +26,12 @@ func TestSpawnParty(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := ecs.NewMap[comp.Identity](w.ECS)
-	pos := ecs.NewMap[comp.Pos](w.ECS)
 	appearance := ecs.NewMap[comp.Appearance](w.ECS)
 	partyMap := ecs.NewMap[comp.Party](w.ECS)
 	memberOf := ecs.NewMap[comp.MemberOf](w.ECS)
 
-	if !id.Has(party) || pos.Has(party) {
-		t.Fatal("party needs Identity and no Pos")
+	if _, placed := w.Position(party); !id.Has(party) || placed {
+		t.Fatal("party needs Identity and no position")
 	}
 	members := ecs.NewFilter1[comp.MemberOf](w.ECS).Relations(ecs.Rel[comp.MemberOf](party))
 	var got []api.ContentID
@@ -43,7 +42,7 @@ func TestSpawnParty(t *testing.T) {
 		e := query.Entity()
 		got = append(got, id.Get(e).Template)
 		uids = append(uids, id.Get(e).UID)
-		if pos.Has(e) {
+		if _, placed := w.Position(e); placed {
 			t.Error("member has a position")
 		}
 		if memberOf.GetRelation(e) != party {
@@ -134,13 +133,18 @@ func TestByUIDAndDespawn(t *testing.T) {
 
 func TestSpawnPositionsEntity(t *testing.T) {
 	w := newSampleWorld(t, 1)
-	at := comp.Pos{At: api.Cell{}}
+	at := api.Cell{Hex: api.Hex{Q: 3}, Depth: 1}
 	e, err := w.Spawn("template.person.salken", &at)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ecs.NewMap[comp.Pos](w.ECS).Get(e); *got != at {
-		t.Errorf("Pos = %+v, want %+v", *got, at)
+	if got, placed := w.Position(e); !placed || got != at {
+		t.Errorf("position = %+v %v, want %+v", got, placed, at)
+	}
+	uid := w.UIDOf(e)
+	w.Despawn(e)
+	if _, placed := w.Space().Position(uid); placed || len(w.Space().At(at)) != 0 {
+		t.Error("a despawned entity still stands in space")
 	}
 }
 

@@ -20,52 +20,40 @@ func livingMembers(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 	return slices.DeleteFunc(anatomy.Members(w, party), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
 }
 
-// hostileCandidates lists every standing body with an allegiance, by UID.
+// hostileCandidates lists every standing body with a position and an allegiance, by UID.
 func hostileCandidates(w *gameworld.World) []ecs.Entity {
+	allegiances := ecs.NewMap[comp.Allegiance](w.ECS)
 	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
-	for query.Next() {
-		if e := query.Entity(); !anatomy.OutOfFight(w, e) {
+	for _, uid := range w.Space().Placed() {
+		if e, ok := w.ByUID(uid); ok && allegiances.Has(e) && !anatomy.OutOfFight(w, e) {
 			out = append(out, e)
 		}
 	}
-	w.SortByUID(out)
-	return out
-}
-
-// allegedBodies lists every body with an allegiance, by UID, standing or not: the caller tests
-// OutOfFight only on the few it needs.
-func allegedBodies(w *gameworld.World) []ecs.Entity {
-	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Allegiance](w.ECS).Query()
-	for query.Next() {
-		out = append(out, query.Entity())
-	}
-	w.SortByUID(out)
 	return out
 }
 
 // firstHostileSeen finds the hostile body with the lowest UID that any living member can see.
 func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	candidates := allegedBodies(w)
-	cfg := w.Content.Combat()
+	m := w.Space()
+	id := w.Content.Combat().Sight
+	sight, err := m.Sight(id)
+	if err != nil {
+		return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
+	}
+	allegiances := ecs.NewMap[comp.Allegiance](w.ECS)
 	var first ecs.Entity
 	for _, member := range livingMembers(w, party) {
-		if !positions.Has(member) {
+		from, placed := w.Position(member)
+		if !placed || !m.IsLoaded(space.KeyOf(from)) {
 			continue
 		}
-		from := positions.Get(member).At
-		if w.Space() == nil || !w.Space().IsLoaded(space.KeyOf(from)) {
-			continue
-		}
-		for _, other := range candidates {
-			at := positions.Get(other).At
-			if space.Distance(from.Hex, at.Hex) > cfg.SightRadius ||
-				!anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
+		for uid := range m.Within(from, sight.Radius, sight.Depth) {
+			other, ok := w.ByUID(uid)
+			if !ok || !allegiances.Has(other) || !anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
 				continue
 			}
-			visible, err := w.Space().Sees(from, at, cfg.SightRadius, cfg.SightDepth)
+			at, _ := m.Position(uid)
+			visible, err := m.Sees(from, at, id)
 			if err != nil {
 				return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
 			}

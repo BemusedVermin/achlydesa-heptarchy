@@ -7,11 +7,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
-// Pos is where an entity is.
-type Pos struct {
-	At api.Cell `json:"at"`
-}
-
 // Identity is what makes an entity an individual.
 type Identity struct {
 	UID      api.UID       `json:"uid"`
@@ -178,7 +173,6 @@ type Triggers struct {
 // restored from a save needs each type registered before it can read the components, and a fixed
 // order keeps component IDs the same in every world.
 func Register(world *ecs.World) {
-	ecs.ComponentID[Pos](world)
 	ecs.ComponentID[Identity](world)
 	ecs.ComponentID[Appearance](world)
 	ecs.ComponentID[Party](world)

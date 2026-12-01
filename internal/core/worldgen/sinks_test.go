@@ -99,7 +99,7 @@ func (w sinkWorld) findShaft(tb testing.TB) api.Hex {
 			hex := space.FromOffsetOddR(col, row)
 			column := true
 			for depth := sinkRim; depth <= sinkFloor; depth++ {
-				terrain, err := w.m.At(api.Cell{Hex: hex, Depth: depth})
+				terrain, err := w.m.TerrainAt(api.Cell{Hex: hex, Depth: depth})
 				if err != nil {
 					tb.Fatal(err)
 				}

@@ -44,7 +44,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 	before := make([]space.Terrain, space.ChunkCells)
 	for slot := range before {
 		var err error
-		if before[slot], err = fx.w.Space().At(home.Cell(slot)); err != nil {
+		if before[slot], err = fx.w.Space().TerrainAt(home.Cell(slot)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -66,7 +66,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 		checkBudget("walking back")
 	}
 	for slot, want := range before {
-		got, err := fx.w.Space().At(home.Cell(slot))
+		got, err := fx.w.Space().TerrainAt(home.Cell(slot))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +74,7 @@ func TestFarChunksUnloadUnderTheBudgetAndReloadTheSame(t *testing.T) {
 			t.Fatalf("%v after reload = %v, want %v", home.Cell(slot), got, want)
 		}
 	}
-	if got, _ := fx.w.Space().At(edited); got != open {
+	if got, _ := fx.w.Space().TerrainAt(edited); got != open {
 		t.Errorf("edit at %v = %v after the chunk reloaded, want %v", edited, got, open)
 	}
 }

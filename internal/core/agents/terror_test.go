@@ -13,11 +13,11 @@ import (
 func TestSeeingADeathRaisesTerror(t *testing.T) {
 	_, w, _ := gametest.New(t, 1, nil)
 	here, there := openPair(t, w)
-	victim, err := w.Spawn(beast, &comp.Pos{At: here})
+	victim, err := w.Spawn(beast, &here)
 	if err != nil {
 		t.Fatal(err)
 	}
-	witness, err := w.Spawn(beast, &comp.Pos{At: there})
+	witness, err := w.Spawn(beast, &there)
 	if err != nil {
 		t.Fatal(err)
 	}

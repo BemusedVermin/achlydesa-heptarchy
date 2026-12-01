@@ -12,6 +12,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 // MoveID names a move profile. It is the content ID until the registry interns names.
 #MoveID: kernel.#ContentID
 
+// SightID names a sight profile. It is the content ID until the registry interns names.
+#SightID: kernel.#ContentID
+
 // EffectSite is a place in content that holds effects, named by its path for error messages.
 #EffectSite: {
 	path: string @go(Path)

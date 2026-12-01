@@ -68,7 +68,7 @@ func newJoinWorld(tb testing.TB, seed, exportCount uint64) joinWorld {
 
 func (w joinWorld) at(tb testing.TB, m *space.Space, cell api.Cell) space.Terrain {
 	tb.Helper()
-	terrain, err := m.At(cell)
+	terrain, err := m.TerrainAt(cell)
 	if err != nil {
 		tb.Fatal(err)
 	}

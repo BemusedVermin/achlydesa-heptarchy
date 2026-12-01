@@ -80,6 +80,7 @@ type (
 	SettlementAt      = registry.SettlementAt
 	SettlementDef     = registry.SettlementDef
 	SettlementPiece   = registry.SettlementPiece
+	SightProfile      = registry.SightProfile
 	SourceDef         = registry.SourceDef
 	SpawnMind         = registry.SpawnMind
 	SpeedEnv          = registry.SpeedEnv

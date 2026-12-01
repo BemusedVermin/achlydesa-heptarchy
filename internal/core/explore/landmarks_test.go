@@ -29,9 +29,10 @@ func TestEachCellOfALandmarkMarkGivesItsAffordances(t *testing.T) {
 		})
 	})
 	var cells []api.Cell
-	query := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Without(ecs.C[comp.Body]()).Query()
+	query := ecs.NewFilter1[comp.Affordance](w.ECS).Without(ecs.C[comp.Body]()).Query()
 	for query.Next() {
-		pos, given := query.Get()
+		given := query.Get()
+		pos := api.Position{At: cellOf(w, query.Entity())}
 		if !slices.Equal(given.Tags, []api.ContentID{"affordance.rest", "affordance.the_dead"}) {
 			t.Errorf("a grave gives %v, want rest and the dead in ID order", given.Tags)
 		}

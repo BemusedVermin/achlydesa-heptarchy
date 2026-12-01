@@ -39,10 +39,10 @@ func huntField(t *testing.T, mutate func(*content.Bundle)) *field {
 // place puts a body in a cell.
 func (f *field) place(e ecs.Entity, at api.Cell) {
 	f.t.Helper()
-	ecs.NewMap[comp.Pos](f.w.ECS).Get(e).At = at
+	placeAt(f.t, f.w, e, at)
 }
 
-func (f *field) at(e ecs.Entity) api.Cell { return ecs.NewMap[comp.Pos](f.w.ECS).Get(e).At }
+func (f *field) at(e ecs.Entity) api.Cell { return cellOf(f.w, e) }
 
 // east is the cell n to the east of a cell.
 func east(c api.Cell, n int) api.Cell {
@@ -249,7 +249,7 @@ func TestHostileFactionsFightEachOtherOutOfSight(t *testing.T) {
 	origin := f.at(member)
 	var fighters []ecs.Entity
 	for i, side := range []string{"a", "b"} {
-		e, err := f.w.Spawn(api.ContentID("template.test.side_"+side), &comp.Pos{At: east(origin, -8+i*3)})
+		e, err := f.w.Spawn(api.ContentID("template.test.side_"+side), new(east(origin, -8+i*3)))
 		if err != nil {
 			t.Fatal(err)
 		}

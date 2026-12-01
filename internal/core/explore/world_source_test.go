@@ -65,7 +65,7 @@ func TestWorldSourcePlacesEachPlaceInTheFill(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got, err := world.At(test.cell)
+			got, err := world.TerrainAt(test.cell)
 			if err != nil {
 				t.Fatal(err)
 			}

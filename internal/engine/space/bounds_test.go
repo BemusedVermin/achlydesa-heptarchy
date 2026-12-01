@@ -72,7 +72,7 @@ func TestBoundedAtMatchesSourceInsideAndEdgeOutside(t *testing.T) {
 		coord := rapid.IntRange(-70, 70)
 		c := offsetCell(coord.Draw(rt, "col"), coord.Draw(rt, "row"), coord.Draw(rt, "depth"))
 
-		got, err := m.At(c)
+		got, err := m.TerrainAt(c)
 		if err != nil {
 			rt.Fatalf("At(%v): %v", c, err)
 		}
@@ -164,7 +164,7 @@ func TestLargeUniformWorldStaysSmall(t *testing.T) {
 	for depth := 0; depth < depths; depth += ChunkSize {
 		for row := range rows {
 			for col := range cols {
-				if _, err := m.At(offsetCell(col, row, depth)); err != nil {
+				if _, err := m.TerrainAt(offsetCell(col, row, depth)); err != nil {
 					t.Fatal(err)
 				}
 			}

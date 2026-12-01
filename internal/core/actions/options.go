@@ -140,25 +140,12 @@ func (ev *evaluator) bodyTargets(actor ecs.Entity, def content.ActionDef) ([]Int
 
 func (ev *evaluator) findBodyTargets(actor ecs.Entity, def content.ActionDef) ([]Intent, error) {
 	var bodies []ecs.Entity
-	living := ecs.NewFilter2[comp.Pos, comp.Actor](ev.w.ECS).Query()
-	for living.Next() {
-		bodies = append(bodies, living.Entity())
-	}
-	if def.Targets.Corpse {
-		dead := ecs.NewFilter2[comp.Pos, comp.Dead](ev.w.ECS).Query()
-		for dead.Next() {
-			bodies = append(bodies, dead.Entity())
+	for _, uid := range ev.w.Space().Placed() {
+		e, ok := ev.w.ByUID(uid)
+		if ok && (ev.actors.Has(e) || def.Targets.Corpse && ev.dead.Has(e) || def.Targets.Thing && ev.isThing(e)) {
+			bodies = append(bodies, e)
 		}
 	}
-	if def.Targets.Thing {
-		things := ecs.NewFilter1[comp.Pos](ev.w.ECS).Query()
-		for things.Next() {
-			if e := things.Entity(); ev.isThing(e) && !slices.Contains(bodies, e) {
-				bodies = append(bodies, e)
-			}
-		}
-	}
-	ev.w.SortByUID(bodies)
 	var out []Intent
 	for _, body := range bodies {
 		if body == actor {

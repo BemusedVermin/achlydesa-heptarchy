@@ -9,7 +9,10 @@ import (
 
 // PositionOf returns where the entity with the UID stands, including its depth, which the view
 // leaves out. It is a read-only accessor for the harness and tests, not for frontends.
-func (g *Game) PositionOf(uid api.UID) (comp.Pos, bool) { return component[comp.Pos](g, uid) }
+func (g *Game) PositionOf(uid api.UID) (api.Position, bool) {
+	at, ok := g.world.Space().Position(uid)
+	return api.Position{At: at}, ok
+}
 
 // PartOfUID returns a copy of the part with the UID, including its true material, which the view
 // hides until the party learns it. It is a read-only accessor for the harness and tests, not for
