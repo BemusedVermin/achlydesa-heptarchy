@@ -287,6 +287,23 @@ func (h *host) Emit(event string, params map[string]any) error {
 	return nil
 }
 
+func (h *host) Occupy(channels []kernel.UID, ticks int64, locked bool) error {
+	return h.st.rules.Occupy(channels, ticks, locked)
+}
+
+func (h *host) Extend(channels []kernel.UID, ticks int64) error {
+	return h.st.rules.Extend(channels, ticks)
+}
+
+func (h *host) Release(channels []kernel.UID, count int) error {
+	return h.st.rules.Release(channels, count)
+}
+
+func (h *host) CancelActions(entity kernel.UID) error {
+	h.st.rules.CancelActions(entity)
+	return nil
+}
+
 func (h *host) Now() int64 { return h.ctx.World.Now() }
 
 func (h *host) Stream(name string) *kernel.Stream { return h.ctx.World.Stream(name) }

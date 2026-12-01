@@ -26,9 +26,12 @@ type ArgKind string
 // The kinds of argument.
 const (
 	ArgEntity ArgKind = "entity"
-	ArgCell   ArgKind = "cell"
-	ArgInt    ArgKind = "int"
-	ArgNumber ArgKind = "number"
+	// ArgEntities is a list of entities, such as the channels a step's channels parameter passes.
+	ArgEntities ArgKind = "entities"
+	ArgBool     ArgKind = "bool"
+	ArgCell     ArgKind = "cell"
+	ArgInt      ArgKind = "int"
+	ArgNumber   ArgKind = "number"
 	// ArgName is a string naming something content declares: a field, relation, tag, stream,
 	// event, controller or content ID.
 	ArgName ArgKind = "name"
@@ -102,6 +105,40 @@ var Vocabulary = []Entry{
 	{
 		Name: "emit", Kind: VerbEntry, Params: []Param{{"event", ArgEvent, false}}, Keywords: true,
 		Returns: "None", Doc: "Emits an event with the keyword arguments as its parameters.", call: callEmit,
+	},
+	{
+		Name: "occupy",
+		Kind: VerbEntry,
+		Params: []Param{
+			{"channels", ArgEntities, false}, {"ticks", ArgInt, false}, {"locked", ArgBool, true},
+		},
+		Returns: "None",
+		Doc:     "Cancels what the channels were winding up and keeps them busy ticks longer, held by a lock when locked is True.",
+		call:    callOccupy,
+	},
+	{
+		Name:    "extend",
+		Kind:    VerbEntry,
+		Params:  []Param{{"channels", ArgEntities, false}, {"ticks", ArgInt, false}},
+		Returns: "None",
+		Doc:     "Pushes the channels' busy time back by ticks.",
+		call:    callExtend,
+	},
+	{
+		Name:    "release",
+		Kind:    VerbEntry,
+		Params:  []Param{{"channels", ArgEntities, false}, {"count", ArgInt, false}},
+		Returns: "None",
+		Doc:     "Frees up to count of the busy channels that aren't winding anything up.",
+		call:    callRelease,
+	},
+	{
+		Name:    "cancel_actions",
+		Kind:    VerbEntry,
+		Params:  []Param{{"entity", ArgEntity, false}, {"when", ArgBool, true}},
+		Returns: "None",
+		Doc:     "Cancels every action the entity has pending, unless when is False.",
+		call:    callCancelActions,
 	},
 	{
 		Name: "get", Kind: QueryEntry, Params: []Param{{"entity", ArgEntity, false}, {"field", ArgName, false}},

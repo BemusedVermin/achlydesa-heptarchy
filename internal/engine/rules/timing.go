@@ -87,12 +87,6 @@ func (r *Rules) applyOccupy(_ *Call, p Params) error {
 			return err
 		}
 	}
-	return r.occupy(p, locked)
-}
-
-// occupy takes the channels for ticks: what they were winding up is canceled, and they stay busy
-// that much longer, held by a lock when locked is set.
-func (r *Rules) occupy(p Params, locked bool) error {
 	channels, err := p.Channels("channels")
 	if err != nil {
 		return err
@@ -101,6 +95,12 @@ func (r *Rules) occupy(p Params, locked bool) error {
 	if err != nil {
 		return err
 	}
+	return r.occupy(channels, ticks, locked)
+}
+
+// occupy takes the channels for ticks: what they were winding up is canceled, and they stay busy
+// that much longer, held by a lock when locked is set.
+func (r *Rules) occupy(channels []timeline.Channel, ticks timeline.Tick, locked bool) error {
 	for _, c := range channels {
 		for _, pending := range r.windingUp(c) {
 			r.world.Interrupt(pending)
@@ -166,6 +166,13 @@ func (r *Rules) applyCancel(_ *Call, p Params) error {
 	default:
 		return errors.New("give exactly one of bodies or channels")
 	}
+	r.cancel(pendings)
+	return nil
+}
+
+// cancel cancels the pending actions and tells of the actors they belonged to.
+func (r *Rules) cancel(pendings []timeline.PendingID) {
+	w := r.world
 	actors := map[kernel.UID]bool{}
 	for _, id := range pendings {
 		pending, _ := w.Timeline().Get(id)
@@ -179,7 +186,6 @@ func (r *Rules) applyCancel(_ *Call, p Params) error {
 			"actors": slices.Sorted(maps.Keys(actors)), "tick": r.now(),
 		}})
 	}
-	return nil
 }
 
 func (r *Rules) applyExtend(_ *Call, p Params) error {
@@ -191,6 +197,10 @@ func (r *Rules) applyExtend(_ *Call, p Params) error {
 	if err != nil {
 		return err
 	}
+	return r.extend(channels, ticks)
+}
+
+func (r *Rules) extend(channels []timeline.Channel, ticks timeline.Tick) error {
 	for _, c := range channels {
 		if err := r.checkChannel(c); err != nil {
 			return err
@@ -216,6 +226,10 @@ func (r *Rules) applyRelease(_ *Call, p Params) error {
 	if err != nil {
 		return err
 	}
+	return r.release(channels, count)
+}
+
+func (r *Rules) release(channels []timeline.Channel, count int) error {
 	if count < 1 {
 		return fmt.Errorf("count must be at least 1, got %d", count)
 	}
@@ -239,4 +253,64 @@ func (r *Rules) applyRelease(_ *Call, p Params) error {
 		}})
 	}
 	return nil
+}
+
+// channelsOf finds the channels with the IDs, as a rule passes them, sorted by UID.
+func (r *Rules) channelsOf(ids []kernel.UID) ([]timeline.Channel, error) {
+	w := r.world
+	out := make([]timeline.Channel, 0, len(ids))
+	for _, id := range slices.Sorted(slices.Values(ids)) {
+		owner := id
+		if !w.IsAgent(id) {
+			var ok bool
+			if owner, ok = w.RelatedTo(id); !ok {
+				return nil, fmt.Errorf("entity %d is no channel", id)
+			}
+		}
+		at := slices.IndexFunc(w.Timeline().Channels(owner), func(c timeline.Channel) bool { return c.ID == id })
+		if at < 0 {
+			return nil, fmt.Errorf("entity %d is no channel", id)
+		}
+		out = append(out, w.Timeline().Channels(owner)[at])
+	}
+	return out, nil
+}
+
+// Occupy is the occupy verb for a rule, which passes channels as entities.
+func (r *Rules) Occupy(channels []kernel.UID, ticks int64, locked bool) error {
+	found, err := r.channelsOf(channels)
+	if err != nil {
+		return err
+	}
+	if ticks < 1 {
+		return fmt.Errorf("ticks must be at least 1, got %d", ticks)
+	}
+	return r.occupy(found, timeline.Tick(ticks), locked)
+}
+
+// Extend is the extend verb for a rule.
+func (r *Rules) Extend(channels []kernel.UID, ticks int64) error {
+	found, err := r.channelsOf(channels)
+	if err != nil {
+		return err
+	}
+	if ticks < 1 {
+		return fmt.Errorf("ticks must be at least 1, got %d", ticks)
+	}
+	return r.extend(found, timeline.Tick(ticks))
+}
+
+// Release is the release verb for a rule.
+func (r *Rules) Release(channels []kernel.UID, count int) error {
+	found, err := r.channelsOf(channels)
+	if err != nil {
+		return err
+	}
+	return r.release(found, count)
+}
+
+// CancelActions is the cancel_actions verb for a rule: it cancels every action the entity has
+// pending.
+func (r *Rules) CancelActions(entity kernel.UID) {
+	r.cancel(r.world.Timeline().Pending(entity))
 }

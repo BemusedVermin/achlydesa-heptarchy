@@ -3,6 +3,7 @@ package rules
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"go.starlark.net/starlark"
 	"go.starlark.net/starlarkstruct"
@@ -190,6 +191,91 @@ func callEmit(host Host, args []starlark.Value, params map[string]any) (starlark
 		return nil, err
 	}
 	return starlark.None, host.Emit(event, params)
+}
+
+func asEntities(value starlark.Value, name string) ([]kernel.UID, error) {
+	list, ok := value.(starlark.Indexable)
+	if !ok {
+		return nil, fmt.Errorf("%s: want a list of entities, got %s", name, value.Type())
+	}
+	out := make([]kernel.UID, list.Len())
+	for i := range list.Len() {
+		entity, ok := list.Index(i).(Entity)
+		if !ok {
+			return nil, fmt.Errorf("%s: want a list of entities, got a %s in it", name, list.Index(i).Type())
+		}
+		out[i] = kernel.UID(entity)
+	}
+	return out, nil
+}
+
+// asFlag reads an optional bool parameter, which is false when left out.
+func asFlag(value starlark.Value, name string) (bool, error) {
+	if value == nil {
+		return false, nil
+	}
+	flag, ok := value.(starlark.Bool)
+	if !ok {
+		return false, fmt.Errorf("%s: want a bool, got %s", name, value.Type())
+	}
+	return bool(flag), nil
+}
+
+func channelsAndInt(args []starlark.Value, name string) ([]kernel.UID, int64, error) {
+	channels, err := asEntities(args[0], "channels")
+	if err != nil {
+		return nil, 0, err
+	}
+	n, err := asInt(args[1], name)
+	return channels, n, err
+}
+
+func callOccupy(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
+	channels, ticks, err := channelsAndInt(args, "ticks")
+	if err != nil {
+		return nil, err
+	}
+	locked, err := asFlag(args[2], "locked")
+	if err != nil {
+		return nil, err
+	}
+	return starlark.None, host.Occupy(channels, ticks, locked)
+}
+
+func callExtend(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
+	channels, ticks, err := channelsAndInt(args, "ticks")
+	if err != nil {
+		return nil, err
+	}
+	return starlark.None, host.Extend(channels, ticks)
+}
+
+func callRelease(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
+	channels, count, err := channelsAndInt(args, "count")
+	if err != nil {
+		return nil, err
+	}
+	if count > math.MaxInt32 {
+		return nil, fmt.Errorf("count: %d is out of range", count)
+	}
+	return starlark.None, host.Release(channels, int(count))
+}
+
+func callCancelActions(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
+	entity, err := asEntity(args[0])
+	if err != nil {
+		return nil, err
+	}
+	if args[1] != nil {
+		when, err := asFlag(args[1], "when")
+		if err != nil {
+			return nil, err
+		}
+		if !when {
+			return starlark.None, nil
+		}
+	}
+	return starlark.None, host.CancelActions(entity)
 }
 
 func callGet(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {

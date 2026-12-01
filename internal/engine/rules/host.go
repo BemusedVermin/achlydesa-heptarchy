@@ -25,6 +25,12 @@ type Host interface {
 	Nearest(from kernel.Cell, tag string, radius int) (kernel.UID, bool, error)
 	Delegate(entity kernel.UID, controller string) error
 	Emit(event string, params map[string]any) error
+	// Occupy, Extend, Release and CancelActions run the timing verbs of the same names, with
+	// channels as entities.
+	Occupy(channels []kernel.UID, ticks int64, locked bool) error
+	Extend(channels []kernel.UID, ticks int64) error
+	Release(channels []kernel.UID, count int) error
+	CancelActions(entity kernel.UID) error
 	Now() int64
 	Stream(name string) *kernel.Stream
 	// Extra runs a host builtin named in [Compile]'s extras.

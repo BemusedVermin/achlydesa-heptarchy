@@ -35,6 +35,8 @@ type World interface {
 	Carries(id kernel.UID, site registry.TriggerSite) bool
 	// Related lists, in UID order, the entities related to id by the channel relation.
 	Related(id kernel.UID) []kernel.UID
+	// RelatedTo is the entity id is related to by the channel relation.
+	RelatedTo(id kernel.UID) (kernel.UID, bool)
 	// CarriesFor reports whether a related entity carries the trigger itself, so it answers for the
 	// entity it is related to.
 	CarriesFor(related kernel.UID, site registry.TriggerSite) bool

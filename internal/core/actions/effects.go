@@ -628,6 +628,18 @@ func (e effectWorld) Related(id kernel.UID) []kernel.UID {
 	return out
 }
 
+func (e effectWorld) RelatedTo(id kernel.UID) (kernel.UID, bool) {
+	part, ok := e.w.ByUID(id)
+	if !ok {
+		return 0, false
+	}
+	body, ok := e.w.Target(part, e.w.Lib().PartOf)
+	if !ok {
+		return 0, false
+	}
+	return e.w.UIDOf(body), true
+}
+
 // CarriesFor reports whether the part carries the trigger itself: a graft carries its piece's.
 func (e effectWorld) CarriesFor(related kernel.UID, site registry.TriggerSite) bool {
 	if site.Owner != content.OwnerItem {
