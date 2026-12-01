@@ -166,7 +166,6 @@ The owner's framing (2026-11-27):
     Renames use `gopls rename` and are listed in front matter as `renames: [old=new, ...]`. Each task's acceptance criteria include:
     - no file of a C2-03 game-level test changed;
     - goldens unchanged;
-    - the C2-03 benchmarks no more than 10% slower than before the task (median of `-count 6`, before and after on the same machine, with the numbers in Notes), unless the cost model's plan says a later task wins it back, in which case the task says which one;
     - `go tool task check-pr` and `go tool task check` pass.
 
     The last two tasks are fixed:

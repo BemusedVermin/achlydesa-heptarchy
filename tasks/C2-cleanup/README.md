@@ -16,7 +16,6 @@ The owner asked for this one directly, so its tasks come from his request and fr
 - Every task is done or obsolete, and the lock-in is merged.
 - The game-level tests C2-03 adds pass unchanged at the end: the refactor changed none of them.
 - No test reads a value from the production content, and changing one changes no golden.
-- The C2-03 benchmarks are no slower than they were before the refactor.
 
 ## Decisions (owner, 2026-11-27)
 

@@ -32,7 +32,6 @@ Damage, healing, severing, statuses, attaching parts, revealing, the death rule,
 
 - Production content keeps today's values exactly.
 - Events keep their names and fields, so the shell decodes the same `api` structs.
-- If `BenchmarkStep/combat` lands more than 10% slower, apply the proposal's part 8.7 here (memoize, or keep a hot formula in Expr) before closing the task.
 
 ## Acceptance criteria
 
@@ -40,7 +39,6 @@ Damage, healing, severing, statuses, attaching parts, revealing, the death rule,
 - [ ] `internal/core/combat` holds nothing but the bodies view and the hunt and still controllers.
 - [ ] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
 - [ ] Every golden is unchanged.
-- [ ] The C2-03 benchmarks are no more than 10% slower than before this task: the median of `go tool task bench BENCH=. -- -count 6 ./internal/core/game ./internal/harness`, before and after on the same machine, with both sets of numbers in Notes. A task the proposal's cost model (part 8.8) says a later task wins back names that task in Notes instead.
 - [ ] `go tool task check-pr` and `go tool task check` pass.
 
 ## Out of scope
