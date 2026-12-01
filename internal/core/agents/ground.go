@@ -25,7 +25,7 @@ func decayUnderfoot(w *gameworld.World, body ecs.Entity) (int64, error) {
 		return 0, nil
 	}
 	level, err := w.Content.DecayLevel(geography, content.DecayEnv{
-		Depth: at.Depth, Exports: max(w.ExportCount, 0),
+		Depth: at.Depth, Exports: max(w.Epoch, 0),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("agents: ground: %w", err)

@@ -1,0 +1,271 @@
+package gen
+
+import (
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"maps"
+	"slices"
+	"sync"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+)
+
+// Fixed is what generation needs of the hand-made layer: the fixed places set in the world's fill.
+type Fixed interface {
+	space.Source
+	// Covers reports whether a cell belongs to a place.
+	Covers(kernel.Cell) bool
+	// Places lists every fixed place's marked openings, in a fixed order.
+	Places() []space.Footprint
+}
+
+// Opening is a cell its place's author marked as a way out to the generated ground.
+type Opening struct {
+	Place kernel.ContentID
+	Cell  kernel.Cell
+	// Exit is the first neighbor of Cell, in direction order, that lies in the bounds outside every place.
+	Exit kernel.Cell
+}
+
+// Config is what a [Source] generates from.
+type Config struct {
+	Seed      uint64
+	Epoch     uint64
+	Bounds    space.Bounds
+	Geography registry.GeographyDef
+	Stages    *Stages
+	Fixed     Fixed
+	// Open is the terrain stages carve open cells with.
+	Open space.Terrain
+	// Decay, when set, turns the solid generated ground into decayed ground once every stage has run.
+	Decay *Decay
+}
+
+// Context is all a stage may read while it builds one chunk.
+type Context struct {
+	Key    space.ChunkKey
+	Bounds space.Bounds
+	// Seed and Epoch are the world's, for stages that sample world-space noise: a chunk's Rand differs
+	// from its neighbor's, so noise seeded from it would show seams.
+	Seed  uint64
+	Epoch uint64
+	// Open is the terrain of a carved cell.
+	Open space.Terrain
+	// Rand depends only on the world seed, the epoch, the chunk key and the stage's place in the
+	// geography, so a chunk comes out the same whatever order chunks are built in.
+	Rand *kernel.Stream
+	// Params is the stage's own copy.
+	Params map[string]float64
+	// Fixed must only be read.
+	Fixed Fixed
+	// Openings are the places' openings, in a fixed order. Must only be read.
+	Openings []Opening
+	// Siblings holds the params of every stage of the geography by name, the first of a name winning. Must
+	// only be read.
+	Siblings map[string]map[string]float64
+	// Before builds chunks as the stages before this one leave them.
+	Before space.Source
+	// Shared runs compute once per source and stage, on whichever chunk asks first, and hands every later
+	// caller the same value, which must only be read. A failure is kept too.
+	Shared func(compute func() (any, error)) (any, error)
+}
+
+type boundStage struct {
+	name   string
+	stage  Stage
+	params map[string]float64
+	memo   *memo
+}
+
+type memo struct {
+	once  sync.Once
+	value any
+	err   error
+}
+
+func (m *memo) do(compute func() (any, error)) (any, error) {
+	m.once.Do(func() { m.value, m.err = compute() })
+	return m.value, m.err
+}
+
+// Source is a [space.Source] that runs a geography's stages on the fixed layer's chunks. Fixed cells and
+// cells outside the bounds always come out as the fixed layer has them. It never changes once built, so
+// chunks may be built on several goroutines at once.
+type Source struct {
+	seed     uint64
+	streams  *kernel.Streams
+	open     space.Terrain
+	epoch    uint64
+	bounds   space.Bounds
+	fixed    Fixed
+	decay    *Decay
+	openings []Opening
+	siblings map[string]map[string]float64
+	stages   []boundStage
+	spawns   []registry.GeographySpawn
+	// world and kept are set by NewSource; a composed source has neither.
+	world *World
+	kept  *Kept
+}
+
+// Compose checks the geography's stages against cfg.Stages and returns a source for them.
+func Compose(cfg Config) (*Source, error) {
+	if cfg.Fixed == nil {
+		return nil, errors.New("gen: source: no fixed layer")
+	}
+	openings, err := openingsOf(cfg.Fixed, cfg.Bounds)
+	if err != nil {
+		return nil, err
+	}
+	src := &Source{
+		seed:     cfg.Seed,
+		streams:  kernel.NewStreams(cfg.Seed),
+		open:     cfg.Open,
+		epoch:    cfg.Epoch,
+		bounds:   cfg.Bounds,
+		fixed:    cfg.Fixed,
+		decay:    cfg.Decay,
+		openings: openings,
+		siblings: map[string]map[string]float64{},
+		spawns:   slices.Clone(cfg.Geography.Spawns),
+	}
+	if len(cfg.Geography.Stages) > 0 && cfg.Stages == nil {
+		return nil, errors.New("gen: source: no stage registry")
+	}
+	for i, def := range cfg.Geography.Stages {
+		stage, err := cfg.Stages.lookup(def)
+		if err != nil {
+			return nil, fmt.Errorf("gen: source: stages[%d]: %w", i, err)
+		}
+		if _, seen := src.siblings[def.Stage]; !seen {
+			src.siblings[def.Stage] = def.Params
+		}
+		src.stages = append(src.stages, boundStage{name: def.Stage, stage: stage, params: def.Params, memo: &memo{}})
+	}
+	return src, nil
+}
+
+// Chunk implements [space.Source].
+func (s *Source) Chunk(key space.ChunkKey) (*space.Chunk, error) {
+	fixed, err := s.fixed.Chunk(key)
+	if err != nil {
+		return nil, fmt.Errorf("gen: fixed chunk %v: %w", key, err)
+	}
+	if len(s.stages) == 0 || !s.touchesBounds(key) {
+		return fixed, nil
+	}
+	chunk := copyChunk(fixed)
+	for i, bound := range s.stages {
+		ctx := &Context{
+			Key:      key,
+			Bounds:   s.bounds,
+			Seed:     s.seed,
+			Epoch:    s.epoch,
+			Open:     s.open,
+			Rand:     s.streams.Derived("procgen", s.salt(key, i, bound.name)),
+			Params:   maps.Clone(bound.params),
+			Fixed:    s.fixed,
+			Openings: s.openings,
+			Siblings: s.siblings,
+			Before:   s.before(i),
+			Shared:   bound.memo.do,
+		}
+		if err := bound.stage.Run(ctx, chunk); err != nil {
+			return nil, fmt.Errorf("gen: stage %q on chunk %v: %w", bound.name, key, err)
+		}
+	}
+	origin := key.Origin()
+	forEachCell(func(q, r, depth int) {
+		cell := kernel.Cell{Hex: kernel.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: origin.Depth + depth}
+		if !s.bounds.Contains(cell) || s.fixed.Covers(cell) {
+			chunk.Set(q, r, depth, fixed.Get(q, r, depth))
+			return
+		}
+		if decayed, ok := s.decay.Terrain(cell.Depth); ok && chunk.Get(q, r, depth).Solid {
+			chunk.Set(q, r, depth, decayed)
+		}
+	})
+	return chunk, nil
+}
+
+// before is a source of the chunks as the first count stages leave them.
+func (s *Source) before(count int) *Source {
+	prior := *s
+	prior.stages = s.stages[:count:count]
+	return &prior
+}
+
+// Openings lists where the fixed places meet the generated ground, places in the fixed layer's order.
+func (s *Source) Openings() []Opening { return slices.Clone(s.openings) }
+
+func openingsOf(fixed Fixed, bounds space.Bounds) ([]Opening, error) {
+	var openings []Opening
+	for _, footprint := range fixed.Places() {
+		for _, cell := range footprint.Openings {
+			found := false
+			for dir := range kernel.Dir(kernel.DirCount) {
+				exit := space.Prisms{}.Neighbor(cell, dir).Cell
+				if bounds.Contains(exit) && !fixed.Covers(exit) {
+					openings = append(openings, Opening{Place: footprint.Place, Cell: cell, Exit: exit})
+					found = true
+					break
+				}
+			}
+			if !found {
+				return nil, fmt.Errorf("gen: source: opening %v of %q has no neighbor outside the places",
+					cell, footprint.Place)
+			}
+		}
+	}
+	return openings, nil
+}
+
+// salt gives each stage of each chunk its own stream under the epoch's.
+func (s *Source) salt(key space.ChunkKey, index int, name string) uint64 {
+	hash := fnv.New64a()
+	var buf []byte
+	buf = binary.LittleEndian.AppendUint64(buf, s.epoch)
+	for _, n := range []int{key.Q, key.R, key.Depth, index} {
+		buf = binary.LittleEndian.AppendUint64(buf, uint64(int64(n)))
+	}
+	buf = append(buf, name...)
+	_, _ = hash.Write(buf)
+	return hash.Sum64()
+}
+
+// touchesBounds reports whether any cell of the chunk lies inside the bounds.
+func (s *Source) touchesBounds(key space.ChunkKey) bool {
+	origin := key.Origin()
+	depth := max(origin.Depth, s.bounds.MinDepth)
+	if depth >= origin.Depth+space.ChunkSize || depth > s.bounds.MaxDepth {
+		return false
+	}
+	for r := range space.ChunkSize {
+		for q := range space.ChunkSize {
+			if s.bounds.Contains(kernel.Cell{Hex: kernel.Hex{Q: origin.Hex.Q + q, R: origin.Hex.R + r}, Depth: depth}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func copyChunk(from *space.Chunk) *space.Chunk {
+	chunk := space.NewChunk(from.Get(0, 0, 0))
+	forEachCell(func(q, r, depth int) { chunk.Set(q, r, depth, from.Get(q, r, depth)) })
+	return chunk
+}
+
+func forEachCell(visit func(q, r, depth int)) {
+	for depth := range space.ChunkSize {
+		for r := range space.ChunkSize {
+			for q := range space.ChunkSize {
+				visit(q, r, depth)
+			}
+		}
+	}
+}

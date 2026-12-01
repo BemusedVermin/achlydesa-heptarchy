@@ -18,11 +18,11 @@ import (
 // ChunkGraphConfig is the ground a [ChunkGraph] reads: the world's source as it builds chunks, with the bounds and edge a
 // world map sets on it, walked by Rules.
 type ChunkGraphConfig struct {
-	Source      Source
-	Bounds      Bounds
-	Edge        Terrain
-	Rules       MoveProfile
-	ExportCount uint64
+	Source Source
+	Bounds Bounds
+	Edge   Terrain
+	Rules  MoveProfile
+	Epoch  uint64
 	// Workers is how many goroutines summarize chunks, or zero for one per CPU. The graph is the same whatever
 	// the number.
 	Workers int
@@ -238,8 +238,8 @@ func nearFace(key ChunkKey, cell kernel.Cell, reach int) bool {
 }
 
 type graphKey struct {
-	exportCount uint64
-	key         ChunkKey
+	epoch uint64
+	key   ChunkKey
 }
 
 // graphEntry is a chunk's summary, and whether the areas its openings lead into have been looked up.
@@ -249,7 +249,7 @@ type graphEntry struct {
 }
 
 // ChunkGraph is the world seen as chunks joined by the openings between them, for travel that never loads the
-// ground. Each chunk's summary is worked out on first use and kept, keyed by export count and chunk key. Only
+// ground. Each chunk's summary is worked out on first use and kept, keyed by epoch and chunk key. Only
 // the world's goroutine may call its methods; they spread the summarizing over other goroutines themselves.
 type ChunkGraph struct {
 	cfg       ChunkGraphConfig
@@ -308,7 +308,7 @@ func (g *ChunkGraph) Prepare(keys []ChunkKey) error {
 }
 
 func (g *ChunkGraph) keyOf(key ChunkKey) graphKey {
-	return graphKey{exportCount: g.cfg.ExportCount, key: key}
+	return graphKey{epoch: g.cfg.Epoch, key: key}
 }
 
 // Summary returns a chunk's openings, each with the area it leads into. On a miss it summarizes the chunk's

@@ -660,7 +660,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	min_depth: int @go(MinDepth)
 	max_depth: int @go(MaxDepth)
 
-	// Fill is the terrain of every cell no place covers: solid clay until worldgen generates the deep.
+	// Fill is the terrain of every cell no place covers: solid clay until generation carves the deep.
 	fill: kernel.#ContentID @go(Fill)
 
 	// Edge is the terrain beyond the bounds. It must be solid and opaque.
@@ -672,20 +672,37 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Geography builds the cells no place covers ("geography." ID). Empty leaves them all Fill.
 	geography?: kernel.#ContentID @go(Geography)
 
-	// ChunkBudget is the most chunks kept in memory; chunks far from every party member are dropped past
-	// it. 0 keeps every chunk.
+	// KeepAround names the declared relation whose holders the world is kept around: a placed entity
+	// with a target for it keeps its near chunks loaded, and an export keeps its pocket as it was.
+	keep_around?: string @go(KeepAround)
+
+	// ChunkBudget is the most chunks kept in memory; chunks far from everything KeepAround keeps are
+	// dropped past it. 0 keeps every chunk.
 	chunk_budget?: int @go(ChunkBudget)
 
-	// NearChunks is the radius in chunks around each party member whose chunks are never dropped.
+	// NearChunks is the radius in chunks around each entity KeepAround keeps whose chunks are never
+	// dropped.
 	near_chunks?: int @go(NearChunks)
 
-	// PocketChunks is the radius in chunks around each party member kept as it was when an export
-	// regenerates the deep.
+	// PocketChunks is the radius in chunks around each entity KeepAround keeps that stays as it was when
+	// an export regenerates the deep.
 	pocket_chunks?: int @go(PocketChunks)
 
 	// PocketExits is the most ways out of the pocket that the regenerated deep is joined to. A world with
 	// a geography needs at least 1.
 	pocket_exits?: int @go(PocketExits)
+
+	// PocketReach is how far, in chunks, a body left standing in the regenerated deep may be moved to
+	// open ground. A world with a geography needs at least 1.
+	pocket_reach?: int @go(PocketReach)
+
+	// LayAttempts is how many layouts of a settlement are drawn, the stream moving on each one,
+	// before laying it fails. A world with settlements needs at least 1.
+	lay_attempts?: int @go(LayAttempts)
+
+	// LandmarkTries is how many positions a geography's landmark draws before placing it fails. A world
+	// whose geography has landmarks needs at least 1.
+	landmark_tries?: int @go(LandmarkTries)
 }
 
 // GeographyDef lists the stages that build chunks of one kind of ground, in order.
@@ -762,7 +779,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	chance: float64 @go(Chance)
 }
 
-// StageDef names a registered worldgen stage and its numbers. Whether the stage takes those params is the
+// StageDef names a registered gen stage and its numbers. Whether the stage takes those params is the
 // stage's to check, against the stage registry.
 #StageDef: {
 	// Stage is the registered stage's name, such as "caves".
@@ -791,8 +808,8 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Each character must also be one of Marks, so the layers may use it.
 	spawns?: {[string]: kernel.#ContentID} @go(Spawns,map[string]kernel.ContentID)
 
-	// Openings lists mark characters that stand where the place opens onto the generated deep: worldgen
-	// carves a tunnel from each such cell. The character may appear any number of times (at least once)
+	// Openings lists mark characters that stand where the place opens onto the generated deep:
+	// generation carves a tunnel from each such cell. The character may appear any number of times (at least once)
 	// and must be one of Marks and not one of Spawns.
 	openings?: [...string] @go(Openings,[]string)
 

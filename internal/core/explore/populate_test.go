@@ -78,7 +78,7 @@ func TestReloadingAndExportingCreateAndLoseNobody(t *testing.T) {
 	if got := dummies(w); !slices.Equal(got, atStart) {
 		t.Errorf("%d bodies after a reload, want the %d from the start", len(got), len(atStart))
 	}
-	fx.w.ExportCount = 1
+	fx.w.Epoch = 1
 	fx.w.Bus.Publish(api.ExportBegan{Day: 30, Count: 1})
 	if _, err := fx.w.Bus.Drain(fx.w); err != nil {
 		t.Fatal(err)

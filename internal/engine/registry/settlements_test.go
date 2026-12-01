@@ -109,3 +109,43 @@ func TestGeographyLandmarksAreChecked(t *testing.T) {
 		})
 	}
 }
+
+func TestTheWorldsGenerationLimitsAreChecked(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*Bundle)
+		want string
+	}{
+		{
+			"no pocket reach",
+			func(b *Bundle) { b.World.Geography, b.World.PocketReach = "geography.deep", 0 },
+			"world.pocket_reach",
+		},
+		{"no keep relation", func(b *Bundle) { b.World.KeepAround = "" }, "world.keep_around: required"},
+		{
+			"undeclared keep relation",
+			func(b *Bundle) { b.World.KeepAround = "nope" },
+			`"nope" is not a declared relation`,
+		},
+		{
+			"no lay attempts",
+			func(b *Bundle) {
+				b.World.LayAttempts = 0
+				b.Text["text.settlement.a"] = "a town"
+				b.Settlements = map[string]SettlementDef{"settlement.a": {
+					Name: "text.settlement.a", At: SettlementAt{Col: 40, Row: 22}, Radius: 5, Street: "piece.street",
+					Pieces: map[string]SettlementPiece{"piece.street": {Weight: 1, Count: 1}},
+				}}
+			},
+			"world.lay_attempts",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			bundle := sampleBundle(t)
+			test.edit(&bundle)
+			_, err := New(bundle)
+			requireErrContains(t, err, test.want)
+		})
+	}
+}

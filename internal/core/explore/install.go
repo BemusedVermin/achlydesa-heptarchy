@@ -24,7 +24,6 @@ func Install(w *gameworld.World) error {
 	if w.Content == nil {
 		return errors.New("explore: install: world has no content")
 	}
-	stateOf(w)
 	for _, register := range []func(*api.Codec) error{
 		api.RegisterEvent[api.Moved],
 		api.RegisterEvent[api.Fell],
@@ -219,7 +218,7 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 		return err
 	}
 	if member {
-		unloadFar(w)
+		w.UnloadFar()
 	}
 	if cost < 1 {
 		return nil

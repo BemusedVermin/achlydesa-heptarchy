@@ -2,7 +2,6 @@ package explore
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"math/bits"
 	"slices"
@@ -14,28 +13,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
-
-// state is what explore keeps on the world, as an Ark resource.
-type state struct {
-	world *WorldSource
-	// generated is the world's generated ground, nil when the world has none.
-	generated *worldgen.Source
-	// pocket is the fixed pocket of the latest export, nil before the first.
-	pocket *pocketFixed
-}
-
-func stateOf(w *gameworld.World) *state {
-	res := ecs.NewResource[state](w.ECS)
-	if res.Has() {
-		return res.Get()
-	}
-	st := &state{}
-	res.Add(st)
-	return st
-}
 
 // membersOf lists the members of a party in party order: the leader first, each follower behind the
 // member it follows. Anyone the order does not name comes last, by UID.
@@ -153,93 +132,19 @@ func templateName(w *gameworld.World, e ecs.Entity) api.Text {
 	return w.Content.TemplateName(w.TemplateOf(e))
 }
 
-// LoadWorld builds the world's cells from content, without starting a game. Loading a save calls
-// it instead of Start, then reapplies the saved edits. w.ExportCount must already hold the saved count,
-// and pocket is the saved pocket, zero before the first export.
-func LoadWorld(w *gameworld.World, pocket Pocket) error {
-	_, err := buildWorld(w, pocket)
-	return err
-}
-
-// buildWorld builds the world's space from the cells of the content's world and places, bounded by the world's
-// size. Content with no world builds none.
-func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
-	if w.Content == nil {
-		return nil, errors.New("explore: start: world has no content")
-	}
-	if w.Content.World() == (content.WorldDef{}) {
-		return nil, nil
-	}
-	src, err := NewWorldSource(w.Content, w.RNG.Seed())
-	if err != nil {
-		return nil, fmt.Errorf("explore: world: %w", err)
-	}
-	var fixed worldgen.Fixed = src
-	st := stateOf(w)
-	st.pocket = nil
-	if len(saved.Chunks) > 0 {
-		pocket, err := saved.fixed(w, src)
-		if err != nil {
-			return nil, fmt.Errorf("explore: world: %w", err)
-		}
-		st.pocket, fixed = pocket, pocket
-	}
-	cells, err := cellSource(w, fixed, src.Bounds())
-	if err != nil {
-		return nil, fmt.Errorf("explore: world: %w", err)
-	}
-	st.world = src
-	st.generated, _ = cells.(*worldgen.Source)
-	w.BuildSpace(cells, space.Prisms{})
-	w.Space().SetBounds(src.Bounds(), src.Edge())
-	setGraph(w, cells, src)
-	return src, nil
-}
-
-// setGraph gives the space a new chunk graph over the ground cells builds.
-func setGraph(w *gameworld.World, cells space.Source, src *WorldSource) {
-	rules, _ := w.Content.Move(partyMove(w))
-	w.Space().SetChunkGraph(space.ChunkGraphConfig{
-		Source:      cells,
-		Bounds:      src.Bounds(),
-		Edge:        src.Edge(),
-		Rules:       rules,
-		ExportCount: uint64(max(w.ExportCount, 0)),
-	})
-}
-
-// Start builds the world and, when the content has a start scenario, spawns the start party on its
-// mark, then every place's spawns and landmark marks. game.New calls it once, after Install.
+// Start spawns the start party on the mark the content's start scenario names, when it has one, in
+// the world Generate built. game.New calls it once, after Generate and before Populate.
 func Start(w *gameworld.World) error {
-	src, err := buildWorld(w, Pocket{})
-	if err != nil || src == nil {
-		return err
-	}
+	src := w.Generated()
 	start := w.Content.Start()
-	if start.Place != "" {
-		mark, ok := src.Mark(start.Place, start.Mark)
-		if !ok {
-			return fmt.Errorf("explore: start: place %q has no mark %q", start.Place, start.Mark)
-		}
-		if err := spawnParty(w, mark, start.Party); err != nil {
-			return err
-		}
+	if src == nil || start.Place == "" {
+		return nil
 	}
-	for _, spawn := range src.Spawns() {
-		if _, err := w.Spawn(spawn.Template, &spawn.Cell); err != nil {
-			return fmt.Errorf("explore: start: spawn %q at %v: %w", spawn.Template, spawn.Cell, err)
-		}
+	mark, ok := src.World().Mark(start.Place, start.Mark)
+	if !ok {
+		return fmt.Errorf("explore: start: place %q has no mark %q", start.Place, start.Mark)
 	}
-	for _, landmark := range src.Landmarks() {
-		mark := w.NewIdentified(landmark.Place)
-		if err := w.Place(mark, landmark.Cell); err != nil {
-			return fmt.Errorf("explore: start: landmark %q: %w", landmark.Place, err)
-		}
-		ecs.NewMap[comp.Affordance](
-			w.ECS,
-		).Add(mark, &comp.Affordance{Tags: slices.Sorted(slices.Values(landmark.Gives))})
-	}
-	return populateWorld(w)
+	return spawnParty(w, mark, start.Party)
 }
 
 // spawnParty spawns the template's party. The leader stands on the mark; each other member stands

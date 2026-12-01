@@ -50,7 +50,6 @@ linters:
         features-stay-independent:
           files:
             - "**/internal/core/explore/**"
-            - "**/internal/core/procgen/**"
             - "**/internal/core/combat/**"
             - "**/internal/core/agents/**"
             - "**/internal/core/seats/**"
@@ -60,8 +59,6 @@ linters:
             - "!$test"
           deny:
             - pkg: "github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
-              desc: "feature packages import only foundation packages (AGENTS.md rule 2)"
-            - pkg: "github.com/BemusedVermin/achlydesa-heptarchy/internal/core/procgen"
               desc: "feature packages import only foundation packages (AGENTS.md rule 2)"
             - pkg: "github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
               desc: "feature packages import only foundation packages (AGENTS.md rule 2)"

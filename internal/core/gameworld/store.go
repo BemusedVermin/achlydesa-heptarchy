@@ -29,6 +29,8 @@ const (
 type Lib struct {
 	Glyph, Color, Sprite, Faction, Grants registry.FieldID
 	PartOf, MemberOf                      registry.RelationID
+	// Keep is the relation the content's world.keep_around names.
+	Keep registry.RelationID
 }
 
 // Store returns the entities' declared state, laid out by the world's content. When the content has
@@ -37,10 +39,10 @@ func (w *World) Store() *store.Store {
 	schema := w.Content.Schema()
 	if w.store == nil {
 		w.store = store.New(w.World, schema)
-		w.lib = resolveLib(schema)
+		w.lib = resolveLib(w.Content, schema)
 	} else if w.store.Schema() != schema {
 		w.store.Rebind(schema)
-		w.lib = resolveLib(schema)
+		w.lib = resolveLib(w.Content, schema)
 	}
 	return w.store
 }
@@ -51,7 +53,7 @@ func (w *World) Lib() Lib {
 	return w.lib
 }
 
-func resolveLib(schema *registry.Schema) Lib {
+func resolveLib(reg *registry.Registry, schema *registry.Schema) Lib {
 	field := func(name string) registry.FieldID {
 		id, _ := schema.FieldID(name)
 		return id
@@ -60,11 +62,15 @@ func resolveLib(schema *registry.Schema) Lib {
 		id, _ := schema.RelationID(name)
 		return id
 	}
-	return Lib{
+	lib := Lib{
 		Glyph: field(FieldGlyph), Color: field(FieldColor), Sprite: field(FieldSprite),
 		Faction: field(FieldFaction), Grants: field(FieldGrants),
 		PartOf: relation(RelationPartOf), MemberOf: relation(RelationMemberOf),
 	}
+	if reg != nil {
+		lib.Keep = relation(reg.World().KeepAround)
+	}
+	return lib
 }
 
 // link ties an Ark entity to its UID both ways.

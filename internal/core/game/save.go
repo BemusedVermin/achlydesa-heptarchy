@@ -12,10 +12,10 @@ import (
 	arkserde "github.com/mlange-42/ark-serde"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -74,7 +74,7 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 		RNG:       streams,
 		NextUID:   g.world.NextUID(),
 		Timeline:  timeline.Export(g.world),
-		Exports:   save.Exports{Count: g.world.ExportCount, NextDay: g.world.NextExportDay},
+		Exports:   save.Exports{Count: g.world.Epoch, NextDay: g.world.NextExportDay},
 		Pocket:    savedPocket(g.world),
 		Edits:     edits,
 		Positions: positions,
@@ -94,8 +94,8 @@ func Load(cfg Config, r io.Reader) (*Game, []string, error) {
 	}
 	cfg.Seed = snapshot.Header.Seed
 	g, err := build(cfg, func(w *gameworld.World) error {
-		w.ExportCount = snapshot.Exports.Count
-		return explore.LoadWorld(w, loadedPocket(snapshot.Pocket))
+		w.Epoch = snapshot.Exports.Count
+		return w.Generate(loadedPocket(snapshot.Pocket))
 	}, nil)
 	if err != nil {
 		return nil, nil, err
@@ -119,7 +119,7 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 	if err := w.RNG.Restore(snapshot.RNG); err != nil {
 		return fmt.Errorf("game: load: %w", err)
 	}
-	w.ExportCount, w.NextExportDay = snapshot.Exports.Count, snapshot.Exports.NextDay
+	w.Epoch, w.NextExportDay = snapshot.Exports.Count, snapshot.Exports.NextDay
 	if err := applyEdits(w, snapshot.Edits); err != nil {
 		return fmt.Errorf("game: load: %w", err)
 	}
@@ -150,7 +150,7 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 }
 
 func savedPocket(w *gameworld.World) save.Pocket {
-	pocket := explore.SavedPocket(w)
+	pocket := w.Generated().Pocket()
 	out := save.Pocket{Openings: pocket.Openings}
 	for _, chunk := range pocket.Chunks {
 		saved := save.PocketChunk{Chunk: save.Chunk{Q: chunk.Key.Q, R: chunk.Key.R, Depth: chunk.Key.Depth}}
@@ -162,14 +162,14 @@ func savedPocket(w *gameworld.World) save.Pocket {
 	return out
 }
 
-func loadedPocket(pocket save.Pocket) explore.Pocket {
-	out := explore.Pocket{Openings: pocket.Openings}
+func loadedPocket(pocket save.Pocket) gen.Pocket {
+	out := gen.Pocket{Openings: pocket.Openings}
 	for _, chunk := range pocket.Chunks {
-		loaded := explore.PocketChunk{
+		loaded := gen.PocketChunk{
 			Key: space.ChunkKey{Q: chunk.Chunk.Q, R: chunk.Chunk.R, Depth: chunk.Chunk.Depth},
 		}
 		for _, run := range chunk.Runs {
-			loaded.Runs = append(loaded.Runs, explore.PocketRun{Terrain: run.Terrain, Count: run.Count})
+			loaded.Runs = append(loaded.Runs, gen.PocketRun{Terrain: run.Terrain, Count: run.Count})
 		}
 		out.Chunks = append(out.Chunks, loaded)
 	}

@@ -547,7 +547,7 @@ type WorldDef struct {
 	// MinDepth and MaxDepth are inclusive.
 	MinDepth int `json:"min_depth"`
 	MaxDepth int `json:"max_depth"`
-	// Fill is the terrain of every cell no place covers: solid clay until worldgen generates the deep.
+	// Fill is the terrain of every cell no place covers: solid clay until generation carves the deep.
 	Fill kernel.ContentID `json:"fill"`
 	// Edge is the terrain beyond the bounds. It must be solid and opaque.
 	Edge kernel.ContentID `json:"edge"`
@@ -555,17 +555,30 @@ type WorldDef struct {
 	Open kernel.ContentID `json:"open"`
 	// Geography builds the cells no place covers ("geography." ID). Empty leaves them all Fill.
 	Geography kernel.ContentID `json:"geography,omitempty"`
-	// ChunkBudget is the most chunks kept in memory; chunks far from every party member are dropped past
-	// it. 0 keeps every chunk.
+	// KeepAround names the declared relation whose holders the world is kept around: a placed entity
+	// with a target for it keeps its near chunks loaded, and an export keeps its pocket as it was.
+	KeepAround string `json:"keep_around,omitempty"`
+	// ChunkBudget is the most chunks kept in memory; chunks far from everything KeepAround keeps are
+	// dropped past it. 0 keeps every chunk.
 	ChunkBudget int `json:"chunk_budget,omitempty"`
-	// NearChunks is the radius in chunks around each party member whose chunks are never dropped.
+	// NearChunks is the radius in chunks around each entity KeepAround keeps whose chunks are never
+	// dropped.
 	NearChunks int `json:"near_chunks,omitempty"`
-	// PocketChunks is the radius in chunks around each party member kept as it was when an export
-	// regenerates the deep.
+	// PocketChunks is the radius in chunks around each entity KeepAround keeps that stays as it was when
+	// an export regenerates the deep.
 	PocketChunks int `json:"pocket_chunks,omitempty"`
 	// PocketExits is the most ways out of the pocket that the regenerated deep is joined to. A world with
 	// a geography needs at least 1.
 	PocketExits int `json:"pocket_exits,omitempty"`
+	// PocketReach is how far, in chunks, a body left standing in the regenerated deep may be moved to
+	// open ground. A world with a geography needs at least 1.
+	PocketReach int `json:"pocket_reach,omitempty"`
+	// LayAttempts is how many layouts of a settlement are drawn, the stream moving on each one,
+	// before laying it fails. A world with settlements needs at least 1.
+	LayAttempts int `json:"lay_attempts,omitempty"`
+	// LandmarkTries is how many positions a geography's landmark draws before placing it fails. A world
+	// whose geography has landmarks needs at least 1.
+	LandmarkTries int `json:"landmark_tries,omitempty"`
 }
 
 // GeographyDef lists the stages that build chunks of one kind of ground, in order.
@@ -630,7 +643,7 @@ type SpawnMind struct {
 	Chance float64 `json:"chance"`
 }
 
-// StageDef names a registered worldgen stage and its numbers. Whether the stage takes those params is the
+// StageDef names a registered gen stage and its numbers. Whether the stage takes those params is the
 // stage's to check, against the stage registry.
 type StageDef struct {
 	// Stage is the registered stage's name, such as "caves".
@@ -654,8 +667,8 @@ type PlaceDef struct {
 	// such character at the start, and the character may appear any number of times (at least once).
 	// Each character must also be one of Marks, so the layers may use it.
 	Spawns map[string]kernel.ContentID `json:"spawns,omitempty"`
-	// Openings lists mark characters that stand where the place opens onto the generated deep: worldgen
-	// carves a tunnel from each such cell. The character may appear any number of times (at least once)
+	// Openings lists mark characters that stand where the place opens onto the generated deep:
+	// generation carves a tunnel from each such cell. The character may appear any number of times (at least once)
 	// and must be one of Marks and not one of Spawns.
 	Openings []string `json:"openings,omitempty"`
 	// Affordances maps a mark character to what each cell holding it gives ("affordance." IDs), such
