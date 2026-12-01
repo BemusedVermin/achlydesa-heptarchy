@@ -38,7 +38,12 @@ func KeepAround(
 // Tunnel finds the shortest line of cells on one level from reached to a cell bordering new ground,
 // over cells with solid ground below. It returns the cells to open, from the far end back, and the
 // terrain to open them with: that of the first reached cell. It only reads sp.
-func Tunnel(sp *space.Space, kept *Kept, bounds space.Bounds, reached []kernel.Cell) ([]kernel.Cell, kernel.ContentID, error) {
+func Tunnel(
+	sp *space.Space,
+	kept *Kept,
+	bounds space.Bounds,
+	reached []kernel.Cell,
+) ([]kernel.Cell, kernel.ContentID, error) {
 	if len(reached) == 0 {
 		return nil, "", errors.New("no ground to cut a tunnel from")
 	}

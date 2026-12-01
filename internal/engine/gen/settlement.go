@@ -70,7 +70,10 @@ func shapeOf(reg *registry.Registry, def registry.PieceDef) pieceShape {
 
 func (s shapeCell) at(origin kernel.Cell, rotation kernel.Dir) kernel.Cell {
 	turned := space.Rotate(s.hex, rotation)
-	return kernel.Cell{Hex: kernel.Hex{Q: origin.Hex.Q + turned.Q, R: origin.Hex.R + turned.R}, Depth: origin.Depth + s.depth}
+	return kernel.Cell{
+		Hex:   kernel.Hex{Q: origin.Hex.Q + turned.Q, R: origin.Hex.R + turned.R},
+		Depth: origin.Depth + s.depth,
+	}
 }
 
 type openDoor struct {

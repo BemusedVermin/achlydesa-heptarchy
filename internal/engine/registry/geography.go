@@ -18,7 +18,7 @@ func (r *Registry) Geography(id kernel.ContentID) (GeographyDef, bool) {
 func (r *Registry) GeographyIDs() []kernel.ContentID { return sortedIDs(r.bundle.Geographies) }
 
 // checkGeographies checks that every stage is named, every spawn and landmark is sound and that the world's geography exists. Whether a
-// stage is registered and takes its params is for worldgen to check: only it knows the stages.
+// stage is registered and takes its params is for gen to check: only it knows the stages.
 func (r *Registry) checkGeographies() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Geographies) {

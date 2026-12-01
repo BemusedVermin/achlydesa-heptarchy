@@ -20,7 +20,7 @@ type Spawn struct {
 	Planner string
 }
 
-// Epoch is how many times the source's ground has been regenerated: the epoch it generates for.
+// Epoch is how many times the ground had been regenerated when the source was built.
 func (s *Source) Epoch() uint64 { return s.epoch }
 
 // Spawns lists the bodies the chunk starts with, in depth, R, Q order. A cell holds one at most, and only

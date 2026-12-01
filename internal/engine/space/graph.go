@@ -18,11 +18,11 @@ import (
 // ChunkGraphConfig is the ground a [ChunkGraph] reads: the world's source as it builds chunks, with the bounds and edge a
 // world map sets on it, walked by Rules.
 type ChunkGraphConfig struct {
-	Source      Source
-	Bounds      Bounds
-	Edge        Terrain
-	Rules       MoveProfile
-	Epoch uint64
+	Source Source
+	Bounds Bounds
+	Edge   Terrain
+	Rules  MoveProfile
+	Epoch  uint64
 	// Workers is how many goroutines summarize chunks, or zero for one per CPU. The graph is the same whatever
 	// the number.
 	Workers int
@@ -239,7 +239,7 @@ func nearFace(key ChunkKey, cell kernel.Cell, reach int) bool {
 
 type graphKey struct {
 	epoch uint64
-	key         ChunkKey
+	key   ChunkKey
 }
 
 // graphEntry is a chunk's summary, and whether the areas its openings lead into have been looked up.

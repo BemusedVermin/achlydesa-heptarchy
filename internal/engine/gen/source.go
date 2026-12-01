@@ -14,7 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-// Fixed is what worldgen needs of the hand-made layer: the fixed places set in the world's fill.
+// Fixed is what generation needs of the hand-made layer: the fixed places set in the world's fill.
 type Fixed interface {
 	space.Source
 	// Covers reports whether a cell belongs to a place.
