@@ -5,13 +5,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 )
@@ -95,9 +97,9 @@ func TestChosenRecordsChangeTheAction(t *testing.T) {
 	fx := newFixture(t, 1, opts{
 		actions: []api.ContentID{"action.test.load"}, contentChoices: true,
 		install: func(w *gameworld.World) error {
-			return effects.Register(w, effects.Primitive{
-				Name: "test.log", Params: []string{"tag"}, Kinds: map[string]effects.Kind{"tag": effects.KindText},
-				Apply: func(_ *effects.Context, p effects.Params) error {
+			return actions.RegisterPrimitive(w, actions.Primitive{
+				Name: "test.log", Params: []string{"tag"}, Kinds: map[string]rules.Kind{"tag": rules.KindText},
+				Apply: func(_ *actions.EffectContext, p actions.EffectParams) error {
 					tag, err := p.String("tag")
 					log = append(log, tag)
 					return err

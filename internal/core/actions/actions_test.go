@@ -13,7 +13,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -136,16 +135,16 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 		return nil
 	}, Install: func(w *gameworld.World) error {
 		timeline.SetVisible(w, func(*gameworld.World, ecs.Entity) bool { return true })
-		err := effects.Register(w, effects.Primitive{
-			Name: "test.hit", Apply: func(*effects.Context, effects.Params) error { fx.hits++; return nil },
+		err := actions.RegisterPrimitive(w, actions.Primitive{
+			Name: "test.hit", Apply: func(*actions.EffectContext, actions.EffectParams) error { fx.hits++; return nil },
 		})
 		if err != nil {
 			return err
 		}
-		err = effects.Register(w, effects.Primitive{
+		err = actions.RegisterPrimitive(w, actions.Primitive{
 			Name:  "test.gate",
-			Apply: func(*effects.Context, effects.Params) error { return nil },
-			Check: func(*effects.Context, effects.Params) (bool, api.Text) {
+			Apply: func(*actions.EffectContext, actions.EffectParams) error { return nil },
+			Check: func(*actions.EffectContext, actions.EffectParams) (bool, api.Text) {
 				return false, api.Text{ID: "text.explore.bump"}
 			},
 		})
@@ -375,8 +374,8 @@ func TestLockingOneUsedChannelCancelsTheAction(t *testing.T) {
 		t.Fatalf("pending actions = %d, want 1", len(pending))
 	}
 	lock := []content.EffectRef{{Do: "lock", Params: map[string]string{"channels": "target_part", "ticks": "20"}}}
-	ctx := &effects.Context{World: fx.w, Source: fx.fighter, Target: fx.fighter, TargetPart: fx.arms[1]}
-	if err := effects.Apply(ctx, lock); err != nil {
+	ctx := &actions.EffectContext{World: fx.w, Source: fx.fighter, Target: fx.fighter, TargetPart: fx.arms[1]}
+	if err := actions.ApplyEffects(ctx, lock); err != nil {
 		t.Fatal(err)
 	}
 	if pending := timeline.PendingOf(fx.w, fx.uid(fx.fighter)); len(pending) != 0 {

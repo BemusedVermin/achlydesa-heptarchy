@@ -3,6 +3,8 @@ package agents_test
 import (
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
@@ -10,7 +12,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -88,7 +89,10 @@ func TestMovingClayWalksToACorpseItSawAndConsumesIt(t *testing.T) {
 	})
 	corpse, _ := w.ByUID(beast)
 	kill := contenttest.Do("damage", "parts", "self:torso", "amount", "1000")
-	if err := effects.Apply(&effects.Context{World: w, Source: corpse}, []content.EffectRef{kill}); err != nil {
+	if err := actions.ApplyEffects(
+		&actions.EffectContext{World: w, Source: corpse},
+		[]content.EffectRef{kill},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.Bus.Drain(w); err != nil {

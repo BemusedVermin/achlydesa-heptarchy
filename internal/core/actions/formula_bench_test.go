@@ -1,4 +1,4 @@
-package effects_test
+package actions_test
 
 import (
 	"testing"

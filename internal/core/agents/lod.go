@@ -14,7 +14,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
@@ -452,14 +451,14 @@ func act(w *gameworld.World, body ecs.Entity, step Step, op content.Operator) (b
 		return false, err
 	}
 	refs := slices.Concat(action.OnStart, action.OnLand)
-	ctx := &effects.Context{
+	ctx := &actions.EffectContext{
 		World: w, Source: body, Target: intent.Target, Dir: intent.Dir, Choices: intent.Choices,
 		Action: op.Does.Action,
 	}
-	if ok, _ := effects.Check(ctx, refs); !ok {
+	if ok, _ := actions.CheckEffects(ctx, refs); !ok {
 		return false, nil
 	}
-	if err := effects.Apply(ctx, refs); err != nil {
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		return false, fmt.Errorf("agents: body %d acting far: %w", w.UIDOf(body), err)
 	}
 	return true, nil

@@ -6,13 +6,15 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -31,8 +33,8 @@ const (
 )
 
 func installRecruits(w *gameworld.World) error {
-	drive := map[string]effects.Kind{"drive": effects.KindText}
-	for _, p := range []effects.Primitive{
+	drive := map[string]rules.Kind{"drive": rules.KindText}
+	for _, p := range []actions.Primitive{
 		{
 			Name: "hire", Params: []string{"drive"}, Kinds: drive, VerifyContent: verifyDrive,
 			Apply: applyHire, Check: checkHire, Impossible: impossibleHire, Detail: hirePrice,
@@ -43,9 +45,9 @@ func installRecruits(w *gameworld.World) error {
 		},
 		{
 			Name: "quit", Params: []string{"faction"},
-			Kinds: map[string]effects.Kind{"faction": effects.KindText},
+			Kinds: map[string]rules.Kind{"faction": rules.KindText},
 			VerifyContent: func(reg *content.Registry, raw map[string]string) error {
-				return effects.KnownIDs(raw, map[string]func(api.ContentID) bool{"faction": effects.Known(reg.Faction)})
+				return actions.KnownIDs(raw, map[string]func(api.ContentID) bool{"faction": actions.Known(reg.Faction)})
 			},
 			Apply: applyQuit, Check: checkQuit, Impossible: impossibleUnprompted,
 		},
@@ -54,11 +56,11 @@ func installRecruits(w *gameworld.World) error {
 			Impossible: impossibleUnprompted,
 		},
 		{
-			Name: "unprompted", Apply: func(*effects.Context, effects.Params) error { return nil },
+			Name: "unprompted", Apply: func(*actions.EffectContext, actions.EffectParams) error { return nil },
 			Impossible: impossibleUnprompted,
 		},
 	} {
-		if err := effects.Register(w, p); err != nil {
+		if err := actions.RegisterPrimitive(w, p); err != nil {
 			return err
 		}
 	}
@@ -135,7 +137,7 @@ func cannotPay(wants []content.WantDef) api.Text {
 	return api.Text{ID: cannotPayReason, Args: map[string]string{"price": priceText(wants)}}
 }
 
-func checkHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func checkHire(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	w := ctx.World
 	party, ok := anatomy.PartyOf(w, ctx.Source)
 	if !ok {
@@ -152,7 +154,7 @@ func checkHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 	return true, api.Text{}
 }
 
-func impossibleHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func impossibleHire(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	_, hirable := recruitOf(ctx.World, ctx.Target)
 	_, member := anatomy.PartyOf(ctx.World, ctx.Target)
 	return !hirable || member || anatomy.OutOfFight(ctx.World, ctx.Target), api.Text{}
@@ -160,7 +162,7 @@ func impossibleHire(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 
 // applyHire takes the bundle from the party's inventory into the recruit's, and makes the recruit
 // the party's last member with the allegiance of whoever hired it, hired and paid up.
-func applyHire(ctx *effects.Context, p effects.Params) error {
+func applyHire(ctx *actions.EffectContext, p actions.EffectParams) error {
 	w := ctx.World
 	if ok, _ := checkHire(ctx, p); !ok {
 		return nil
@@ -190,7 +192,7 @@ func applyHire(ctx *effects.Context, p effects.Params) error {
 }
 
 // handOver moves the items that meet the wants from the holder to the target, by the source.
-func handOver(ctx *effects.Context, holder ecs.Entity, wants []content.WantDef) error {
+func handOver(ctx *actions.EffectContext, holder ecs.Entity, wants []content.WantDef) error {
 	stacks, _ := payment(ctx.World, holder, wants)
 	for _, stack := range stacks {
 		if reason := inventory.Transfer(
@@ -225,7 +227,7 @@ func payee(w *gameworld.World, source, target ecs.Entity) bool {
 	return ok && member && mine == theirs
 }
 
-func checkPay(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func checkPay(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	w := ctx.World
 	if !payee(w, ctx.Source, ctx.Target) {
 		return false, api.Text{ID: notInPartyReason}
@@ -238,12 +240,12 @@ func checkPay(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 	return true, api.Text{}
 }
 
-func impossiblePay(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func impossiblePay(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	return !payee(ctx.World, ctx.Source, ctx.Target), api.Text{}
 }
 
 // applyPay hands the recruit its upkeep from the party's inventory, and its drive for pay is met.
-func applyPay(ctx *effects.Context, p effects.Params) error {
+func applyPay(ctx *actions.EffectContext, p actions.EffectParams) error {
 	if ok, _ := checkPay(ctx, p); !ok {
 		return nil
 	}
@@ -260,7 +262,7 @@ func applyPay(ctx *effects.Context, p effects.Params) error {
 	return nil
 }
 
-func checkQuit(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func checkQuit(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	party, ok := anatomy.PartyOf(ctx.World, ctx.Source)
 	leads := ok && ecs.NewMap[comp.Party](ctx.World.ECS).Get(party).Leader == ctx.World.UIDOf(ctx.Source)
 	if !ok || leads {
@@ -271,13 +273,13 @@ func checkQuit(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 
 // impossibleUnprompted hides an act that is only ever a body's own choice from the player who
 // controls it.
-func impossibleUnprompted(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func impossibleUnprompted(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	return timeline.ControllerOf(ctx.World, ctx.Source) == timeline.PlayerController, api.Text{}
 }
 
 // applyQuit takes the body out of its party and makes it its own again, with the allegiance
 // the effect names. Its body, grafts, pieces and inventory go with it.
-func applyQuit(ctx *effects.Context, p effects.Params) error {
+func applyQuit(ctx *actions.EffectContext, p actions.EffectParams) error {
 	w := ctx.World
 	if ok, _ := checkQuit(ctx, p); !ok {
 		return nil
@@ -300,11 +302,11 @@ func applyQuit(ctx *effects.Context, p effects.Params) error {
 	return nil
 }
 
-func priceDetail(ctx *effects.Context, wants []content.WantDef) string {
+func priceDetail(ctx *actions.EffectContext, wants []content.WantDef) string {
 	return ctx.World.Content.Render(api.Text{ID: priceTextID, Args: map[string]string{"price": priceText(wants)}})
 }
 
-func hirePrice(ctx *effects.Context, _ effects.Params) string {
+func hirePrice(ctx *actions.EffectContext, _ actions.EffectParams) string {
 	def, ok := recruitOf(ctx.World, ctx.Target)
 	if !ok {
 		return ""
@@ -312,7 +314,7 @@ func hirePrice(ctx *effects.Context, _ effects.Params) string {
 	return priceDetail(ctx, content.RecruitBundle(def))
 }
 
-func payPrice(ctx *effects.Context, _ effects.Params) string {
+func payPrice(ctx *actions.EffectContext, _ actions.EffectParams) string {
 	def, ok := recruitOf(ctx.World, ctx.Target)
 	if !ok {
 		return ""
@@ -354,7 +356,7 @@ func runRecruits(w *gameworld.World) error {
 }
 
 // checkRob holds when a living member of the source's party stands next to it and is not hostile to it.
-func checkRob(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func checkRob(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	w := ctx.World
 	party, ok := anatomy.PartyOf(w, ctx.Source)
 	from, placed := w.Position(ctx.Source)
@@ -376,7 +378,7 @@ func checkRob(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 
 // applyRob moves up to amount of the party's unbound items, in item order, into the source's own
 // inventory.
-func applyRob(ctx *effects.Context, p effects.Params) error {
+func applyRob(ctx *actions.EffectContext, p actions.EffectParams) error {
 	w := ctx.World
 	if ok, _ := checkRob(ctx, p); !ok {
 		return nil

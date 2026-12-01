@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 )
@@ -27,22 +28,22 @@ type thingMove struct {
 }
 
 func registerThings(w *gameworld.World) error {
-	for _, p := range []effects.Primitive{
+	for _, p := range []Primitive{
 		thingPrimitive(TakeEffect, true),
 		thingPrimitive(PutEffect, false),
 	} {
-		if err := effects.Register(w, p); err != nil {
+		if err := RegisterPrimitive(w, p); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func thingPrimitive(name string, taking bool) effects.Primitive {
-	return effects.Primitive{
+func thingPrimitive(name string, taking bool) Primitive {
+	return Primitive{
 		Name: name, Params: []string{"choice", "count"},
-		Kinds: map[string]effects.Kind{"choice": effects.KindText},
-		Apply: func(ctx *effects.Context, p effects.Params) error {
+		Kinds: map[string]rules.Kind{"choice": rules.KindText},
+		Apply: func(ctx *EffectContext, p EffectParams) error {
 			move, err := readThingMove(ctx, p, taking)
 			if err != nil {
 				return err
@@ -59,7 +60,7 @@ func thingPrimitive(name string, taking bool) effects.Primitive {
 			}
 			return nil
 		},
-		Check: func(ctx *effects.Context, p effects.Params) (bool, api.Text) {
+		Check: func(ctx *EffectContext, p EffectParams) (bool, api.Text) {
 			move, reason, err := checkThingMove(ctx, p, taking)
 			if err != nil {
 				return false, api.Text{ID: why("broken").ID, Args: map[string]string{"error": err.Error()}}
@@ -69,7 +70,7 @@ func thingPrimitive(name string, taking bool) effects.Primitive {
 			}
 			return false, thingRefusal(ctx.World, reason, move.item, taking)
 		},
-		Impossible: func(ctx *effects.Context, p effects.Params) (bool, api.Text) {
+		Impossible: func(ctx *EffectContext, p EffectParams) (bool, api.Text) {
 			move, reason, err := checkThingMove(ctx, p, taking)
 			if err != nil || !reason.Impossible() {
 				return false, api.Text{}
@@ -79,7 +80,7 @@ func thingPrimitive(name string, taking bool) effects.Primitive {
 	}
 }
 
-func checkThingMove(ctx *effects.Context, p effects.Params, taking bool) (thingMove, inventory.Refusal, error) {
+func checkThingMove(ctx *EffectContext, p EffectParams, taking bool) (thingMove, inventory.Refusal, error) {
 	move, err := readThingMove(ctx, p, taking)
 	if err != nil {
 		return thingMove{}, inventory.None, err
@@ -89,7 +90,7 @@ func checkThingMove(ctx *effects.Context, p effects.Params, taking bool) (thingM
 
 // readThingMove reads the item the choice names and the count, and sets the ends of the move: the
 // target and the actor's holder, in the order the effect moves them.
-func readThingMove(ctx *effects.Context, p effects.Params, taking bool) (thingMove, error) {
+func readThingMove(ctx *EffectContext, p EffectParams, taking bool) (thingMove, error) {
 	choice, err := p.String("choice")
 	if err != nil {
 		return thingMove{}, err

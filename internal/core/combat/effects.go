@@ -8,12 +8,14 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
@@ -42,7 +44,7 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 	if body.IsZero() {
 		return
 	}
-	for _, pending := range effects.WindingUp(w, timeline.Channel{Entity: part, Body: body}) {
+	for _, pending := range actions.WindingUp(w, timeline.Channel{Entity: part, Body: body}) {
 		timeline.Cancel(w, pending, severedReason)
 	}
 	w.Unrelate(part, w.Lib().PartOf)
@@ -58,35 +60,28 @@ func sever(w *gameworld.World, source, part ecs.Entity, cause string) {
 	timeline.Reschedule(w, body)
 }
 
-// emitPartDamaged publishes the damage a rule did to a part, with the line the log shows.
-func emitPartDamaged(ctx *effects.Context, params map[string]any) error {
+// emitPartDamaged publishes the damage a rule did to a part, with what the rule doesn't know: the
+// action's choices, its source, the tick and the line the log shows.
+func emitPartDamaged(ctx *actions.EffectContext, e api.Event) error {
 	w := ctx.World
-	body, bodyOK := entityParam(w, params, "body")
-	part, partOK := entityParam(w, params, "part")
-	lost, lostOK := params["amount"].(int64)
-	left, leftOK := params["integrity"].(int64)
-	if !bodyOK || !partOK || !lostOK || !leftOK {
-		return fmt.Errorf("combat: part_damaged needs body, part, amount and integrity, got %v", params)
+	damaged, ok := e.(api.PartDamaged)
+	if !ok {
+		return fmt.Errorf("combat: part_damaged decoded as %T", e)
 	}
-	w.Bus.Publish(api.PartDamaged{
-		Body: w.UIDOf(body), Part: w.UIDOf(part), Amount: int(lost), Integrity: int(left),
-		Chosen: maps.Clone(ctx.Choices), Source: w.UIDOf(ctx.Source), Tick: w.Now(),
-		Line: damageLine(ctx, body, part, int(lost), int(left)),
-	})
+	body, bodyOK := w.ByUID(damaged.Body)
+	part, partOK := w.ByUID(damaged.Part)
+	if !bodyOK || !partOK {
+		return fmt.Errorf("combat: part_damaged needs a body and a part, got %v", damaged)
+	}
+	damaged.Chosen, damaged.Source, damaged.Tick = maps.Clone(ctx.Choices), w.UIDOf(ctx.Source), w.Now()
+	damaged.Line = damageLine(ctx, body, part, damaged.Amount, damaged.Integrity)
+	w.Bus.Publish(damaged)
 	return nil
 }
 
-func entityParam(w *gameworld.World, params map[string]any, name string) (ecs.Entity, bool) {
-	uid, ok := params[name].(api.UID)
-	if !ok {
-		return ecs.Entity{}, false
-	}
-	return w.ByUID(uid)
-}
-
 // severExtra lets a rule take a part off its body.
-func severExtra(ctx *effects.Context, args []any) (any, error) {
-	part, err := effects.EntityArg(ctx.World, args, 0)
+func severExtra(ctx *actions.EffectContext, args []any) (any, error) {
+	part, err := actions.EntityArg(ctx.World, args, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +95,7 @@ func severExtra(ctx *effects.Context, args []any) (any, error) {
 
 // applyRaiseMaxIntegrity raises the ceiling of each part's integrity. Integrity itself stays as it
 // is, so the part is sturdier but not healed.
-func applyRaiseMaxIntegrity(ctx *effects.Context, p effects.Params) error {
+func applyRaiseMaxIntegrity(ctx *actions.EffectContext, p actions.EffectParams) error {
 	channels, err := p.Channels("parts")
 	if err != nil {
 		return err
@@ -119,7 +114,7 @@ func applyRaiseMaxIntegrity(ctx *effects.Context, p effects.Params) error {
 	return nil
 }
 
-func applySever(ctx *effects.Context, p effects.Params) error {
+func applySever(ctx *actions.EffectContext, p actions.EffectParams) error {
 	channels, err := p.Channels("parts")
 	if err != nil {
 		return err
@@ -143,7 +138,7 @@ func applySever(ctx *effects.Context, p effects.Params) error {
 	return nil
 }
 
-func applyAddStatus(ctx *effects.Context, p effects.Params) error {
+func applyAddStatus(ctx *actions.EffectContext, p actions.EffectParams) error {
 	bodies, err := p.Bodies("bodies")
 	if err != nil {
 		return err
@@ -157,7 +152,7 @@ func applyAddStatus(ctx *effects.Context, p effects.Params) error {
 		return err
 	}
 	w := ctx.World
-	if err := effects.KnownIDs(map[string]string{"status": status}, knownIDs(w.Content)); err != nil {
+	if err := actions.KnownIDs(map[string]string{"status": status}, knownIDs(w.Content)); err != nil {
 		return err
 	}
 	if ticks < 1 {
@@ -217,7 +212,7 @@ func verifyAttach(raw map[string]string) error {
 		return fmt.Errorf("to must be %q, got %q", attachToSource, to)
 	}
 	_, hasItem := raw["item"]
-	if effects.IsFormula(raw["from"]) {
+	if rules.IsFormula(raw["from"]) {
 		return nil
 	}
 	switch raw["from"] {
@@ -256,7 +251,7 @@ func severedNear(w *gameworld.World, body ecs.Entity) ecs.Entity {
 }
 
 // attachBody is the body a part attaches to: the effect's target, or its source when to is "source".
-func attachBody(ctx *effects.Context, p effects.Params) ecs.Entity {
+func attachBody(ctx *actions.EffectContext, p actions.EffectParams) ecs.Entity {
 	if to, _ := p.String("to"); to == attachToSource {
 		return ctx.Source
 	}
@@ -265,14 +260,14 @@ func attachBody(ctx *effects.Context, p effects.Params) ecs.Entity {
 
 // severedFor is the severed part the body would take: the one the event names when the body takes it
 // for itself, else the one lying where the body stands.
-func severedFor(ctx *effects.Context, p effects.Params, body ecs.Entity) ecs.Entity {
+func severedFor(ctx *actions.EffectContext, p actions.EffectParams, body ecs.Entity) ecs.Entity {
 	if to, _ := p.String("to"); to == attachToSource {
 		return severedPart(ctx)
 	}
 	return severedNear(ctx.World, body)
 }
 
-func checkAttach(ctx *effects.Context, p effects.Params) (bool, api.Text) {
+func checkAttach(ctx *actions.EffectContext, p actions.EffectParams) (bool, api.Text) {
 	w := ctx.World
 	body := attachBody(ctx, p)
 	if !w.ECS.Alive(body) {
@@ -289,7 +284,7 @@ func checkAttach(ctx *effects.Context, p effects.Params) (bool, api.Text) {
 	return inventoryHas(ctx, api.ContentID(item))
 }
 
-func applyAttach(ctx *effects.Context, p effects.Params) error {
+func applyAttach(ctx *actions.EffectContext, p actions.EffectParams) error {
 	if ok, _ := checkAttach(ctx, p); !ok {
 		return nil
 	}
@@ -343,7 +338,7 @@ func applyAttach(ctx *effects.Context, p effects.Params) error {
 }
 
 // takePiece takes the piece from the inventory and makes the part it becomes, not yet attached.
-func takePiece(ctx *effects.Context, item api.ContentID) (ecs.Entity, error) {
+func takePiece(ctx *actions.EffectContext, item api.ContentID) (ecs.Entity, error) {
 	w := ctx.World
 	def, ok := w.Content.Item(item)
 	if !ok || def.Part == nil {
@@ -364,7 +359,7 @@ func takePiece(ctx *effects.Context, item api.ContentID) (ecs.Entity, error) {
 	return part, nil
 }
 
-func applyReveal(ctx *effects.Context, p effects.Params) error {
+func applyReveal(ctx *actions.EffectContext, p actions.EffectParams) error {
 	w := ctx.World
 	knower := inventory.HolderOf(w, ctx.Source)
 	if knower.IsZero() || !w.ECS.Alive(ctx.Target) {
@@ -378,16 +373,16 @@ func applyReveal(ctx *effects.Context, p effects.Params) error {
 	if err != nil {
 		return err
 	}
-	if err := effects.KnownIDs(map[string]string{"claim": claim, "origin": origin}, knownIDs(w.Content)); err != nil {
+	if err := actions.KnownIDs(map[string]string{"claim": claim, "origin": origin}, knownIDs(w.Content)); err != nil {
 		return err
 	}
 	var channels []timeline.Channel
 	if p.Has("parts") {
 		channels, err = p.Channels("parts")
 	} else {
-		var all effects.ChannelSelector
-		if all, err = effects.ParseChannels("target:all"); err == nil {
-			channels, err = all.Resolve(ctx)
+		var all rules.ChannelSelector
+		if all, err = rules.ParseChannels("target:all"); err == nil {
+			channels, err = actions.ResolveChannels(ctx, all)
 		}
 	}
 	if err != nil {
@@ -411,7 +406,7 @@ func applyReveal(ctx *effects.Context, p effects.Params) error {
 }
 
 // boundTo is whom the item is tied to when used in the context: the target, for a bound item.
-func boundTo(ctx *effects.Context, item api.ContentID) api.UID {
+func boundTo(ctx *actions.EffectContext, item api.ContentID) api.UID {
 	if def, ok := ctx.World.Content.Item(item); ok && def.Bound {
 		return ctx.World.UIDOf(ctx.Target)
 	}
@@ -419,7 +414,7 @@ func boundTo(ctx *effects.Context, item api.ContentID) api.UID {
 }
 
 // inventoryHas says whether the source's inventory holds the item, and gives the reason when it does not.
-func inventoryHas(ctx *effects.Context, item api.ContentID) (bool, api.Text) {
+func inventoryHas(ctx *actions.EffectContext, item api.ContentID) (bool, api.Text) {
 	w := ctx.World
 	if inventory.Count(w, inventory.HolderOf(w, ctx.Source), item, boundTo(ctx, item)) > 0 {
 		return true, api.Text{}
@@ -432,7 +427,7 @@ func inventoryHas(ctx *effects.Context, item api.ContentID) (bool, api.Text) {
 }
 
 // consumedItem is the item a consume names, or else the one its choice picked.
-func consumedItem(ctx *effects.Context, p effects.Params) (string, error) {
+func consumedItem(ctx *actions.EffectContext, p actions.EffectParams) (string, error) {
 	if p.Has("item") {
 		return p.String("item")
 	}
@@ -452,7 +447,7 @@ func verifyConsume(raw map[string]string) error {
 	return nil
 }
 
-func checkConsume(ctx *effects.Context, p effects.Params) (bool, api.Text) {
+func checkConsume(ctx *actions.EffectContext, p actions.EffectParams) (bool, api.Text) {
 	item, _ := consumedItem(ctx, p)
 	id := api.ContentID(item)
 	// A bound item held for some other body doesn't refuse: refusing would tell the player whose
@@ -464,12 +459,12 @@ func checkConsume(ctx *effects.Context, p effects.Params) (bool, api.Text) {
 	return inventoryHas(ctx, id)
 }
 
-func applyConsume(ctx *effects.Context, p effects.Params) error {
+func applyConsume(ctx *actions.EffectContext, p actions.EffectParams) error {
 	item, err := consumedItem(ctx, p)
 	if err != nil {
 		return err
 	}
-	if err := effects.KnownIDs(map[string]string{"item": item}, knownIDs(ctx.World.Content)); err != nil {
+	if err := actions.KnownIDs(map[string]string{"item": item}, knownIDs(ctx.World.Content)); err != nil {
 		return err
 	}
 	id := api.ContentID(item)
@@ -477,13 +472,16 @@ func applyConsume(ctx *effects.Context, p effects.Params) error {
 		return nil
 	}
 	def, _ := ctx.World.Content.Item(id)
-	return effects.Apply(&effects.Context{World: ctx.World, Source: ctx.Source, Target: ctx.Source}, def.OnConsume)
+	return actions.ApplyEffects(
+		&actions.EffectContext{World: ctx.World, Source: ctx.Source, Target: ctx.Source},
+		def.OnConsume,
+	)
 }
 
 // applySpawnFromPart makes a severed part a body of its own, at the cell where it lies. The body's
 // identity is the template the part crawls as (its crawls_as), with that template's appearance, or
 // else the part's own template; its faction and controller come from the parameters.
-func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
+func applySpawnFromPart(ctx *actions.EffectContext, p actions.EffectParams) error {
 	faction, err := p.String("faction")
 	if err != nil {
 		return err
@@ -493,7 +491,7 @@ func applySpawnFromPart(ctx *effects.Context, p effects.Params) error {
 		return err
 	}
 	w := ctx.World
-	if err := effects.KnownIDs(map[string]string{"faction": faction}, knownIDs(w.Content)); err != nil {
+	if err := actions.KnownIDs(map[string]string{"faction": faction}, knownIDs(w.Content)); err != nil {
 		return err
 	}
 	part := severedPart(ctx)
@@ -537,7 +535,7 @@ func crawlingBody(w *gameworld.World, part api.ContentID) (ecs.Entity, error) {
 
 // severedPart is the target part when it is severed and lying somewhere, otherwise the severed part
 // nearest the target body.
-func severedPart(ctx *effects.Context) ecs.Entity {
+func severedPart(ctx *actions.EffectContext) ecs.Entity {
 	w := ctx.World
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	if part := ctx.TargetPart; w.ECS.Alive(part) && !part.IsZero() && parts.Has(part) && bodyOf(w, part).IsZero() {
@@ -550,16 +548,16 @@ func severedPart(ctx *effects.Context) ecs.Entity {
 
 func knownIDs(reg *content.Registry) map[string]func(api.ContentID) bool {
 	return map[string]func(api.ContentID) bool{
-		"claim":   effects.Known(reg.Claim),
-		"faction": effects.Known(reg.Faction),
-		"item":    effects.Known(reg.Item),
-		"origin":  effects.Known(reg.Origin),
-		"status":  effects.Known(reg.Status),
+		"claim":   actions.Known(reg.Claim),
+		"faction": actions.Known(reg.Faction),
+		"item":    actions.Known(reg.Item),
+		"origin":  actions.Known(reg.Origin),
+		"status":  actions.Known(reg.Status),
 	}
 }
 
 func verifyKnownIDs(reg *content.Registry, raw map[string]string) error {
-	return effects.KnownIDs(raw, knownIDs(reg))
+	return actions.KnownIDs(raw, knownIDs(reg))
 }
 
 func verifyAttachContent(reg *content.Registry, raw map[string]string) error {
@@ -574,7 +572,7 @@ func verifyAttachContent(reg *content.Registry, raw map[string]string) error {
 	return nil
 }
 
-func nonNegative(p effects.Params, name string) (int, error) {
+func nonNegative(p actions.EffectParams, name string) (int, error) {
 	value, err := p.Int(name)
 	if err != nil {
 		return 0, err
@@ -605,7 +603,7 @@ func partName(w *gameworld.World, part ecs.Entity) string {
 }
 
 // damageLine names who dealt the damage and with what when the context says so.
-func damageLine(ctx *effects.Context, body, part ecs.Entity, lost, left int) api.Text {
+func damageLine(ctx *actions.EffectContext, body, part ecs.Entity, lost, left int) api.Text {
 	w := ctx.World
 	args := map[string]string{"amount": strconv.Itoa(lost), "left": strconv.Itoa(left)}
 	id := api.ContentID("text.combat.part_damaged_plain")
@@ -631,7 +629,7 @@ func statusLine(w *gameworld.World, body ecs.Entity, entry comp.StatusEntry) api
 
 // applyRemoveCorpse removes the target body from the world if it is dead, and does nothing to a
 // living one.
-func applyRemoveCorpse(ctx *effects.Context, _ effects.Params) error {
+func applyRemoveCorpse(ctx *actions.EffectContext, _ actions.EffectParams) error {
 	w := ctx.World
 	if ctx.Target.IsZero() || !w.Alive(ctx.Target) || !ecs.NewMap[comp.Dead](w.ECS).Has(ctx.Target) {
 		return nil

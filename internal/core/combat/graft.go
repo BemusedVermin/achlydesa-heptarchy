@@ -6,14 +6,13 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
 // applyActAlone makes the source part, which must be a graft, start an attack of its own for its
 // host. It picks through the scored chooser among the attacks that use only its channel and aim at
 // one of its host's foes. It does nothing when the part is not a free graft or has no such attack.
-func applyActAlone(ctx *effects.Context, _ effects.Params) error {
+func applyActAlone(ctx *actions.EffectContext, _ actions.EffectParams) error {
 	w := ctx.World
 	part, body := ctx.SourcePart, ctx.Source
 	if !w.Alive(part) || !w.Alive(body) ||

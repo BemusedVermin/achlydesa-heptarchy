@@ -1,15 +1,16 @@
-package effects_test
+package actions_test
 
 import (
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 )
 
 func TestKnownIDs(t *testing.T) {
 	lookup := func(id api.ContentID) (struct{}, bool) { return struct{}{}, id == "status.slow" }
-	known := map[string]func(api.ContentID) bool{"status": effects.Known(lookup), "item": effects.Known(lookup)}
+	known := map[string]func(api.ContentID) bool{"status": actions.Known(lookup), "item": actions.Known(lookup)}
 	tests := []struct {
 		name string
 		raw  map[string]string
@@ -26,7 +27,7 @@ func TestKnownIDs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := effects.KnownIDs(tt.raw, known)
+			err := actions.KnownIDs(tt.raw, known)
 			got := ""
 			if err != nil {
 				got = err.Error()

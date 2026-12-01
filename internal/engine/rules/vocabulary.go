@@ -14,10 +14,10 @@ type EntryKind string
 
 // The kinds of entry.
 const (
-	// Verb entries change state, so a rule that only checks may not call them.
-	Verb EntryKind = "verb"
-	// Query entries only read.
-	Query EntryKind = "query"
+	// VerbEntry entries change state, so a rule that only checks may not call them.
+	VerbEntry EntryKind = "verb"
+	// QueryEntry entries only read.
+	QueryEntry EntryKind = "query"
 )
 
 // ArgKind is the kind of value a parameter takes, which the load-time check holds literals to.
@@ -77,7 +77,7 @@ const MaxSteps = 1_000_000
 var Vocabulary = []Entry{
 	{
 		Name:    "set",
-		Kind:    Verb,
+		Kind:    VerbEntry,
 		Params:  []Param{{"entity", ArgEntity, false}, {"field", ArgName, false}, {"value", ArgAny, false}},
 		Returns: "None",
 		Doc:     "Sets the entity's field.",
@@ -85,51 +85,59 @@ var Vocabulary = []Entry{
 	},
 	{
 		Name:    "add",
-		Kind:    Verb,
+		Kind:    VerbEntry,
 		Params:  []Param{{"entity", ArgEntity, false}, {"field", ArgName, false}, {"delta", ArgInt, false}},
 		Returns: "int",
 		Doc:     "Adds delta to an integer field and returns the new value, clamped to the field's bounds.",
 		call:    callAdd,
 	},
 	{
-		Name: "delegate", Kind: Verb, Params: []Param{{"entity", ArgEntity, false}, {"controller", ArgName, false}},
-		Returns: "None", Doc: "Hands the agent to another controller until it resumes.", call: callDelegate,
+		Name:    "delegate",
+		Kind:    VerbEntry,
+		Params:  []Param{{"entity", ArgEntity, false}, {"controller", ArgName, false}},
+		Returns: "None",
+		Doc:     "Hands the agent to another controller until it resumes.",
+		call:    callDelegate,
 	},
 	{
-		Name: "emit", Kind: Verb, Params: []Param{{"event", ArgEvent, false}}, Keywords: true,
+		Name: "emit", Kind: VerbEntry, Params: []Param{{"event", ArgEvent, false}}, Keywords: true,
 		Returns: "None", Doc: "Emits an event with the keyword arguments as its parameters.", call: callEmit,
 	},
 	{
-		Name: "get", Kind: Query, Params: []Param{{"entity", ArgEntity, false}, {"field", ArgName, false}},
+		Name: "get", Kind: QueryEntry, Params: []Param{{"entity", ArgEntity, false}, {"field", ArgName, false}},
 		Returns: "value or None", Doc: "The entity's value of the field, or None when it has none.", call: callGet,
 	},
 	{
-		Name: "target_of", Kind: Query, Params: []Param{{"entity", ArgEntity, false}, {"relation", ArgName, false}},
-		Returns: "entity or None", Doc: "The entity the relation links this one to.", call: callTargetOf,
+		Name:    "target_of",
+		Kind:    QueryEntry,
+		Params:  []Param{{"entity", ArgEntity, false}, {"relation", ArgName, false}},
+		Returns: "entity or None",
+		Doc:     "The entity the relation links this one to.",
+		call:    callTargetOf,
 	},
 	{
 		Name:    "sources_of",
-		Kind:    Query,
+		Kind:    QueryEntry,
 		Params:  []Param{{"entity", ArgEntity, false}, {"relation", ArgName, false}},
 		Returns: "[entity]",
 		Doc:     "The entities whose relation links them to this one, in UID order.",
 		call:    callSourcesOf,
 	},
 	{
-		Name: "alive", Kind: Query, Params: []Param{{"entity", ArgEntity, false}},
+		Name: "alive", Kind: QueryEntry, Params: []Param{{"entity", ArgEntity, false}},
 		Returns: "bool", Doc: "Whether the entity still exists.", call: callAlive,
 	},
 	{
-		Name: "position", Kind: Query, Params: []Param{{"entity", ArgEntity, false}},
+		Name: "position", Kind: QueryEntry, Params: []Param{{"entity", ArgEntity, false}},
 		Returns: "cell or None", Doc: "The cell the entity is in.", call: callPosition,
 	},
 	{
-		Name: "distance", Kind: Query, Params: []Param{{"from", ArgCell, false}, {"to", ArgCell, false}},
+		Name: "distance", Kind: QueryEntry, Params: []Param{{"from", ArgCell, false}, {"to", ArgCell, false}},
 		Returns: "int", Doc: "Hexes between two cells, plus their difference in depth.", call: callDistance,
 	},
 	{
 		Name:    "step_to",
-		Kind:    Query,
+		Kind:    QueryEntry,
 		Params:  []Param{{"cell", ArgCell, false}, {"dir", ArgDir, false}, {"move", ArgName, false}},
 		Returns: "step or None",
 		Doc:     "Where one step from the cell in the direction leads under the move profile: `step.to`, `step.kind` (`level`, `up`, `down` or `drop`) and `step.drop`, the cells fallen. None when the move refuses it.",
@@ -137,16 +145,16 @@ var Vocabulary = []Entry{
 	},
 	{
 		Name:    "nearest",
-		Kind:    Query,
+		Kind:    QueryEntry,
 		Params:  []Param{{"cell", ArgCell, false}, {"tag", ArgName, false}, {"radius", ArgInt, false}},
 		Returns: "entity or None",
 		Doc:     "The placed entity carrying the tag nearest the cell within radius hexes, the lowest UID among equals.",
 		call:    callNearest,
 	},
-	{Name: "now", Kind: Query, Returns: "int", Doc: "The current tick.", call: callNow},
+	{Name: "now", Kind: QueryEntry, Returns: "int", Doc: "The current tick.", call: callNow},
 	{
 		Name:    "random",
-		Kind:    Query,
+		Kind:    QueryEntry,
 		Draws:   true,
 		Params:  []Param{{"stream", ArgName, false}},
 		Returns: "float",
@@ -154,8 +162,13 @@ var Vocabulary = []Entry{
 		call:    callRandom,
 	},
 	{
-		Name: "random_int", Kind: Query, Draws: true, Params: []Param{{"stream", ArgName, false}, {"n", ArgInt, false}},
-		Returns: "int", Doc: "A draw in [0, n) from the named stream.", call: callRandomInt,
+		Name:    "random_int",
+		Kind:    QueryEntry,
+		Draws:   true,
+		Params:  []Param{{"stream", ArgName, false}, {"n", ArgInt, false}},
+		Returns: "int",
+		Doc:     "A draw in [0, n) from the named stream.",
+		call:    callRandomInt,
 	},
 }
 
@@ -203,8 +216,8 @@ func Reference() string {
 		"Values: an entity, a cell (`cell.q`, `cell.r`, `cell.depth`), a direction (0 to 5), ints, floats, ",
 	)
 	out.WriteString("strings, bools, lists and None.\n")
-	for _, kind := range []EntryKind{Verb, Query} {
-		title := map[EntryKind]string{Verb: "Verbs (they change state)", Query: "Queries (they only read)"}[kind]
+	for _, kind := range []EntryKind{VerbEntry, QueryEntry} {
+		title := map[EntryKind]string{VerbEntry: "Verbs (they change state)", QueryEntry: "Queries (they only read)"}[kind]
 		fmt.Fprintf(&out, "\n## %s\n\n| Call | What it does |\n| --- | --- |\n", title)
 		for _, entry := range Vocabulary {
 			if entry.Kind == kind {

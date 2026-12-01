@@ -5,7 +5,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
@@ -19,7 +18,7 @@ func installAll(w *gameworld.World) error {
 		func() error { return anatomy.Install(w) },
 		func() error { return timeline.Install(w) },
 		func() error { return inventory.Install(w) },
-		func() error { return effects.Install(w) },
+		func() error { return actions.InstallEffects(w) },
 		func() error { return actions.Install(w) },
 		func() error { return combat.Install(w) },
 		func() error { return explore.Install(w) },

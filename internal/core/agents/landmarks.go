@@ -6,12 +6,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
@@ -23,9 +25,9 @@ func installLandmarks(w *gameworld.World) error {
 	if err := w.RegisterSpawner(gameworld.Spawner{Name: affordanceSpawner, Apply: spawnAffordances}); err != nil {
 		return err
 	}
-	return effects.Register(w, effects.Primitive{
+	return actions.RegisterPrimitive(w, actions.Primitive{
 		Name: "afford", Params: []string{"bodies", "affordance"},
-		Kinds:         map[string]effects.Kind{"bodies": effects.KindBodies, "affordance": effects.KindText},
+		Kinds:         map[string]rules.Kind{"bodies": rules.KindEntities, "affordance": rules.KindText},
 		VerifyContent: verifyAffordance, Apply: applyAfford,
 	})
 }
@@ -38,11 +40,11 @@ func spawnAffordances(w *gameworld.World, e ecs.Entity, t content.Template) erro
 }
 
 func verifyAffordance(reg *content.Registry, raw map[string]string) error {
-	return effects.KnownIDs(raw, map[string]func(api.ContentID) bool{"affordance": effects.Known(reg.Affordance)})
+	return actions.KnownIDs(raw, map[string]func(api.ContentID) bool{"affordance": actions.Known(reg.Affordance)})
 }
 
 // applyAfford makes each body a landmark that gives the affordance, as a corpse gives the dead.
-func applyAfford(ctx *effects.Context, p effects.Params) error {
+func applyAfford(ctx *actions.EffectContext, p actions.EffectParams) error {
 	bodies, err := p.Bodies("bodies")
 	if err != nil {
 		return err

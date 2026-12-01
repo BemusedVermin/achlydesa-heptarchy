@@ -35,6 +35,8 @@ type (
 	EffectEnv         = registry.EffectEnv
 	EffectRef         = registry.EffectRef
 	EffectSite        = registry.EffectSite
+	EventDef          = registry.EventDef
+	EventParamKind    = registry.EventParamKind
 	ExportSchedule    = registry.ExportSchedule
 	FactKind          = registry.FactKind
 	FieldDef          = registry.FieldDef

@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 )
 
 func TestATamedClayTakesThePartItSevers(t *testing.T) {
@@ -19,7 +20,7 @@ func TestATamedClayTakesThePartItSevers(t *testing.T) {
 	if got := r.partsOf(clay, "arm"); len(got) != 0 {
 		t.Fatalf("the clay starts with %d arms", len(got))
 	}
-	r.apply(t, &effects.Context{World: r.w, Source: clay, Target: r.reaper, TargetPart: arm},
+	r.apply(t, &actions.EffectContext{World: r.w, Source: clay, Target: r.reaper, TargetPart: arm},
 		contenttest.Do("sever", "parts", "target_part"))
 	if got := r.partsOf(clay, "arm"); len(got) != 1 || got[0] != arm {
 		t.Errorf("the clay's arms = %v, want the severed one", got)

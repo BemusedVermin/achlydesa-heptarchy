@@ -25,7 +25,7 @@ func builtins(extras []Extra) (starlark.StringDict, error) {
 		predeclared[entry.Name] = starlark.NewBuiltin(entry.Name, func(
 			thread *starlark.Thread, _ *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple,
 		) (starlark.Value, error) {
-			host, err := hostFor(thread, entry.Name, entry.Kind == Verb || entry.Draws)
+			host, err := hostFor(thread, entry.Name, entry.Kind == VerbEntry || entry.Draws)
 			if err != nil {
 				return nil, err
 			}

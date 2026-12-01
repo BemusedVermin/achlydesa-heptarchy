@@ -6,12 +6,14 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
 )
@@ -53,9 +55,9 @@ func Install(w *gameworld.World) error {
 	if err := installLOD(w); err != nil {
 		return err
 	}
-	err := effects.Register(w, effects.Primitive{
+	err := actions.RegisterPrimitive(w, actions.Primitive{
 		Name: "satisfy", Params: []string{"bodies", "drive", "amount"},
-		Kinds:         map[string]effects.Kind{"bodies": effects.KindBodies, "drive": effects.KindText},
+		Kinds:         map[string]rules.Kind{"bodies": rules.KindEntities, "drive": rules.KindText},
 		VerifyContent: verifyDrive, Apply: applySatisfy,
 	})
 	if err != nil {
@@ -152,8 +154,8 @@ func applyThresholds(w *gameworld.World, body ecs.Entity, id api.ContentID, leve
 		if !w.Alive(body) || dead.Has(body) {
 			return nil
 		}
-		ctx := &effects.Context{World: w, Source: body, Target: body}
-		if err := effects.Apply(ctx, threshold.Do); err != nil {
+		ctx := &actions.EffectContext{World: w, Source: body, Target: body}
+		if err := actions.ApplyEffects(ctx, threshold.Do); err != nil {
 			return fmt.Errorf("agents: drive %q threshold %d on body %d: %w", id, i, w.UIDOf(body), err)
 		}
 	}
@@ -162,7 +164,7 @@ func applyThresholds(w *gameworld.World, body ecs.Entity, id api.ContentID, leve
 
 // applySatisfy lowers each body's level of the drive by amount, to no less than 0. A negative amount
 // raises it. A body that does not carry the drive is left alone.
-func applySatisfy(ctx *effects.Context, p effects.Params) error {
+func applySatisfy(ctx *actions.EffectContext, p actions.EffectParams) error {
 	bodies, err := p.Bodies("bodies")
 	if err != nil {
 		return err
@@ -192,5 +194,5 @@ func applySatisfy(ctx *effects.Context, p effects.Params) error {
 }
 
 func verifyDrive(reg *content.Registry, raw map[string]string) error {
-	return effects.KnownIDs(raw, map[string]func(api.ContentID) bool{"drive": effects.Known(reg.Drive)})
+	return actions.KnownIDs(raw, map[string]func(api.ContentID) bool{"drive": actions.Known(reg.Drive)})
 }

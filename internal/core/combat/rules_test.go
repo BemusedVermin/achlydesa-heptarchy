@@ -5,12 +5,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 )
 
@@ -95,7 +96,7 @@ func TestTextParameterFormulas(t *testing.T) {
 	if got := inventory.Count(r.w, holder, "item.lake_water", 0); got != before-1 {
 		t.Errorf("lake water = %d, want %d: one spent by the formula's item", got, before-1)
 	}
-	err := effects.Apply(ctx, []content.EffectRef{contenttest.Do("consume", "item", `= "item.nothing"`)})
+	err := actions.ApplyEffects(ctx, []content.EffectRef{contenttest.Do("consume", "item", `= "item.nothing"`)})
 	if err == nil || !strings.Contains(err.Error(), `unknown item "item.nothing"`) {
 		t.Errorf("a formula naming an unknown item: error = %v, want one naming the item", err)
 	}
@@ -103,13 +104,13 @@ func TestTextParameterFormulas(t *testing.T) {
 
 func TestRuleReadingRollIsRefusedWhereAPrimitiveChecks(t *testing.T) {
 	r := newRigWith(t, func(b *content.Bundle) { b.Rules["lucky"] = "roll < 0.5" })
-	err := effects.Validate(r.w, "test", []content.EffectRef{
+	err := actions.ValidateEffects(r.w, "test", []content.EffectRef{
 		contenttest.Do("attach_part", "from", "= rule.lucky ? \"inventory\" : \"severed\"", "item", "item.test_arm"),
 	})
 	if err == nil || !strings.Contains(err.Error(), "cannot read roll") {
 		t.Errorf("Validate = %v, want a refusal to read roll", err)
 	}
-	if err := effects.Validate(r.w, "test", []content.EffectRef{
+	if err := actions.ValidateEffects(r.w, "test", []content.EffectRef{
 		contenttest.Do("damage", "parts", "target:all", "amount", "rule.lucky ? 1 : 2"),
 	}); err != nil {
 		t.Errorf("a primitive with no Check may read roll: %v", err)

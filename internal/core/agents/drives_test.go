@@ -4,13 +4,14 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
+
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -108,7 +109,10 @@ func TestThresholdHarmsWhileHeldAndSatisfyEndsIt(t *testing.T) {
 		ref := content.EffectRef{Do: "satisfy", Params: map[string]string{
 			"bodies": "self", "drive": string(water), "amount": amount,
 		}}
-		if err := effects.Apply(&effects.Context{World: w, Source: body}, []content.EffectRef{ref}); err != nil {
+		if err := actions.ApplyEffects(
+			&actions.EffectContext{World: w, Source: body},
+			[]content.EffectRef{ref},
+		); err != nil {
 			t.Fatal(err)
 		}
 	}
