@@ -182,11 +182,11 @@ func TestATamedClayTakesThePartItSeversAndOnlyHumansTakeAGraft(t *testing.T) {
 		arena(map[string]api.ContentID{
 			"t": "template.creature.tamed_clay", "g": "template.person.guard", "d": "template.test.dummy",
 		}, []string{
-			"#########",
-			"#..t....#",
-			"#..@d...#",
-			"#..g....#",
-			"#########",
+			"#####",
+			"##t##",
+			"##@d#",
+			"##g##",
+			"#####",
 		}))
 	clay, guard, dummy := s.body("A tamed moving clay").UID, s.body("A guard").UID, s.body("Dummy").UID
 	s.hire(clay)

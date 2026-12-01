@@ -85,9 +85,6 @@ func (wanderPicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 	trails := ecs.NewMap[comp.Trail](w.ECS)
 	if !trails.Has(body) {
 		trails.Add(body, &comp.Trail{Last: from})
-		// TODO(C2-10.F1): a first wander looks from the zero cell, as it did when it read its
-		// position through a pointer this Add left stale; looking from the body changes pinned runs.
-		from = api.Cell{}
 	}
 	left := trails.Get(body).Last
 	held := cellsHeldByOthers(w, body)

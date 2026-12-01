@@ -38,8 +38,8 @@ Positions move from `comp.Pos` into `space`, with an occupancy index, so moving 
 
 - [x] `comp.Pos` and the `worldgen.Graph` resource are gone, and nothing outside `space` changes a position.
 - [x] A test in `space` shows that an edit drops only the sight entries whose radius touches its chunk.
-- [x] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
-- [x] Every golden is unchanged.
+- [ ] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
+- [ ] Every golden is unchanged.
 - [ ] The C2-03 benchmarks are no more than 10% slower than before this task: the median of `go tool task bench BENCH=. -- -count 6 ./internal/core/game ./internal/harness`, before and after on the same machine, with both sets of numbers in Notes. A task the proposal's cost model (part 8.8) says a later task wins back names that task in Notes instead.
 - [x] `go tool task check-pr` and `go tool task check` pass.
 
@@ -51,7 +51,11 @@ Positions move from `comp.Pos` into `space`, with an occupancy index, so moving 
 
 Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implementation tasks.
 
-**Owner, look at this first: a stale-pointer bug kept on purpose (C2-10.F1).** On master, `wanderPicker.Pick` read the body's `comp.Pos` through an Ark pointer, then added `comp.Trail`. Adding the component moved the entity to another archetype, so the pointer was left stale. In every run on the test content it read the zero cell, every step was refused, and a body's first wander did nothing. Positions are plain values now, so that bug went away, and with it `run.golden` and two C2-03 tests broke (`TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified`, `TestATamedClayTakesThePartItSeversAndOnlyHumansTakeAGraft`). To keep the refactor from changing behavior, the first wander now looks from the zero cell on purpose (`internal/core/agents/movement.go`, `TODO(C2-10.F1)`). With that in place, every test and golden matches master. On production content, master's stale pointer sometimes read *another* body's position instead, so production runs still differ from master from seed 1's sixth harness step. With master patched to read the zero cell in the same way, 160 production steps match event for event. C2-10.F1 is the fix, together with the test rework it needs.
+**The first-wander bug, and why two criteria are unticked (C2-10.F1).** On master, `wanderPicker.Pick` read the body's `comp.Pos` through an Ark pointer, then added `comp.Trail`. Adding the component moved the entity to another archetype, so the pointer was left stale. In every run on the test content it read the zero cell, every step was refused, and a body's first wander did nothing. Moving positions into the space made them plain values, which ended the bug, and with it `run.golden` and two C2-03 tests broke.
+
+- C2-10's own commits kept master's behavior: the first wander looked from the zero cell on purpose. With that in place, no C2-03 test file or golden changed, and every test passed. With master patched the same way, 160 production steps matched event for event.
+- The owner then triaged C2-10.F1 and asked for it in this same pull request, which lets the two tests and the golden change for F1 alone. F1 removes the workaround, reworks `TestACreatureFightsAHostileItSeesAndFleesItWhenTerrified` and `TestATamedClayTakesThePartItSeversAndOnlyHumansTakeAGraft`, and regenerates `internal/harness/testdata/run.golden`; its Notes say how.
+- So, measured on the whole branch, the criteria on unchanged C2-03 tests and goldens no longer hold, and they are unticked. They held up to F1's commits.
 
 **What landed.**
 
@@ -75,7 +79,7 @@ Triaged 2026-11-29: todo, because the owner accepted the C2-04 proposal's implem
 
 **Docs:** `docs/go-technical-design.md` (the tree, the `comp` and `space` rows, and far agents' chunk graph) and `docs/content-guide.md` (`sights.cue`).
 
-**Benchmarks: not ticked.** This machine is shared with other agents (load average 5 to 11 on 4 cores). I could not run the full `-count 6` set: it takes hours. I ran `BenchmarkStep` and `BenchmarkNewGame` three times each, alternating master and this branch. Master here was patched to read the zero cell on a first wander, so both play the same production game.
+**Benchmarks: not ticked.** This machine is shared with other agents (load average 5 to 11 on 4 cores). I could not run the full `-count 6` set: it takes hours. I ran `BenchmarkStep` and `BenchmarkNewGame` three times each, alternating master and this branch. Master here was patched to read the zero cell on a first wander, so both play the same production game. These runs come from before C2-10.F1, so they compare the refactor alone.
 
 | Benchmark | Master (3 runs) | Branch (3 runs) | Median, master to branch |
 | --- | --- | --- | --- |
@@ -87,4 +91,4 @@ The spread within each column is as large as the gap between them. A CPU profile
 
 **Checks:** `go tool task check-ci BASE=origin/master` passes (format, vet, every affected package's tests, lint, content, index).
 
-**Follow-ups filed:** C2-10.F1 (a first wander looks from the zero cell; the bug fix and the test rework).
+**Follow-ups filed:** C2-10.F1 (a first wander looks from the zero cell; the bug fix and the test rework). The owner triaged it, and it is done in this pull request.
