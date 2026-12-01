@@ -425,7 +425,7 @@ func (s *Store) remove(r row, f registry.FieldID) {
 // write stores a value a setter was given, emitting changed for a watched field whose value differs.
 func (s *Store) write(r row, v registry.Value) {
 	c := &s.columns[v.Field]
-	changed := c.field.Watched && !(c.present.has(r) && same(c, r, v))
+	changed := c.field.Watched && (!c.present.has(r) || !same(c, r, v))
 	s.put(r, v)
 	if changed {
 		s.emit(Event{Kind: Changed, ID: s.uids[r], Field: v.Field})
