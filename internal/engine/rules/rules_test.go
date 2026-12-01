@@ -58,7 +58,7 @@ func (h *fakeHost) Extra(string, []any) (any, error)  { return nil, nil }
 func (h *fakeHost) Checking() bool                    { return h.checking }
 func compile(tb testing.TB, sources ...string) *rules.Program {
 	tb.Helper()
-	program, err := rules.Compile(modules(sources...), nil)
+	program, err := rules.Compile(modules(sources...), nil, nil)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestStateInTheLanguageFailsAtLoad(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := rules.Compile(modules(tt.source), nil)
+			_, err := rules.Compile(modules(tt.source), nil, nil)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("err = %v, want %q", err, tt.want)
 			}
@@ -141,7 +141,7 @@ func TestCallsAreCheckedAtLoad(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := rules.Compile(modules(tt.source), nil)
+			_, err := rules.Compile(modules(tt.source), nil, nil)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("err = %v, want %q", err, tt.want)
 			}
@@ -193,10 +193,27 @@ func TestACheckMayNotChangeTheWorldOrDraw(t *testing.T) {
 	}
 }
 
+func TestAnIDNothingHasFailsAtLoad(t *testing.T) {
+	known := func(id string) bool { return id == "text.test.refused" }
+	source := "def f(e):\n    emit(\"test.event\", who = e)\n    return \"text.test.refusd\"\n\n" +
+		"def g():\n    return \"text.test.refused\"\n"
+	_, err := rules.Compile(modules(source), nil, known)
+	if err == nil ||
+		!strings.Contains(
+			err.Error(),
+			`content/test/m0.star:3:12: nothing in the content has the ID "text.test.refusd"`,
+		) {
+		t.Errorf("err = %v, want the misspelled text ID refused at m0.star:3:12", err)
+	}
+	if err != nil && strings.Count(err.Error(), "nothing in the content") != 1 {
+		t.Errorf("err = %v, want only the misspelled ID refused, not the event or the known ID", err)
+	}
+}
+
 func TestModulesWithOneNameAreRefused(t *testing.T) {
 	_, err := rules.Compile([]registry.Module{
 		{Path: "content/a/rest.star", Source: ""}, {Path: "content/b/rest.star", Source: ""},
-	}, nil)
+	}, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "share the module name") {
 		t.Errorf("err = %v, want two modules named rest refused", err)
 	}

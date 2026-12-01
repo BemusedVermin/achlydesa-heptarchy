@@ -13,7 +13,7 @@ steps: {
 		rule:       "rest.rest"
 		check:      "rest.no_bed"
 		impossible: "rest.no_bed"
-		params: {who: "entities", affordance: "text", reach: "int"}
+		params: {who: "entities", affordance: "id", reach: "int"}
 	}
 }
 

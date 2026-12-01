@@ -31,9 +31,10 @@ type Program struct {
 }
 
 // Compile loads every module, each module a load names first, and checks each call of the
-// vocabulary and of extras. A rule is a module's top-level function whose name doesn't start with
-// "_", named "<module>.<function>" after the module's file name, which must be unique.
-func Compile(modules []registry.Module, extras []Extra) (*Program, error) {
+// vocabulary and of extras. A string shaped like a content ID must be one known reports, unless
+// known is nil. A rule is a module's top-level function whose name doesn't start with "_", named
+// "<module>.<function>" after the module's file name, which must be unique.
+func Compile(modules []registry.Module, extras []Extra, known func(id string) bool) (*Program, error) {
 	predeclared, err := builtins(extras)
 	if err != nil {
 		return nil, err
@@ -49,6 +50,7 @@ func Compile(modules []registry.Module, extras []Extra) (*Program, error) {
 		sources:     map[string]string{},
 		predeclared: predeclared,
 		specs:       specs,
+		known:       known,
 		loaded:      map[string]starlark.StringDict{},
 		loading:     map[string]bool{},
 	}
@@ -90,6 +92,7 @@ type compiler struct {
 	sources     map[string]string
 	predeclared starlark.StringDict
 	specs       map[string]spec
+	known       func(id string) bool
 	loaded      map[string]starlark.StringDict
 	loading     map[string]bool
 }
@@ -111,7 +114,7 @@ func (c *compiler) load(name string) (starlark.StringDict, error) {
 	if err != nil {
 		return nil, fmt.Errorf("rules: %w", err)
 	}
-	if err := check(file, c.specs); err != nil {
+	if err := check(file, c.specs, c.known); err != nil {
 		return nil, err
 	}
 	thread := &starlark.Thread{

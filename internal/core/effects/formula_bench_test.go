@@ -77,7 +77,7 @@ func starlarkEnv(env content.ScoreEnv) map[string]any {
 // BenchmarkFormula measures the hot one-line formulas in Expr against the same in Starlark.
 func BenchmarkFormula(b *testing.B) {
 	reg := contenttest.Sample(b)
-	program, err := rules.Compile([]registry.Module{{Path: "bench/formulas.star", Source: formulasStar}}, nil)
+	program, err := rules.Compile([]registry.Module{{Path: "bench/formulas.star", Source: formulasStar}}, nil, nil)
 	if err != nil {
 		b.Fatal(err)
 	}

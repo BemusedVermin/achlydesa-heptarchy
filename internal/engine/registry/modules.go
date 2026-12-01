@@ -37,7 +37,27 @@ const (
 	// selects, passed as a function of that entity. A step with one has exactly one channels
 	// parameter.
 	StepIntEach StepKind = "int_each"
+	// StepID is a literal content ID, passed as it is. The loader refuses one no record has.
+	StepID StepKind = "id"
 )
+
+// IsID reports whether s has the shape of a content ID: dot-separated lower-case words.
+func IsID(s string) bool { return idPattern.MatchString(s) }
+
+// HasID reports whether content declares a record, text, move or sight profile with the ID.
+func (r *Registry) HasID(id string) bool { return r.ids[id] }
+
+func (r *Registry) buildIDs() {
+	r.ids = map[string]bool{}
+	for _, c := range r.collections {
+		for _, key := range c.keys(&r.bundle) {
+			r.ids[key] = true
+		}
+	}
+	for _, key := range slices.Concat(sortedKeys(r.bundle.Moves), sortedKeys(r.bundle.Sights)) {
+		r.ids[key] = true
+	}
+}
 
 // StepDef declares an effect step whose behavior is a rule. Content names it in a `do:` like any
 // other effect, and its rule is called with every parameter by name.
@@ -99,7 +119,7 @@ func (r *Registry) checkSteps() []error {
 				channels++
 			case StepIntEach:
 				each++
-			case StepEntities, StepText, StepInt:
+			case StepEntities, StepText, StepInt, StepID:
 			default:
 				p.addf("%s.params.%s: unknown kind %q", at, param, step.Params[param])
 			}
@@ -115,8 +135,27 @@ func (r *Registry) checkSteps() []error {
 		}
 	}
 	for _, name := range sortedKeys(r.bundle.Pickers) {
-		if r.bundle.Pickers[name].Pick == "" {
+		picker := r.bundle.Pickers[name]
+		if picker.Pick == "" {
 			p.addf("pickers[%q].pick: required", name)
+		}
+		for _, param := range sortedKeys(picker.Params) {
+			if value := picker.Params[param]; IsID(value) && !r.HasID(value) {
+				p.addf("pickers[%q].params.%s: no record has the ID %q", name, param, value)
+			}
+		}
+	}
+	for _, site := range r.EffectSites() {
+		for i, ref := range site.Refs {
+			step, ok := r.bundle.Steps[ref.Do]
+			if !ok {
+				continue
+			}
+			for _, param := range sortedKeys(step.Params) {
+				if value, given := ref.Params[param]; step.Params[param] == StepID && given && !r.HasID(value) {
+					p.addf("%s[%d] (%s).%s: no record has the ID %q", site.Path, i, ref.Do, param, value)
+				}
+			}
 		}
 	}
 	return p.errs

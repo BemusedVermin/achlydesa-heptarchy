@@ -7,6 +7,8 @@ import (
 
 	"go.starlark.net/resolve"
 	"go.starlark.net/syntax"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 )
 
 // spec is what the load-time check knows of a builtin.
@@ -16,9 +18,10 @@ type spec struct {
 }
 
 // check reports, with the file and line of each, a call of a builtin with the wrong number of
-// arguments or a literal of the wrong kind, and a function that assigns to a global name. Types
+// arguments or a literal of the wrong kind, a function that assigns to a global name, and a string
+// shaped like a content ID that known says nothing has. An event's name is not a content ID. Types
 // that only show when a rule runs are left to the run.
-func check(file *syntax.File, specs map[string]spec) error {
+func check(file *syntax.File, specs map[string]spec, known func(id string) bool) error {
 	globals := map[string]bool{}
 	for _, stmt := range file.Stmts {
 		switch s := stmt.(type) {
@@ -40,12 +43,28 @@ func check(file *syntax.File, specs map[string]spec) error {
 			problems = append(problems, checkAssignments(def, globals)...)
 		}
 	}
+	events := map[*syntax.Literal]bool{}
 	syntax.Walk(file, func(node syntax.Node) bool {
 		if call, ok := node.(*syntax.CallExpr); ok {
-			problems = append(problems, checkCall(call, specs)...)
+			problems = append(problems, checkCall(call, specs, events)...)
 		}
 		return true
 	})
+	if known != nil {
+		syntax.Walk(file, func(node syntax.Node) bool {
+			literal, ok := node.(*syntax.Literal)
+			if !ok || literal.Token != syntax.STRING || events[literal] {
+				return true
+			}
+			if id, _ := literal.Value.(string); registry.IsID(id) && !known(id) {
+				problems = append(
+					problems,
+					fmt.Errorf("%s: nothing in the content has the ID %q", literal.TokenPos, id),
+				)
+			}
+			return true
+		})
+	}
 	return errors.Join(problems...)
 }
 
@@ -94,7 +113,7 @@ func checkAssignments(def *syntax.DefStmt, globals map[string]bool) []error {
 	return problems
 }
 
-func checkCall(call *syntax.CallExpr, specs map[string]spec) []error {
+func checkCall(call *syntax.CallExpr, specs map[string]spec, events map[*syntax.Literal]bool) []error {
 	id, ok := call.Fn.(*syntax.Ident)
 	if !ok {
 		return nil
@@ -144,6 +163,9 @@ func checkCall(call *syntax.CallExpr, specs map[string]spec) []error {
 		case bound[i] == nil && !p.Optional:
 			problems = append(problems, fmt.Errorf("%s: %s is missing %s", call.Lparen, id.Name, p.Name))
 		case bound[i] != nil:
+			if literal, ok := bound[i].(*syntax.Literal); ok && p.Kind == ArgEvent {
+				events[literal] = true
+			}
 			if err := literalKind(bound[i], p); err != nil {
 				problems = append(problems, fmt.Errorf("%s: %s's %s: %w", call.Lparen, id.Name, p.Name, err))
 			}
@@ -169,6 +191,7 @@ func literalKind(arg syntax.Expr, p Param) error {
 	}
 	allowed := map[ArgKind][]syntax.Token{
 		ArgName:   {syntax.STRING},
+		ArgEvent:  {syntax.STRING},
 		ArgInt:    {syntax.INT},
 		ArgDir:    {syntax.INT},
 		ArgNumber: {syntax.INT, syntax.FLOAT},

@@ -4,7 +4,7 @@
 
 package registry
 
-// Module is one rule module's source, named by its path from the content's root, such as
+// Module is one rule module's source, named by its path from the repository root, such as
 // "content/lib/body.star".
 #Module: {
 	path:   string @go(Path)
@@ -19,7 +19,8 @@ package registry
 	#StepEntities |
 	#StepText |
 	#StepInt |
-	#StepIntEach
+	#StepIntEach |
+	#StepID
 
 // StepChannels is a channel selector, passed as a list of entities in UID order.
 #StepChannels: #StepKind & "channels"
@@ -37,6 +38,9 @@ package registry
 // selects, passed as a function of that entity. A step with one has exactly one channels
 // parameter.
 #StepIntEach: #StepKind & "int_each"
+
+// StepID is a literal content ID, passed as it is. The loader refuses one no record has.
+#StepID: #StepKind & "id"
 
 // StepDef declares an effect step whose behavior is a rule. Content names it in a `do:` like any
 // other effect, and its rule is called with every parameter by name.

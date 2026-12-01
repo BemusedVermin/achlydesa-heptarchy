@@ -82,7 +82,7 @@ func RegisterEmitter(w *gameworld.World, event string, emit Emitter) error {
 func Program(w *gameworld.World) (*rules.Program, error) {
 	st := stateOf(w)
 	if st.programFor != w.Content || st.program == nil && st.programErr == nil {
-		st.program, st.programErr = rules.Compile(w.Content.Modules(), Extras)
+		st.program, st.programErr = rules.Compile(w.Content.Modules(), Extras, w.Content.HasID)
 		st.programFor = w.Content
 	}
 	return st.program, st.programErr
@@ -371,7 +371,7 @@ func installRules(w *gameworld.World) error {
 func stepPrimitive(name string, def content.StepDef) Primitive {
 	kinds := map[content.StepKind]Kind{
 		registry.StepChannels: KindChannels, registry.StepEntities: KindBodies, registry.StepText: KindText,
-		registry.StepInt: KindExpr, registry.StepIntEach: KindExpr,
+		registry.StepInt: KindExpr, registry.StepIntEach: KindExpr, registry.StepID: KindText,
 	}
 	prim := Primitive{Name: name, Params: slices.Sorted(maps.Keys(def.Params)), Kinds: map[string]Kind{}}
 	for param, kind := range def.Params {
@@ -438,7 +438,7 @@ func stepArgs(w *gameworld.World, def content.StepDef, p Params) (map[string]any
 				}
 				keywords[name] = uids
 			}
-		case registry.StepText:
+		case registry.StepText, registry.StepID:
 			keywords[name], err = p.String(name)
 		case registry.StepInt:
 			keywords[name], err = p.Int(name)

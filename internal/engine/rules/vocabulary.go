@@ -35,6 +35,8 @@ const (
 	// ArgDir is one of the six horizontal directions, 0 to 5.
 	ArgDir ArgKind = "dir"
 	ArgAny ArgKind = "any"
+	// ArgEvent names an event kind, which is not a content ID even when it is shaped like one.
+	ArgEvent ArgKind = "event"
 )
 
 // Param is one parameter of a vocabulary entry.
@@ -94,7 +96,7 @@ var Vocabulary = []Entry{
 		Returns: "None", Doc: "Hands the agent to another controller until it resumes.", call: callDelegate,
 	},
 	{
-		Name: "emit", Kind: Verb, Params: []Param{{"event", ArgName, false}}, Keywords: true,
+		Name: "emit", Kind: Verb, Params: []Param{{"event", ArgEvent, false}}, Keywords: true,
 		Returns: "None", Doc: "Emits an event with the keyword arguments as its parameters.", call: callEmit,
 	},
 	{

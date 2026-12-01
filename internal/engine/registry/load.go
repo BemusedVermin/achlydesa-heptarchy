@@ -143,6 +143,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	var problems []error
 	problems = append(problems, registry.checkIDs()...)
 	registry.buildRecords()
+	registry.buildIDs()
 	problems = append(problems, registry.compileSchema()...)
 	problems = append(problems, registry.checkRules()...)
 	problems = append(problems, registry.checkVocabulary()...)

@@ -15,6 +15,8 @@ import (
 type Registry struct {
 	bundle Bundle
 	hash   string
+	// ids holds every ID HasID knows.
+	ids map[string]bool
 	// moveCosts is keyed by terrain ID.
 	moveCosts map[kernel.ContentID]*vm.Program
 	// decays is keyed by geography ID; a geography without decay has no entry.
