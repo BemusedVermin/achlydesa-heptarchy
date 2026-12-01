@@ -7,6 +7,14 @@ package kernel
 // Event is something that happened. Implementations are plain structs.
 #Event: _
 
+// Declared is an event whose kind and parameters are declared rather than a Go type: one the engine
+// emits for its own state, or a rule emits by the name content declares. A game decodes it into its
+// own types by kind.
+#Declared: {
+	Kind: string
+	Params: {...} @go(,map[string]any)
+}
+
 // Params events carry named values for the formulas of the triggers they fire: the choices of the
 // action that caused them, such as "type": "type.burn", or numbers such as the cells fallen.
 #Params: _

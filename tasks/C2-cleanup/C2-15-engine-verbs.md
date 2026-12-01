@@ -1,7 +1,7 @@
 ---
 id: C2-15
 title: Engine verbs replace effect primitives
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-14-rule-language-runtime]]"]

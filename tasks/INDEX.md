@@ -208,7 +208,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | done | debt | L | C2-08 |
 | [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | done | debt | L | C2-07, C2-12 |
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | done | debt | L | C2-06, C2-13 |
-| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | todo | debt | L | C2-14 |
+| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | in-progress | debt | L | C2-14 |
 | [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | todo | debt | M | C2-10, C2-15 |
 | [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | todo | debt | L | C2-15, C2-16 |
 | [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | todo | debt | L | C2-17 |

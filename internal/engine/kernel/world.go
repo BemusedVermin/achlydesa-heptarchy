@@ -2,11 +2,13 @@ package kernel
 
 import "sync/atomic"
 
-// World is the handle every component's state hangs off: the UID counter and the named random
-// streams. Whoever holds it is the one writer.
+// World is the handle every component's state hangs off: the UID counter, the named random
+// streams and the queue of events not yet taken. Whoever holds it is the one writer.
 type World struct {
 	RNG     *Streams
 	nextUID atomic.Uint64
+	queue   []Event
+	queuing bool
 }
 
 // NewWorld returns a world whose random streams derive from seed and whose first UID is 1.
@@ -29,3 +31,26 @@ func (w *World) SetNextUID(uid UID) { w.nextUID.Store(uint64(uid)) }
 
 // Stream returns the named random stream, creating it on first use.
 func (w *World) Stream(name string) *Stream { return w.RNG.Get(name) }
+
+// Queue turns the event queue on or off. While it is off, Emit drops what it is given, so a world
+// nothing listens to keeps no events. Turning it off empties it.
+func (w *World) Queue(on bool) {
+	w.queuing = on
+	if !on {
+		w.queue = nil
+	}
+}
+
+// Emit queues e for TakeEvents, in the order the writes that caused it happen.
+func (w *World) Emit(e Event) {
+	if w.queuing {
+		w.queue = append(w.queue, e)
+	}
+}
+
+// TakeEvents returns the queued events, first in first out, and empties the queue.
+func (w *World) TakeEvents() []Event {
+	events := w.queue
+	w.queue = nil
+	return events
+}
