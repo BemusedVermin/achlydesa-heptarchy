@@ -38,7 +38,7 @@ package registry
 // ParamChoices maps each of an action's choices to the record chosen.
 #ParamChoices: #EventParamKind & "choices"
 
-// EventDef declares one kind of event: what it is called and the parameters it carries.
+// EventDef declares the parameters one kind of event carries, by name.
 #EventDef: {
 	params?: {[string]: #EventParamKind} @go(Params,map[string]EventParamKind)
 }

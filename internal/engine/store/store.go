@@ -120,6 +120,9 @@ func (s *Store) Spawn(t registry.TemplateID) (kernel.UID, error) {
 
 // emit queues one of the store's events about the entity, with one more named value when key is set.
 func (s *Store) emit(kind string, id kernel.UID, key, value string) {
+	if !s.world.Queuing() {
+		return
+	}
 	params := map[string]any{"entity": id}
 	if key != "" {
 		params[key] = value

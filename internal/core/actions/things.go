@@ -4,13 +4,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
-
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 )
 
 const (

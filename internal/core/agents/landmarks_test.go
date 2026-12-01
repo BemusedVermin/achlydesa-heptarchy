@@ -4,12 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
-
 	"github.com/mlange-42/ark/ecs"
 	"pgregory.net/rapid"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"

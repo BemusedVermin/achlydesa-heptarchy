@@ -373,7 +373,9 @@ func TestLockingOneUsedChannelCancelsTheAction(t *testing.T) {
 	if pending := timeline.PendingOf(fx.w, fx.uid(fx.fighter)); len(pending) != 1 {
 		t.Fatalf("pending actions = %d, want 1", len(pending))
 	}
-	lock := []content.EffectRef{{Do: "lock", Params: map[string]string{"channels": "target_part", "ticks": "20"}}}
+	lock := []content.EffectRef{
+		{Do: "occupy", Params: map[string]string{"channels": "target_part", "ticks": "20", "locked": "true"}},
+	}
 	ctx := &actions.EffectContext{World: fx.w, Source: fx.fighter, Target: fx.fighter, TargetPart: fx.arms[1]}
 	if err := actions.ApplyEffects(ctx, lock); err != nil {
 		t.Fatal(err)

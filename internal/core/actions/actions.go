@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
-
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
@@ -15,6 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 

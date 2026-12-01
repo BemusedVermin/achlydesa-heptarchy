@@ -26,7 +26,6 @@ type World interface {
 	// InSight lists, in UID order, the agents a viewer sees, the viewer itself included; none when
 	// the viewer is gone or unplaced.
 	InSight(viewer kernel.UID) ([]kernel.UID, error)
-	// Hostile reports whether a is hostile to b.
 	Hostile(a, b kernel.UID) bool
 	// TemplateTags are the tags of the record the entity was spawned from.
 	TemplateTags(id kernel.UID) []string

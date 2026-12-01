@@ -169,8 +169,8 @@ func InstallEffects(w *gameworld.World) error {
 	if err != nil {
 		return err
 	}
-	// The runner listens to every event, after the subscribers of the event's own kind, as it
-	// always has: which kinds content's triggers name changes when content is swapped.
+	// One subscriber to every event, after each kind's own subscribers: the kinds content's
+	// triggers name change when content is swapped.
 	w.Bus.SubscribeAll(triggerSystem, func(w *gameworld.World, e api.Event) {
 		if err := st.rules.Handle(e); err != nil {
 			w.Bus.Fail(err)

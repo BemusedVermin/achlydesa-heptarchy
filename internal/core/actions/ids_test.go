@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 )
 

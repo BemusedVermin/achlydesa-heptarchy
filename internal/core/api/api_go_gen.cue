@@ -42,9 +42,8 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 #SubjectTarget: "target"
 #SubjectPart:   "part"
 
-// Subjected events name the entities they are about, by role ("source", "target", "part"), so
-// content triggers can find who they apply to. A role an event has no entity for is left out.
-#Subjected: _
+// Subjected events name the entities they are about, by role.
+#Subjected: kernel.#Subjected
 
 // Params events carry named values for the formulas of the triggers they fire: the choices of the
 // action that caused them, such as "type": "type.burn", or numbers such as the cells fallen.

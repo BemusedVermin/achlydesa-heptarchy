@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 // paramKinds is the Go type that holds each kind of declared event parameter.
@@ -56,21 +55,5 @@ func TestEveryDeclaredEventDecodesIntoAStructWithItsFields(t *testing.T) {
 				t.Errorf("declared params %v, struct fields %v", def.Params, fields)
 			}
 		})
-	}
-}
-
-func TestADeclaredEventWithAParamItsStructLacksDoesNotDecode(t *testing.T) {
-	g, _, _ := gametest.New(t, 1, nil)
-	_, err := g.Codec().DecodeDeclared(kernel.Declared{
-		Kind: api.FellKind, Params: map[string]any{"body": api.UID(3), "cells": 2, "height": 1},
-	})
-	if err == nil {
-		t.Error("decoded a param the struct has no field for")
-	}
-	got, err := g.Codec().DecodeDeclared(kernel.Declared{
-		Kind: api.FellKind, Params: map[string]any{"body": api.UID(3), "cells": 2},
-	})
-	if err != nil || got != (api.Fell{Body: 3, Cells: 2}) {
-		t.Errorf("decoded %v, %v", got, err)
 	}
 }

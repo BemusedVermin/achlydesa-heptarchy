@@ -41,6 +41,10 @@ func (w *World) Queue(on bool) {
 	}
 }
 
+// Queuing reports whether the event queue is on, so an emitter can skip building an event no one
+// would take.
+func (w *World) Queuing() bool { return w.queuing }
+
 // Emit queues e for TakeEvents, in the order the writes that caused it happen.
 func (w *World) Emit(e Event) {
 	if w.queuing {

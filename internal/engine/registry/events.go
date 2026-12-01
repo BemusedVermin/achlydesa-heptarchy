@@ -33,7 +33,7 @@ func EventParamKinds() []EventParamKind {
 	}
 }
 
-// EventDef declares one kind of event: what it is called and the parameters it carries.
+// EventDef declares the parameters one kind of event carries, by name.
 type EventDef struct {
 	Params map[string]EventParamKind `json:"params,omitempty"`
 }

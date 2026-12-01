@@ -6,17 +6,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
-
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -277,7 +276,7 @@ func TestLockCancelsWindUpsAndDelaysDecision(t *testing.T) {
 	}
 	fx.swing(t, fx.a, fx.arm1, 5)
 	fx.swing(t, fx.a, fx.arm2, 6)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("lock", "channels", "target:all", "ticks", "8"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "locked", "true"))
 	if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 0 {
 		t.Errorf("%d pending actions left, want both swings canceled", len(left))
 	}
@@ -310,7 +309,7 @@ func TestInterrupt(t *testing.T) {
 	t.Run("does nothing to an idle body", func(t *testing.T) {
 		fx := newSightFixture(t)
 		ctx := &actions.EffectContext{World: fx.w, Source: fx.s, Target: fx.b}
-		events := fx.apply(t, ctx, contenttest.Do("interrupt", "bodies", "target", "when", "target.winding_up"))
+		events := fx.apply(t, ctx, contenttest.Do("cancel_actions", "bodies", "target", "when", "target.winding_up"))
 		if len(events) != 0 {
 			t.Errorf("events = %v, want none", events)
 		}
@@ -318,7 +317,11 @@ func TestInterrupt(t *testing.T) {
 	t.Run("cancels a body's wind-up when the condition holds", func(t *testing.T) {
 		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
-		events := fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "bodies", "target", "when", "target.winding_up"))
+		events := fx.apply(
+			t,
+			fx.ctx(),
+			contenttest.Do("cancel_actions", "bodies", "target", "when", "target.winding_up"),
+		)
 		if len(timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a))) != 0 {
 			t.Error("the swing should be canceled")
 		}
@@ -333,7 +336,7 @@ func TestInterrupt(t *testing.T) {
 	t.Run("leaves wind-ups alone when the condition does not hold", func(t *testing.T) {
 		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
-		fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "bodies", "target", "when", "now > 100"))
+		fx.apply(t, fx.ctx(), contenttest.Do("cancel_actions", "bodies", "target", "when", "now > 100"))
 		if len(timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a))) != 1 {
 			t.Error("the swing should still be pending")
 		}
@@ -342,13 +345,13 @@ func TestInterrupt(t *testing.T) {
 		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
 		fx.swing(t, fx.a, fx.arm2, 6)
-		fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "channels", "target_part"))
+		fx.apply(t, fx.ctx(), contenttest.Do("cancel_actions", "channels", "target_part"))
 		if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 2 {
 			t.Errorf("pending = %d, want 2: no target part is set", len(left))
 		}
 		ctx := fx.ctx()
 		ctx.TargetPart = fx.arm1
-		fx.apply(t, ctx, contenttest.Do("interrupt", "channels", "target_part"))
+		fx.apply(t, ctx, contenttest.Do("cancel_actions", "channels", "target_part"))
 		if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 1 {
 			t.Errorf("pending = %d, want only the other arm's swing", len(left))
 		}
@@ -357,7 +360,7 @@ func TestInterrupt(t *testing.T) {
 
 func TestDelayPushesBackEveryVisibleBodyButTheSource(t *testing.T) {
 	fx := newSightFixture(t)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("delay", "channels", "others:all", "ticks", "8"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("extend", "channels", "others:all", "ticks", "8"))
 	for _, e := range []ecs.Entity{fx.a, fx.arm1, fx.arm2, fx.leg, fx.b} {
 		if timeline.Free(fx.w, fx.channel(e)) {
 			t.Errorf("channel of %d should be busy", fx.w.UIDOf(e))
@@ -371,7 +374,7 @@ func TestDelayPushesBackEveryVisibleBodyButTheSource(t *testing.T) {
 	if got, ok := events[len(events)-1].(api.ChannelsDelayed); !ok || got.Ticks != 8 || len(got.Channels) != 5 {
 		t.Errorf("event = %+v, want ChannelsDelayed for five channels", events[len(events)-1])
 	}
-	fx.apply(t, fx.ctx(), contenttest.Do("delay", "channels", "target:body", "ticks", "4"))
+	fx.apply(t, fx.ctx(), contenttest.Do("extend", "channels", "target:body", "ticks", "4"))
 	if timeline.Free(fx.w, fx.channel(fx.a)) {
 		t.Error("the body channel should be busy until tick 12")
 	}
@@ -384,7 +387,7 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	events := fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "1"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "1"))
 	if !timeline.Free(fx.w, fx.channel(fx.arm1)) {
 		t.Error("the lowest-UID busy channel should be free")
 	}
@@ -397,7 +400,7 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 		!reflect.DeepEqual(got.Channels, fx.uids(fx.arm1)) {
 		t.Errorf("event = %+v, want ChannelsReadied naming the first arm", events[len(events)-1])
 	}
-	fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "5"))
+	fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "5"))
 	for _, e := range []ecs.Entity{fx.arm2, fx.leg} {
 		if !timeline.Free(fx.w, fx.channel(e)) {
 			t.Errorf("channel %d should be free after readying up to five", fx.w.UIDOf(e))
@@ -406,7 +409,7 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 	if events := fx.apply(
 		t,
 		fx.ctx(),
-		contenttest.Do("ready", "channels", "target:all", "count", "1"),
+		contenttest.Do("release", "channels", "target:all", "count", "1"),
 	); len(
 		events,
 	) != 0 {
@@ -422,7 +425,7 @@ func TestReadyLeavesAChannelWithASwingWindingUp(t *testing.T) {
 		}
 	}
 	fx.swing(t, fx.a, fx.arm1, 6)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "5"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "5"))
 	if timeline.Free(fx.w, fx.channel(fx.arm1)) {
 		t.Error("the channel with a swing winding up should stay busy")
 	}
@@ -488,10 +491,10 @@ func TestParametersAreFormulas(t *testing.T) {
 func TestApplyStopsAtTheFirstError(t *testing.T) {
 	fx := newSightFixture(t)
 	err := actions.ApplyEffects(fx.ctx(), []content.EffectRef{
-		contenttest.Do("delay", "channels", "target:body", "ticks", "0"),
-		contenttest.Do("lock", "channels", "target:body", "ticks", "5"),
+		contenttest.Do("extend", "channels", "target:body", "ticks", "0"),
+		contenttest.Do("occupy", "channels", "target:body", "ticks", "5", "locked", "true"),
 	})
-	if err == nil || !strings.Contains(err.Error(), "delay") {
+	if err == nil || !strings.Contains(err.Error(), "extend") {
 		t.Fatalf("error = %v, want the delay to fail", err)
 	}
 	if !timeline.Free(fx.w, fx.channel(fx.a)) {
@@ -515,7 +518,7 @@ func TestCheckReportsTheFirstReason(t *testing.T) {
 	}
 	if ok, _ := actions.CheckEffects(
 		fx.ctx(),
-		[]content.EffectRef{contenttest.Do("lock", "channels", "used", "ticks", "1")},
+		[]content.EffectRef{contenttest.Do("occupy", "channels", "used", "ticks", "1", "locked", "true")},
 	); !ok {
 		t.Error("a primitive with no Check always passes")
 	}
@@ -534,7 +537,7 @@ func TestRegisterRejectsBadPrimitives(t *testing.T) {
 	for name, p := range map[string]actions.Primitive{
 		"no name":         {Apply: apply},
 		"no apply":        {Name: "x"},
-		"duplicate":       {Name: "lock", Apply: apply},
+		"duplicate":       {Name: "occupy", Apply: apply},
 		"repeated param":  {Name: "y", Params: []string{"a"}, Optional: []string{"a"}, Apply: apply},
 		"kind of nothing": {Name: "z", Kinds: map[string]rules.Kind{"a": rules.KindText}, Apply: apply},
 	} {
@@ -547,15 +550,15 @@ func TestRegisterRejectsBadPrimitives(t *testing.T) {
 func TestValidateListsEveryProblem(t *testing.T) {
 	fx := newSightFixture(t)
 	err := actions.ValidateEffects(fx.w, "actions[x].on_start", []content.EffectRef{
-		contenttest.Do("lock", "channels", "target:all", "ticks", "8"),
+		contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "locked", "true"),
 		contenttest.Do("explode"),
-		contenttest.Do("lock", "channels", "target:all"),
-		contenttest.Do("lock", "channels", "target:all", "ticks", "8", "force", "9"),
-		contenttest.Do("delay", "channels", "everybody:all", "ticks", "8"),
-		contenttest.Do("delay", "channels", "target:all", "ticks", "8 +"),
-		contenttest.Do("interrupt", "bodies", "target", "channels", "used"),
-		contenttest.Do("interrupt"),
-		contenttest.Do("ready", "channels", "target:all", "count", "nonsense"),
+		contenttest.Do("occupy", "channels", "target:all"),
+		contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "force", "9"),
+		contenttest.Do("extend", "channels", "everybody:all", "ticks", "8"),
+		contenttest.Do("extend", "channels", "target:all", "ticks", "8 +"),
+		contenttest.Do("cancel_actions", "bodies", "target", "channels", "used"),
+		contenttest.Do("cancel_actions"),
+		contenttest.Do("release", "channels", "target:all", "count", "nonsense"),
 	})
 	if err == nil {
 		t.Fatal("Validate succeeded, want every problem")
@@ -563,13 +566,13 @@ func TestValidateListsEveryProblem(t *testing.T) {
 	msg := err.Error()
 	for _, want := range []string{
 		`actions[x].on_start[1]: unknown primitive "explode"`,
-		`[2] (lock): missing parameter "ticks"`,
-		`[3] (lock): unknown parameter "force"`,
-		`[4] (delay).channels: bad channel selector "everybody:all"`,
-		`[5] (delay).ticks:`,
-		`[6] (interrupt): give exactly one of bodies or channels`,
-		`[7] (interrupt): give exactly one of bodies or channels`,
-		`[8] (ready).count:`,
+		`[2] (occupy): missing parameter "ticks"`,
+		`[3] (occupy): unknown parameter "force"`,
+		`[4] (extend).channels: bad channel selector "everybody:all"`,
+		`[5] (extend).ticks:`,
+		`[6] (cancel_actions): give exactly one of bodies or channels`,
+		`[7] (cancel_actions): give exactly one of bodies or channels`,
+		`[8] (release).count:`,
 	} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error is missing %q:\n%s", want, msg)
