@@ -254,6 +254,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
 | [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | todo | debt | C2 | C2-12 |
+| [C2-15.F1](followups/C2-15.F1-drop-old-timing-names.md) | Drop the old names of the timing verbs | proposed | debt | C2 | C2-15 |
+| [C2-15.F2](followups/C2-15.F2-agents-md-foundation-list.md) | Take effects out of AGENTS.md's foundation packages | proposed | debt | C2 | C2-15 |
+| [C2-15.F3](followups/C2-15.F3-timing-verbs-in-vocabulary.md) | Rules call occupy, extend, release and cancel_actions | proposed | seam | C2 | C2-15 |
+| [C2-15.F4](followups/C2-15.F4-store-events-reach-triggers.md) | The store's events reach the game's triggers | proposed | seam | C2 | C2-15 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
