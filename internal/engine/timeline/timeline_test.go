@@ -22,8 +22,7 @@ var channels = registry.ChannelsDef{Relation: "part_of", Agent: "body", Related:
 
 // world is a host for the timeline: agents are ready when their own channel is free.
 type world struct {
-	time *timeline.Timeline
-	// partOf is the channel relation in the world's schema.
+	time   *timeline.Timeline
 	partOf registry.RelationID
 	agents map[kernel.UID]bool
 	parts  map[kernel.UID][]kernel.UID
