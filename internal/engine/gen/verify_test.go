@@ -1,0 +1,221 @@
+package gen_test
+
+import (
+	"flag"
+	"maps"
+	"os"
+	"slices"
+	"strconv"
+	"testing"
+
+	"pgregory.net/rapid"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+)
+
+// newVerifiedWorld builds the test world's deep; a budget above zero replaces verify's max_chunks.
+func newVerifiedWorld(tb testing.TB, seed, epoch uint64, budget int) (*gen.Source, *space.Space) {
+	tb.Helper()
+	return newVerifiedWorldWith(tb, seed, epoch, budget, 0)
+}
+
+// newVerifiedWorldWith is newVerifiedWorld with verify's summary workers fixed; zero leaves the default.
+func newVerifiedWorldWith(
+	tb testing.TB, seed, epoch uint64, budget, workers int,
+) (*gen.Source, *space.Space) {
+	tb.Helper()
+	return verifiedWorldOf(tb, sample(tb), seed, epoch, budget, workers)
+}
+
+func verifiedWorldOf(
+	tb testing.TB, reg *registry.Registry, seed, epoch uint64, budget, workers int,
+) (*gen.Source, *space.Space) {
+	tb.Helper()
+	fixed, err := gen.NewWorld(reg, 0)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	open, err := gen.Terrain(reg, reg.World().Open)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	edge, err := gen.Terrain(reg, reg.World().Edge)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	stages := gen.NewStages()
+	for _, register := range []func(*gen.Stages) error{
+		gen.RegisterCaves, gen.RegisterJoin, gen.RegisterSinks,
+		func(stages *gen.Stages) error {
+			if workers > 0 {
+				return gen.RegisterVerifyWorkers(stages, workers)
+			}
+			return gen.RegisterVerify(stages)
+		},
+	} {
+		if err := register(stages); err != nil {
+			tb.Fatal(err)
+		}
+	}
+	geography, _ := reg.Geography("geography.deep")
+	geography.Stages = slices.Clone(geography.Stages)
+	for i, stage := range geography.Stages {
+		if stage.Stage == gen.VerifyStage && budget > 0 {
+			geography.Stages[i].Params = maps.Clone(stage.Params)
+			geography.Stages[i].Params["max_chunks"] = float64(budget)
+		}
+	}
+	src, err := gen.Compose(gen.Config{
+		Seed: seed, Epoch: epoch, Bounds: fixed.Bounds(),
+		Geography: geography, Stages: stages, Fixed: fixed, Open: open,
+	})
+	if err != nil {
+		tb.Fatal(err)
+	}
+	m := space.New(src, space.Prisms{}, testMoves)
+	m.SetBounds(fixed.Bounds(), edge)
+	return src, m
+}
+
+// withChecks sets rapid's check count for this test alone, unless the run asked for one.
+func withChecks(t *testing.T, checks int) {
+	t.Helper()
+	explicit := os.Getenv("RAPID_CHECKS") != ""
+	flag.Visit(func(set *flag.Flag) { explicit = explicit || set.Name == "rapid.checks" })
+	if explicit {
+		return
+	}
+	setting := flag.Lookup("rapid.checks").Value
+	before := setting.String()
+	if err := setting.Set(strconv.Itoa(checks)); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := setting.Set(before); err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+func TestVerifyEveryPlaceReachesEveryOther(t *testing.T) {
+	withChecks(t, 40)
+	rapid.Check(t, func(rt *rapid.T) {
+		seed := rapid.Uint64Range(1, 1<<20).Draw(rt, "seed")
+		budget := rapid.IntRange(4, 12).Draw(rt, "budget")
+		src, m := newVerifiedWorld(t, seed, 0, budget)
+		openings := src.Openings()
+		if len(openings) == 0 {
+			rt.Fatal("the test places have no openings")
+		}
+		frontier := []kernel.Cell{openings[0].Cell, openings[0].Exit}
+		seen := map[kernel.Cell]bool{frontier[0]: true, frontier[1]: true}
+		for len(frontier) > 0 {
+			from := frontier[0]
+			frontier = frontier[1:]
+			for dir := range kernel.Dir(kernel.DirCount) {
+				step, ok, err := tryStep(m, from, dir, verifyMove)
+				if err != nil {
+					rt.Fatal(err)
+				}
+				if ok && !seen[step.To.Cell] {
+					seen[step.To.Cell] = true
+					frontier = append(frontier, step.To.Cell)
+				}
+			}
+		}
+		if peak := gen.PeakChunks(src); peak < 1 || peak > budget {
+			rt.Fatalf("seed %d: verify held %d chunks at once, want 1 to %d", seed, peak, budget)
+		}
+		for _, opening := range openings {
+			if !reaches(rt, m, seen, opening) {
+				rt.Fatalf("seed %d: opening %v of %q is not reachable from %v",
+					seed, opening.Cell, opening.Place, openings[0].Cell)
+			}
+		}
+	})
+}
+
+// reaches reports whether the walk met the opening's cell or ground a step from it or its exit leads to.
+func reaches(rt *rapid.T, m *space.Space, seen map[kernel.Cell]bool, opening gen.Opening) bool {
+	for _, base := range []kernel.Cell{opening.Cell, opening.Exit} {
+		if seen[base] {
+			return true
+		}
+		for dir := range kernel.Dir(kernel.DirCount) {
+			step, ok, err := tryStep(m, base, dir, verifyMove)
+			if err != nil {
+				rt.Fatal(err)
+			}
+			if ok && seen[step.To.Cell] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func TestVerifyIsWorkerIndependent(t *testing.T) {
+	for _, seed := range []uint64{3, 9} {
+		one, _ := newVerifiedWorldWith(t, seed, 1, 0, 1)
+		many, _ := newVerifiedWorldWith(t, seed, 1, 0, 5)
+		for q := range 6 {
+			for r := range 3 {
+				key := space.ChunkKey{Q: q, R: r}
+				first, err := one.Chunk(key)
+				if err != nil {
+					t.Fatal(err)
+				}
+				second, err := many.Chunk(key)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for slot := range space.ChunkCells {
+					cell := key.Cell(slot)
+					origin := key.Origin()
+					x, y, d := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth
+					if first.Get(x, y, d) != second.Get(x, y, d) {
+						t.Fatalf("seed %d: chunk %v differs at %v between 1 and 5 workers", seed, key, cell)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestVerifyIsOrderIndependent(t *testing.T) {
+	for _, seed := range []uint64{3, 9} {
+		forward, _ := newVerifiedWorld(t, seed, 1, 0)
+		backward, _ := newVerifiedWorld(t, seed, 1, 0)
+		var keys []space.ChunkKey
+		for q := range 6 {
+			for r := range 3 {
+				keys = append(keys, space.ChunkKey{Q: q, R: r})
+			}
+		}
+		built := map[space.ChunkKey]*space.Chunk{}
+		for _, key := range keys {
+			chunk, err := forward.Chunk(key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			built[key] = chunk
+		}
+		for _, key := range slices.Backward(keys) {
+			chunk, err := backward.Chunk(key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for slot := range space.ChunkCells {
+				cell := key.Cell(slot)
+				origin := key.Origin()
+				q, r, d := cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth
+				if chunk.Get(q, r, d) != built[key].Get(q, r, d) {
+					t.Fatalf("seed %d: chunk %v differs at %v", seed, key, cell)
+				}
+			}
+		}
+	}
+}

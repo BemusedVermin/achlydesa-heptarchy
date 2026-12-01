@@ -130,7 +130,7 @@ func TestSenseRecordsTheGroundUnderfootAndTheNearestOfEachOtherDecay(t *testing.
 	bundle.World.Geography = "geography.deep"
 	w := sightWorld(t)
 	w.Content = contenttest.Registry(t, bundle)
-	w.ExportCount = 2
+	w.Epoch = 2
 	looker := spawnBody(t, w, at(0, 0, 0))
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)

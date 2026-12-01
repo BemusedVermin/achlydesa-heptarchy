@@ -1,6 +1,8 @@
 package explore
 
 import (
+	"fmt"
+
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
@@ -21,9 +23,15 @@ func exportIfDue(w *gameworld.World) error {
 	if day < w.NextExportDay {
 		return nil
 	}
-	w.ExportCount++
+	w.Epoch++
 	gap := schedule.MinGap + w.RNG.Get("clock.exports").IntN(schedule.MaxGap-schedule.MinGap+1)
 	w.NextExportDay = day + gap
-	w.Bus.Publish(api.ExportBegan{Day: day, Count: w.ExportCount})
+	w.Bus.Publish(api.ExportBegan{Day: day, Count: w.Epoch})
 	return nil
+}
+
+func regenerate(w *gameworld.World, _ api.ExportBegan) {
+	if err := w.Regenerate(); err != nil {
+		w.Bus.Fail(fmt.Errorf("explore: export: %w", err))
+	}
 }

@@ -64,8 +64,8 @@ func TestExportDaysAreIrregularAndRepeatable(t *testing.T) {
 			t.Errorf("gap %d in %v is outside [%d, %d]", gap, got, schedule.MinGap, schedule.MaxGap)
 		}
 	}
-	if first.ExportCount != len(got) {
-		t.Errorf("ExportCount = %d, want %d", first.ExportCount, len(got))
+	if first.Epoch != len(got) {
+		t.Errorf("Epoch = %d, want %d", first.Epoch, len(got))
 	}
 }
 
@@ -84,7 +84,7 @@ func TestExportScheduleResumesFromSavedState(t *testing.T) {
 	if err := timeline.Import(resumed, timeline.Export(before)); err != nil {
 		t.Fatal(err)
 	}
-	resumed.ExportCount, resumed.NextExportDay = before.ExportCount, before.NextExportDay
+	resumed.Epoch, resumed.NextExportDay = before.Epoch, before.NextExportDay
 	late := exportDays(t, resumed, 150)
 	if got := append(early, late...); !slices.Equal(got, want) {
 		t.Fatalf("export days after resuming = %v, want %v", got, want)

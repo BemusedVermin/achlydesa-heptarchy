@@ -1,0 +1,100 @@
+package gen
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+)
+
+type placed struct {
+	cell    kernel.Cell
+	terrain space.Terrain
+}
+
+// drawing is a place or a piece laid out in world cells, each list in the order the cells are drawn:
+// layers as authored, then rows and columns.
+type drawing struct {
+	cells     []placed
+	marks     map[string]kernel.Cell
+	spawns    []Spawn
+	openings  []kernel.Cell
+	doors     []kernel.Cell
+	landmarks []Landmark
+}
+
+// draw lays out a drawing, finding the world cell of each authored column, row and layer depth with cellOf.
+// Every mark is reported once in its own list: a plain mark by name, the rest by their kind.
+func draw(
+	reg *registry.Registry,
+	layout registry.Layout,
+	open space.Terrain,
+	cellOf func(col, row, depth int) kernel.Cell,
+) (drawing, error) {
+	out := drawing{marks: map[string]kernel.Cell{}}
+	for _, layer := range layout.Layers {
+		for row, text := range layer.Rows {
+			for col, char := range []rune(text) {
+				if char == ' ' {
+					continue
+				}
+				cell := cellOf(col, row, layer.Depth)
+				t := open
+				if id, ok := layout.Legend[string(char)]; ok {
+					var err error
+					if t, err = Terrain(reg, id); err != nil {
+						return drawing{}, fmt.Errorf("legend %q: %w", string(char), err)
+					}
+				} else if name, ok := layout.Marks[string(char)]; ok {
+					gives, isLandmark := layout.Affordances[string(char)]
+					switch template, spawns := layout.Spawns[string(char)]; {
+					case spawns:
+						out.spawns = append(out.spawns, Spawn{Cell: cell, Template: template})
+					case slices.Contains(layout.Openings, string(char)):
+						out.openings = append(out.openings, cell)
+					case slices.Contains(layout.Doors, string(char)):
+						out.doors = append(out.doors, cell)
+					case isLandmark:
+						out.landmarks = append(out.landmarks, Landmark{Cell: cell, Gives: gives})
+					default:
+						out.marks[name] = cell
+					}
+				} else {
+					return drawing{}, fmt.Errorf("character %q is in neither the legend nor the marks", string(char))
+				}
+				out.cells = append(out.cells, placed{cell: cell, terrain: t})
+			}
+		}
+	}
+	return out, nil
+}
+
+func filledChunk(key space.ChunkKey, fill space.Terrain, authored []placed) *space.Chunk {
+	chunk := space.NewChunk(fill)
+	origin := key.Origin()
+	for _, p := range authored {
+		chunk.Set(p.cell.Hex.Q-origin.Hex.Q, p.cell.Hex.R-origin.Hex.R, p.cell.Depth-origin.Depth, p.terrain)
+	}
+	return chunk
+}
+
+// Landmark is a marked cell of a place that gives something, with no body of its own, such as a
+// graveyard's ground.
+type Landmark struct {
+	Cell kernel.Cell
+	// Gives lists "affordance." IDs.
+	Gives []kernel.ContentID
+	// Place is the place or piece ID the mark is in.
+	Place kernel.ContentID
+}
+
+// Terrain resolves a terrain content ID to the cell terrain it stands for.
+func Terrain(reg *registry.Registry, id kernel.ContentID) (space.Terrain, error) {
+	t, ok := reg.Terrain(id)
+	if !ok {
+		return space.Terrain{}, fmt.Errorf("unknown terrain %q", id)
+	}
+	return space.Terrain{ID: id, Solid: t.Solid, Opaque: t.Opaque}, nil
+}

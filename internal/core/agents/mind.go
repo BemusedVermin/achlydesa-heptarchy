@@ -263,7 +263,7 @@ func (mindController) Decide(w *gameworld.World, body ecs.Entity) error {
 // begun since it was made, and it still holds every claim it made on a thing that still exists.
 func planHolds(w *gameworld.World, body ecs.Entity) bool {
 	mind := ecs.NewMap[comp.Mind](w.ECS).Get(body)
-	if mind.Plan.Goal != mind.Goal || mind.Exports != w.ExportCount {
+	if mind.Plan.Goal != mind.Goal || mind.Exports != w.Epoch {
 		return false
 	}
 	var held []comp.Claim
@@ -355,7 +355,7 @@ func adopt(w *gameworld.World, body ecs.Entity, plan Plan, found bool) (bool, er
 		return false, err
 	}
 	stored := minds.Get(body)
-	stored.Plan, stored.Step, stored.Exports = plan, 0, w.ExportCount
+	stored.Plan, stored.Step, stored.Exports = plan, 0, w.Epoch
 	if w.Content.Agents().TracePlans {
 		steps := make([]api.ContentID, len(plan.Steps))
 		for i, step := range plan.Steps {

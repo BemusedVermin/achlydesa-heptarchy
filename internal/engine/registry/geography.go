@@ -18,7 +18,7 @@ func (r *Registry) Geography(id kernel.ContentID) (GeographyDef, bool) {
 func (r *Registry) GeographyIDs() []kernel.ContentID { return sortedIDs(r.bundle.Geographies) }
 
 // checkGeographies checks that every stage is named, every spawn and landmark is sound and that the world's geography exists. Whether a
-// stage is registered and takes its params is for worldgen to check: only it knows the stages.
+// stage is registered and takes its params is for gen to check: only it knows the stages.
 func (r *Registry) checkGeographies() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Geographies) {
@@ -60,13 +60,39 @@ func (r *Registry) checkGeographies() []error {
 	for _, key := range sortedKeys(r.bundle.Geographies) {
 		r.checkLandmarks(p, key, r.bundle.Geographies[key].Landmarks)
 	}
-	if id := r.bundle.World.Geography; id != "" {
-		ref(p, r.bundle.Geographies, "world.geography", "geography", id)
-		if r.bundle.World.PocketExits < 1 {
+	world := r.bundle.World
+	if id := world.Geography; id != "" {
+		if geography, ok := ref(p, r.bundle.Geographies, "world.geography", "geography", id); ok &&
+			len(geography.Landmarks) > 0 && world.LandmarkTries < 1 {
+			p.addf("world.landmark_tries: must be at least 1")
+		}
+		if world.PocketExits < 1 {
 			p.addf("world.pocket_exits: must be at least 1")
 		}
+		if world.PocketReach < 1 {
+			p.addf("world.pocket_reach: must be at least 1")
+		}
 	}
+	if len(r.bundle.Settlements) > 0 && world.LayAttempts < 1 {
+		p.addf("world.lay_attempts: must be at least 1")
+	}
+	r.checkKeepAround(p)
 	return p.errs
+}
+
+// checkKeepAround checks that a world that regenerates or unloads chunks names a declared relation to
+// keep them around.
+func (r *Registry) checkKeepAround(p *problems) {
+	world := r.bundle.World
+	if world.KeepAround == "" {
+		if world.Geography != "" || world.ChunkBudget > 0 {
+			p.addf("world.keep_around: required for a world with a geography or a chunk budget")
+		}
+		return
+	}
+	if _, ok := r.Schema().RelationID(world.KeepAround); !ok {
+		p.addf("world.keep_around: %q is not a declared relation", world.KeepAround)
+	}
 }
 
 func (r *Registry) checkDecay(p *problems, key string, decay *DecayDef) {
