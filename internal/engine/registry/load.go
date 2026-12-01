@@ -168,6 +168,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	problems = append(problems, registry.checkCombat()...)
 	problems = append(problems, registry.checkTerrains()...)
 	problems = append(problems, registry.checkMoves()...)
+	problems = append(problems, registry.checkSights()...)
 	problems = append(problems, registry.compileTimeline()...)
 	if err := errors.Join(problems...); err != nil {
 		return nil, fmt.Errorf("content: invalid: %w", err)
@@ -215,10 +216,7 @@ func (r *Registry) checkKnowledge() []error {
 		p.addf("knowledge.cap: must be at least 1, got %d", r.bundle.Knowledge.Cap)
 	}
 	agents := r.bundle.Agents
-	if agents.SightRadius < 0 || agents.SightDepth < 0 {
-		p.addf("agents: sight_radius and sight_depth must not be negative, got %d and %d",
-			agents.SightRadius, agents.SightDepth)
-	}
+	ref(p, r.bundle.Sights, "agents.sight", "sight", agents.Sight)
 	if agents.SeenConfidence < 0 || agents.SeenConfidence > 1 {
 		p.addf("agents.seen_confidence: must be from 0 to 1, got %v", agents.SeenConfidence)
 	}
@@ -397,6 +395,16 @@ func (r *Registry) checkMoves() []error {
 	return p.errs
 }
 
+func (r *Registry) checkSights() []error {
+	p := r.problems()
+	for _, key := range sortedKeys(r.bundle.Sights) {
+		if sight := r.bundle.Sights[key]; sight.Radius < 0 || sight.Depth < 0 {
+			p.addf("sights.%s: radius and depth must not be negative, got %+v", key, sight)
+		}
+	}
+	return p.errs
+}
+
 func (r *Registry) checkTerrains() []error {
 	p := r.problems()
 	for _, key := range sortedKeys(r.bundle.Terrains) {
@@ -542,17 +550,11 @@ func (r *Registry) checkParty() []error {
 	if cfg.Slots < 1 {
 		p.addf("party.slots: must be at least 1, got %d", cfg.Slots)
 	}
-	if cfg.SightRadius < 1 {
-		p.addf("party.sight_radius: must be at least 1, got %d", cfg.SightRadius)
+	if sight, ok := ref(p, r.bundle.Sights, "party.sight", "sight", cfg.Sight); ok && sight.Radius < 1 {
+		p.addf("party.sight: %q must have a radius of at least 1, got %d", cfg.Sight, sight.Radius)
 	}
-	counts := map[string]int{
-		"sight_depth": cfg.SightDepth,
-		"plan_range":  cfg.PlanRange,
-	}
-	for _, name := range sortedKeys(counts) {
-		if counts[name] < 0 {
-			p.addf("party.%s: must not be negative, got %d", name, counts[name])
-		}
+	if cfg.PlanRange < 0 {
+		p.addf("party.plan_range: must not be negative, got %d", cfg.PlanRange)
 	}
 	ref(p, r.bundle.Moves, "party.move", "move", cfg.Move)
 	if follow, ok := ref(p, r.bundle.Actions, "party.follow_action", "action", cfg.FollowAction); ok &&

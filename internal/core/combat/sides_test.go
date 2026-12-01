@@ -93,18 +93,17 @@ func (f *field) members() []ecs.Entity {
 // creature is the sample creature nearest the party's first member.
 func (f *field) creature() ecs.Entity {
 	f.t.Helper()
-	positions := ecs.NewMap[comp.Pos](f.w.ECS)
-	from := positions.Get(f.members()[0]).At
+	from := cellOf(f.w, f.members()[0])
 	var found ecs.Entity
 	best := 0
-	query := ecs.NewFilter1[comp.Pos](f.w.ECS).Query()
-	for query.Next() {
-		if f.w.TemplateOf(query.Entity()) != "template.creature.moving_clay" {
+	for _, uid := range f.w.Space().Placed() {
+		e, _ := f.w.ByUID(uid)
+		if f.w.TemplateOf(e) != "template.creature.moving_clay" {
 			continue
 		}
-		distance := space.CellDistance(from, positions.Get(query.Entity()).At)
+		distance := space.CellDistance(from, cellOf(f.w, e))
 		if found.IsZero() || distance < best {
-			found, best = query.Entity(), distance
+			found, best = e, distance
 		}
 	}
 	if found.IsZero() {
@@ -116,9 +115,8 @@ func (f *field) creature() ecs.Entity {
 // moveParty places every member in a cell.
 func (f *field) moveParty(at api.Cell) {
 	f.t.Helper()
-	positions := ecs.NewMap[comp.Pos](f.w.ECS)
 	for _, m := range f.members() {
-		positions.Get(m).At = at
+		placeAt(f.t, f.w, m, at)
 	}
 }
 
@@ -162,11 +160,11 @@ func TestThereIsNoSightThroughRock(t *testing.T) {
 		b.Templates["template.creature.moving_clay"] = clay
 	})
 	creature := f.creature()
-	at := *ecs.NewMap[comp.Pos](f.w.ECS).Get(creature)
-	if at.At.Depth != 2 {
-		t.Fatalf("creature at depth %d, want 2: the soop under the hall", at.At.Depth)
+	at := cellOf(f.w, creature)
+	if at.Depth != 2 {
+		t.Fatalf("creature at depth %d, want 2: the soop under the hall", at.Depth)
 	}
-	above := api.Cell{Hex: at.At.Hex, Depth: 0}
+	above := api.Cell{Hex: at.Hex, Depth: 0}
 	f.moveParty(above)
 	for range 5 {
 		f.option("wait/event")
@@ -177,7 +175,7 @@ func TestThereIsNoSightThroughRock(t *testing.T) {
 	if has(f.events, always[api.AlertStarted]) {
 		t.Error("AlertStarted was published")
 	}
-	f.moveParty(api.Cell{Hex: api.Hex{Q: at.At.Hex.Q + 2, R: at.At.Hex.R}, Depth: 2})
+	f.moveParty(api.Cell{Hex: api.Hex{Q: at.Hex.Q + 2, R: at.Hex.R}, Depth: 2})
 	f.option("wait/event")
 	if !f.view().Party.Alert {
 		t.Error("no alert with the creature two cells away on its own level")
@@ -198,14 +196,14 @@ func TestTheAlertEndsAfterTheCalmSpell(t *testing.T) {
 			if tt.individual {
 				f.option("control/individual")
 			}
-			near := *ecs.NewMap[comp.Pos](f.w.ECS).Get(f.creature())
-			f.moveParty(api.Cell{Hex: api.Hex{Q: near.At.Hex.Q - 3, R: near.At.Hex.R}})
+			near := cellOf(f.w, f.creature())
+			f.moveParty(api.Cell{Hex: api.Hex{Q: near.Hex.Q - 3, R: near.Hex.R}})
 			f.option("wait/event")
 			f.option("wait/event")
 			if !f.view().Party.Alert {
 				t.Fatal("no alert beside the creature")
 			}
-			far := api.Cell{Hex: api.Hex{Q: near.At.Hex.Q - 12, R: near.At.Hex.R}}
+			far := api.Cell{Hex: api.Hex{Q: near.Hex.Q - 12, R: near.Hex.R}}
 			f.moveParty(far)
 			f.events = nil
 			calm := f.w.Content.Combat().CalmTicks
@@ -272,7 +270,7 @@ func TestLosingEveryVitalPartKillsABodyAndLeavesACorpse(t *testing.T) {
 	if look.Glyph != cfg.CorpseGlyph || look.Color != cfg.CorpseColor {
 		t.Errorf("corpse looks like %+v, want %q in %q", look, cfg.CorpseGlyph, cfg.CorpseColor)
 	}
-	if !ecs.NewMap[comp.Pos](f.w.ECS).Has(creature) {
+	if _, placed := f.w.Position(creature); !placed {
 		t.Error("the corpse left the map")
 	}
 	for range 40 {

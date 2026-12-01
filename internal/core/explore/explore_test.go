@@ -57,14 +57,14 @@ func (fx *fixture) view() api.View {
 	return v
 }
 
-// pos is where the body with the UID stands, read from components.
-func (fx *fixture) pos(uid api.UID) comp.Pos {
+// pos is where the body with the UID stands, read from the space.
+func (fx *fixture) pos(uid api.UID) api.Position {
 	fx.t.Helper()
-	e, ok := fx.w.ByUID(uid)
+	at, ok := fx.w.Space().Position(uid)
 	if !ok {
-		fx.t.Fatalf("no entity %d", uid)
+		fx.t.Fatalf("entity %d stands nowhere", uid)
 	}
-	return *ecs.NewMap[comp.Pos](fx.w.ECS).Get(e)
+	return api.Position{At: at}
 }
 
 func (fx *fixture) option(id string) api.Option {
@@ -287,7 +287,7 @@ func TestAnUnreachableLedgeDoesNotHideTheWallBesideIt(t *testing.T) {
 	leader := fx.view().Party.Members[0].UID
 	at := fx.pos(leader).At
 	h := api.Hex{Q: at.Hex.Q + 2, R: at.Hex.R}
-	sight, err := fx.w.Space().Visible(at, 6, 6)
+	sight, err := fx.w.Space().Visible(at, fx.w.Content.Party().Sight)
 	if err != nil || !slices.Contains(sight, api.Cell{Hex: h, Depth: -2}) {
 		t.Fatalf("the shelf at %v is not visible (%v); the test needs it in sight", h, err)
 	}

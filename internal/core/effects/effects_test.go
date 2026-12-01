@@ -74,7 +74,7 @@ func newFixture(t *testing.T) *fixture {
 
 func (fx *fixture) spawn(t *testing.T, controller string, q int) ecs.Entity {
 	t.Helper()
-	e, err := fx.w.Spawn("template.person.reaper", &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q}}})
+	e, err := fx.w.Spawn("template.person.reaper", new(api.Cell{Hex: api.Hex{Q: q}}))
 	if err != nil {
 		t.Fatal(err)
 	}

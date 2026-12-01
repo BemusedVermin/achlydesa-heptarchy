@@ -20,3 +20,8 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 // Cell is one hex-prism cell of the world.
 #Cell: kernel.#Cell
+
+// Position is where an entity stands.
+#Position: {
+	at: kernel.#Cell @go(At,Cell)
+}

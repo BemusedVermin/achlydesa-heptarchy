@@ -29,13 +29,13 @@ func (follower) Decide(w *gameworld.World, body ecs.Entity) error {
 	if !ok {
 		return nil
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !positions.Has(body) || !positions.Has(ahead) {
+	me, placed := w.Position(body)
+	them, aheadPlaced := w.Position(ahead)
+	if !placed || !aheadPlaced {
 		return nil
 	}
-	me, them := *positions.Get(body), *positions.Get(ahead)
 	m := w.Space()
-	if m == nil {
+	if !m.HasCells() {
 		return nil
 	}
 	move := partyMove(w)
@@ -43,15 +43,15 @@ func (follower) Decide(w *gameworld.World, body ecs.Entity) error {
 		last := trails.Get(ahead).Last
 		if dir, can, err := dirTo(w, me, last); err != nil {
 			return err
-		} else if can && last != them.At {
+		} else if can && last != them {
 			return stepTo(w, body, me, dir)
 		}
 	}
 	// Close enough already: the cell left behind is out of reach, but so is any reason to move.
-	if _, adjacent, err := dirTo(w, me, them.At); err != nil || adjacent {
+	if _, adjacent, err := dirTo(w, me, them); err != nil || adjacent {
 		return err
 	}
-	route, found, err := m.Path(me.At, them.At, move, nil, followPathNodes)
+	route, found, err := m.Path(me, them, move, nil, followPathNodes)
 	if err != nil || !found || len(route) < 2 {
 		return err
 	}
@@ -77,17 +77,17 @@ func memberAhead(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool) {
 }
 
 // dirTo finds the direction of the one step from a body's position that ends in the cell.
-func dirTo(w *gameworld.World, from comp.Pos, cell api.Cell) (api.Dir, bool, error) {
-	if w.Space() == nil {
+func dirTo(w *gameworld.World, from, cell api.Cell) (api.Dir, bool, error) {
+	if !w.Space().HasCells() {
 		return 0, false, nil
 	}
-	return w.Space().DirTo(from.At, cell, partyMove(w))
+	return w.Space().DirTo(from, cell, partyMove(w))
 }
 
 // stepTo steps the body one step in a direction, unless somebody stands there or the step is not
 // allowed, in which case it does nothing.
-func stepTo(w *gameworld.World, body ecs.Entity, from comp.Pos, dir api.Dir) error {
-	step, refusal, err := w.Space().Step(from.At, dir, partyMove(w))
+func stepTo(w *gameworld.World, body ecs.Entity, from api.Cell, dir api.Dir) error {
+	step, refusal, err := w.Space().Step(from, dir, partyMove(w))
 	if err != nil || refusal.Refused() {
 		return err
 	}

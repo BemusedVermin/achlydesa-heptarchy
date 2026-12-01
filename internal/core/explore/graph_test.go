@@ -6,23 +6,20 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
 // loadedOpenings lists every step out of a chunk the world's own map offers, chunk by chunk.
-func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]worldgen.ChunkOpening {
+func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]space.ChunkOpening {
 	ew.t.Helper()
 	move := ew.w.Content.Party().Move
 	bounds := ew.src.Bounds()
-	out := map[space.ChunkKey][]worldgen.ChunkOpening{}
+	out := map[space.ChunkKey][]space.ChunkOpening{}
 	for _, from := range ew.cells {
 		key := space.KeyOf(from)
 		if _, ok := out[key]; !ok {
-			out[key] = []worldgen.ChunkOpening{}
+			out[key] = []space.ChunkOpening{}
 		}
 		standable, err := ew.w.Space().Standable(from)
 		if err != nil {
@@ -39,13 +36,13 @@ func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]worldgen.ChunkOpeni
 			if to := step.To.Cell; !refusal.Refused() && space.KeyOf(to) != key && bounds.Contains(to) {
 				out[key] = append(
 					out[key],
-					worldgen.ChunkOpening{From: from, To: to, Cost: space.CellDistance(from, to)},
+					space.ChunkOpening{From: from, To: to, Cost: space.CellDistance(from, to)},
 				)
 			}
 		}
 	}
 	for _, openings := range out {
-		slices.SortFunc(openings, func(a, b worldgen.ChunkOpening) int {
+		slices.SortFunc(openings, func(a, b space.ChunkOpening) int {
 			return cmp.Or(
 				space.CompareKeys(space.KeyOf(a.To), space.KeyOf(b.To)),
 				space.CompareCells(a.From, b.From),
@@ -58,8 +55,7 @@ func (ew *exportWorld) loadedOpenings() map[space.ChunkKey][]worldgen.ChunkOpeni
 
 func (ew *exportWorld) checkGraphMatchesTheMap(seed uint64, when string) {
 	ew.t.Helper()
-	res := ecs.NewResource[worldgen.Graph](ew.w.ECS)
-	graph := res.Get()
+	graph := ew.w.Space().ChunkGraph()
 	loaded := ew.loadedOpenings()
 	keys := make([]space.ChunkKey, 0, len(loaded))
 	for key := range loaded {
@@ -75,9 +71,9 @@ func (ew *exportWorld) checkGraphMatchesTheMap(seed uint64, when string) {
 		if len(summary.Openings) == 0 && len(loaded[key]) == 0 {
 			continue
 		}
-		steps := make([]worldgen.ChunkOpening, len(summary.Openings))
+		steps := make([]space.ChunkOpening, len(summary.Openings))
 		for i, opening := range summary.Openings {
-			steps[i] = worldgen.ChunkOpening{From: opening.From, To: opening.To, Cost: opening.Cost}
+			steps[i] = space.ChunkOpening{From: opening.From, To: opening.To, Cost: opening.Cost}
 		}
 		if !reflect.DeepEqual(steps, loaded[key]) {
 			ew.t.Fatalf("seed %d %s: chunk %v has %d openings in the graph, %d on the map",
@@ -106,21 +102,21 @@ func TestTheGraphHasTheOpeningsOfTheLoadedChunksBeforeAndAfterAnExport(t *testin
 }
 
 func TestTheSameSeedAndExportCountGiveTheSameGraph(t *testing.T) {
-	graphOf := func() []worldgen.OpeningSummary {
+	graphOf := func() []space.OpeningSummary {
 		ew := newExportWorld(t, 1)
-		res := ecs.NewResource[worldgen.Graph](ew.w.ECS)
+		graph := ew.w.Space().ChunkGraph()
 		var keys []space.ChunkKey
 		for _, cell := range ew.cells {
 			if key := space.KeyOf(cell); !slices.Contains(keys, key) {
 				keys = append(keys, key)
 			}
 		}
-		if err := res.Get().Prepare(keys); err != nil {
+		if err := graph.Prepare(keys); err != nil {
 			t.Fatal(err)
 		}
-		out := make([]worldgen.OpeningSummary, len(keys))
+		out := make([]space.OpeningSummary, len(keys))
 		for i, key := range keys {
-			summary, err := res.Get().Summary(key)
+			summary, err := graph.Summary(key)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -23,7 +23,7 @@ func populateWorld(w *gameworld.World) error {
 	}
 	minds := ecs.NewMap[comp.Mind](w.ECS)
 	for _, spawn := range spawns {
-		body, err := w.Spawn(spawn.Template, &comp.Pos{At: spawn.Cell})
+		body, err := w.Spawn(spawn.Template, &spawn.Cell)
 		if err != nil {
 			return fmt.Errorf("explore: populate: spawn %q at %v: %w", spawn.Template, spawn.Cell, err)
 		}

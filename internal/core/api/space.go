@@ -20,3 +20,8 @@ const DirCount = kernel.DirCount
 
 // Cell is one hex-prism cell of the world.
 type Cell = kernel.Cell
+
+// Position is where an entity stands.
+type Position struct {
+	At Cell `json:"at"`
+}

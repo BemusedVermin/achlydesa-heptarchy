@@ -102,7 +102,7 @@ func newMindFixture(t *testing.T, thinkers int) *mindFixture {
 }
 
 func (fx *mindFixture) spawn(w *gameworld.World, thinkers int) error {
-	at := &comp.Pos{At: api.Cell{Hex: api.Hex{Q: 5, R: 40}, Depth: 3}}
+	at := new(api.Cell{Hex: api.Hex{Q: 5, R: 40}, Depth: 3})
 	well, err := w.Spawn("template.source.well", at)
 	if err != nil {
 		return err

@@ -14,7 +14,7 @@ import (
 )
 
 // Spawner adds the components for one template field. Spawners run in registration order, after
-// the store has given the entity its UID and its template's declared fields, and after Pos.
+// the store has given the entity its UID and its template's declared fields, and after the position.
 type Spawner struct {
 	Name  string
 	Apply func(w *World, e ecs.Entity, t content.Template) error
@@ -22,12 +22,11 @@ type Spawner struct {
 
 // mappers caches the Ark component maps spawning uses.
 type mappers struct {
-	pos   *ecs.Map[comp.Pos]
 	party *ecs.Map[comp.Party]
 }
 
 func newMappers(world *ecs.World) *mappers {
-	return &mappers{pos: ecs.NewMap[comp.Pos](world), party: ecs.NewMap[comp.Party](world)}
+	return &mappers{party: ecs.NewMap[comp.Party](world)}
 }
 
 // RegisterSpawner adds a spawner to run after those already registered. Names must be unique.
@@ -44,10 +43,10 @@ func (w *World) RegisterSpawner(s Spawner) error {
 	return nil
 }
 
-// Spawn builds an entity from a template: a new UID and the template's declared fields, Pos when at
-// is not nil, then whatever the spawners add. If a spawner fails, the entity is removed again and
-// the error returned.
-func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) {
+// Spawn builds an entity from a template: a new UID and the template's declared fields, a position
+// in space when at is not nil, then whatever the spawners add. If a spawner fails, the entity is
+// removed again and the error returned.
+func (w *World) Spawn(template api.ContentID, at *api.Cell) (ecs.Entity, error) {
 	if w.Content == nil {
 		return ecs.Entity{}, errors.New("gameworld: spawn: world has no content")
 	}
@@ -60,7 +59,10 @@ func (w *World) Spawn(template api.ContentID, at *comp.Pos) (ecs.Entity, error) 
 		return ecs.Entity{}, err
 	}
 	if at != nil {
-		w.maps.pos.Add(e, at)
+		if err := w.space.Place(w.UIDOf(e), *at); err != nil {
+			w.Despawn(e)
+			return ecs.Entity{}, fmt.Errorf("gameworld: spawn %q: %w", template, err)
+		}
 	}
 	for _, spawner := range w.spawners {
 		if err := spawner.Apply(w, e, def); err != nil {
@@ -111,6 +113,7 @@ func (w *World) Despawn(e ecs.Entity) {
 		w.Store().Despawn(uid)
 		delete(w.byUID, uid)
 		w.uids[e.ID()] = 0
+		w.space.Remove(uid)
 	}
 	w.ECS.RemoveEntity(e)
 }

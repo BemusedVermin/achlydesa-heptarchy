@@ -108,13 +108,12 @@ func (ew *exportWorld) placeMembersInDeep() {
 		ew.t.Skipf("only %d deep chunks have room to stand", len(keys))
 	}
 	ew.home, ew.deep = keys[0], keys[1]
-	positions := ecs.NewMap[comp.Pos](ew.w.ECS)
 	party, _ := anatomy.ControlledParty(ew.w)
 	members := anatomy.Members(ew.w, party)
 	for i, member := range members {
-		positions.Get(member).At = candidates[ew.home][i]
+		placeAt(ew.t, ew.w, member, candidates[ew.home][i])
 	}
-	creature, err := ew.w.Spawn("template.creature.moving_clay", &comp.Pos{At: candidates[ew.deep][0]})
+	creature, err := ew.w.Spawn("template.creature.moving_clay", new(candidates[ew.deep][0]))
 	if err != nil {
 		ew.t.Fatal(err)
 	}
@@ -148,7 +147,7 @@ func (ew *exportWorld) terrain() []api.ContentID {
 	ew.t.Helper()
 	out := make([]api.ContentID, len(ew.cells))
 	for i, cell := range ew.cells {
-		terrain, err := ew.w.Space().At(cell)
+		terrain, err := ew.w.Space().TerrainAt(cell)
 		if err != nil {
 			ew.t.Fatal(err)
 		}
@@ -159,18 +158,9 @@ func (ew *exportWorld) terrain() []api.ContentID {
 
 func (ew *exportWorld) bodies() []api.Cell {
 	var out []api.Cell
-	query := ecs.NewFilter1[comp.Pos](ew.w.ECS).Query()
-	byUID := map[api.UID]api.Cell{}
-	for query.Next() {
-		byUID[ew.w.UIDOf(query.Entity())] = query.Get().At
-	}
-	uids := make([]api.UID, 0, len(byUID))
-	for uid := range byUID {
-		uids = append(uids, uid)
-	}
-	slices.Sort(uids)
-	for _, uid := range uids {
-		out = append(out, byUID[uid])
+	for _, uid := range ew.w.Space().Placed() {
+		at, _ := ew.w.Space().Position(uid)
+		out = append(out, at)
 	}
 	return out
 }
@@ -235,7 +225,7 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 	if len(members) == 0 {
 		t.Fatal("no party member")
 	}
-	start := ecs.NewMap[comp.Pos](ew.w.ECS).Get(members[0]).At
+	start := cellOf(ew.w, members[0])
 	if !ew.routeToPlace(start) {
 		t.Errorf("no route from the party at %v to any place", start)
 	}
@@ -299,15 +289,11 @@ func TestExportOpensAClosedChamber(t *testing.T) {
 	for _, seed := range []uint64{1, 2, 3} {
 		ew := newExportWorld(t, seed)
 		var members []api.Cell
-		query := ecs.NewFilter1[comp.Pos](ew.w.ECS).Query()
-		for query.Next() {
-			if _, member := anatomy.PartyOf(ew.w, query.Entity()); !member {
-				continue
-			}
-			pos := query.Get()
-			members = append(members, pos.At)
+		party, _ := anatomy.ControlledParty(ew.w)
+		for _, member := range anatomy.Members(ew.w, party) {
+			members = append(members, cellOf(ew.w, member))
 		}
-		floor, err := ew.w.Space().At(space.Prisms{}.Below(members[0]).Cell)
+		floor, err := ew.w.Space().TerrainAt(space.Prisms{}.Below(members[0]).Cell)
 		if err != nil {
 			t.Fatal(err)
 		}

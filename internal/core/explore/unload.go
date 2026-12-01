@@ -4,10 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -54,10 +51,11 @@ func unloadFar(w *gameworld.World) {
 // memberChunks lists the chunk of every party member that stands somewhere.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		if _, ok := anatomy.PartyOf(w, query.Entity()); ok {
-			out = append(out, space.KeyOf(query.Get().At))
+	for _, uid := range w.Space().Placed() {
+		e, _ := w.ByUID(uid)
+		if _, member := anatomy.PartyOf(w, e); member {
+			at, _ := w.Position(e)
+			out = append(out, space.KeyOf(at))
 		}
 	}
 	return out

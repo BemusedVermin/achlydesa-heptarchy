@@ -28,7 +28,7 @@ type World struct {
 	Commands *Commands
 	Views    *Views
 	Codec    *api.Codec
-	// space is the world's cells: nil until BuildSpace.
+	// space is the world's cells and positions. It has no cells until BuildSpace.
 	space *space.Space
 	// Content is the loaded content; game.New sets it.
 	Content *content.Registry
@@ -47,15 +47,30 @@ type World struct {
 	uids  []api.UID
 }
 
-// Space returns the world's cells, or nil when content has built none. Every change to a cell goes
-// through its methods.
+// Space returns the world's cells and positions. Before BuildSpace it has positions but no cells
+// ([space.Space.HasCells]). Every change to a cell or a position goes through its methods.
 func (w *World) Space() *space.Space { return w.space }
 
-// BuildSpace replaces the world's cells with a space that loads chunks from src on first use and
-// resolves terrain and move profile IDs through the world's content.
+// BuildSpace replaces the world's cells with ones loaded from src on first use, keeping every
+// position. The space resolves terrain, move and sight profile IDs through the world's content.
 func (w *World) BuildSpace(src space.Source, topo space.Topology) *space.Space {
-	w.space = space.New(src, topo, catalog{w})
+	w.space.Reset(src, topo)
 	return w.space
+}
+
+// Position is the cell the entity is in.
+func (w *World) Position(e ecs.Entity) (api.Cell, bool) {
+	return w.space.Position(w.UIDOf(e))
+}
+
+// Place puts the entity at a cell through the space, which fails for an entity with no UID.
+func (w *World) Place(e ecs.Entity, at api.Cell) error {
+	return w.space.Place(w.UIDOf(e), at)
+}
+
+// Unplace takes the entity out of space.
+func (w *World) Unplace(e ecs.Entity) {
+	w.space.Remove(w.UIDOf(e))
 }
 
 // catalog resolves the space's IDs through the world's content as it is at each call, so a content
@@ -72,6 +87,8 @@ func (c catalog) TerrainOf(id api.ContentID) (space.Terrain, bool) {
 
 func (c catalog) MoveOf(id api.ContentID) (space.MoveProfile, bool) { return c.w.Content.Move(id) }
 
+func (c catalog) SightOf(id api.ContentID) (space.SightProfile, bool) { return c.w.Content.Sight(id) }
+
 // NewWorld returns an empty world whose random streams derive from seed.
 func NewWorld(seed uint64) *World {
 	w := &World{
@@ -84,6 +101,7 @@ func NewWorld(seed uint64) *World {
 		Views:    NewViews(),
 		Codec:    api.NewCodec(),
 	}
+	w.space = space.New(nil, space.Prisms{}, catalog{w})
 	comp.Register(w.ECS)
 	w.maps = newMappers(w.ECS)
 	w.byUID = map[api.UID]ecs.Entity{}

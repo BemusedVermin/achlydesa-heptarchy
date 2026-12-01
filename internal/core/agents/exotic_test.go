@@ -45,12 +45,12 @@ func TestATamedClayConsumesACorpseForItsDrive(t *testing.T) {
 	const tamed = api.ContentID("template.creature.tamed_clay")
 	var clay, beast api.UID
 	g, w := familyGame(t, nil, []api.ContentID{tamed}, func(w *gameworld.World, here, there api.Cell) error {
-		body, err := w.Spawn(tamed, &comp.Pos{At: here})
+		body, err := w.Spawn(tamed, &here)
 		if err != nil {
 			return err
 		}
 		clay = w.UIDOf(body)
-		other, err := w.Spawn(beastTemplate, &comp.Pos{At: there})
+		other, err := w.Spawn(beastTemplate, &there)
 		beast = w.UIDOf(other)
 		return err
 	})

@@ -213,18 +213,20 @@ func livingOnly(w *gameworld.World, e ecs.Entity) []ecs.Entity {
 	return nil
 }
 
-// bodiesInSight lists the bodies (entities on the timeline with a position) standing in a cell the
-// viewer can see, the viewer itself included. Sight is space.Visible out to the party's sight
-// radius, and as many depths up and down, until content says otherwise.
+// bodiesInSight lists, in UID order, the bodies (entities on the timeline with a position) standing
+// in a cell the viewer can see by the content's selector sight, the viewer itself included.
 func bodiesInSight(w *gameworld.World, viewer ecs.Entity) ([]ecs.Entity, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	m := w.Space()
-	if !w.Alive(viewer) || !positions.Has(viewer) || m == nil {
+	from, placed := w.Position(viewer)
+	if !w.Alive(viewer) || !placed || !m.HasCells() {
 		return nil, nil
 	}
-	from := positions.Get(viewer)
-	radius := w.Content.Party().SightRadius
-	cells, err := m.Visible(from.At, radius, w.Content.Party().SightDepth)
+	id := w.Content.Combat().SelectorSight
+	sight, err := m.Sight(id)
+	if err != nil {
+		return nil, fmt.Errorf("effects: sight: %w", err)
+	}
+	cells, err := m.Visible(from, id)
 	if err != nil {
 		return nil, fmt.Errorf("effects: sight: %w", err)
 	}
@@ -232,12 +234,12 @@ func bodiesInSight(w *gameworld.World, viewer ecs.Entity) ([]ecs.Entity, error) 
 	for _, cell := range cells {
 		seen[cell] = true
 	}
+	actors := ecs.NewMap[comp.Actor](w.ECS)
 	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
-	for query.Next() {
-		pos, _ := query.Get()
-		if seen[pos.At] {
-			out = append(out, query.Entity())
+	for uid := range m.Within(from, sight.Radius, sight.Depth) {
+		body, ok := w.ByUID(uid)
+		if at, _ := m.Position(uid); ok && actors.Has(body) && seen[at] {
+			out = append(out, body)
 		}
 	}
 	return out, nil

@@ -42,7 +42,7 @@ func Wake(w *gameworld.World) error {
 	party, _ := anatomy.ControlledParty(w)
 	place := *ecs.NewMap[comp.RestPlace](w.ECS).Get(party)
 	m := w.Space()
-	if m == nil {
+	if !m.HasCells() {
 		return errors.New("explore: wake: the world has no cells")
 	}
 	dead := ecs.NewMap[comp.Dead](w.ECS)
@@ -50,10 +50,11 @@ func Wake(w *gameworld.World) error {
 	parts := ecs.NewMap[comp.Part](w.ECS)
 	actors := ecs.NewMap[comp.Actor](w.ECS)
 	taken := map[api.Cell]bool{}
-	occupied := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
-	for occupied.Next() {
-		pos, _ := occupied.Get()
-		taken[pos.At] = true
+	for _, uid := range m.Placed() {
+		if e, ok := w.ByUID(uid); ok && actors.Has(e) {
+			at, _ := m.Position(uid)
+			taken[at] = true
+		}
 	}
 	var woke []ecs.Entity
 	for _, member := range membersOf(w, party) {
@@ -65,8 +66,9 @@ func Wake(w *gameworld.World) error {
 			return fmt.Errorf("explore: wake: %w", err)
 		}
 		taken[at] = true
-		pos := comp.Pos{At: at}
-		gameworld.Put(w, member, pos)
+		if err := w.Place(member, at); err != nil {
+			return fmt.Errorf("explore: wake: %w", err)
+		}
 		gameworld.Put(w, member, comp.Trail{Last: at})
 		if !downed.Has(member) {
 			continue

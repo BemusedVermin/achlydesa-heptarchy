@@ -79,9 +79,9 @@ func scoreOf(w *gameworld.World, actor ecs.Entity, in actions.Intent) (float64, 
 			w, inventory.HolderOf(w, actor), w.UIDOf(in.TargetPart), w.Content.Combat().MaterialClaim,
 		)
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if positions.Has(actor) && positions.Has(in.Target) {
-		env.Height = positions.Get(in.Target).At.Depth - positions.Get(actor).At.Depth
+	from, actorPlaced := w.Position(actor)
+	if to, targetPlaced := w.Position(in.Target); actorPlaced && targetPlaced {
+		env.Height = to.Depth - from.Depth
 	}
 	return w.Content.AIScore(env)
 }
@@ -159,11 +159,10 @@ func scoredChooser(w *gameworld.World) (Chooser, bool) {
 
 // nearestHostile finds the visible hostile closest by hex distance plus depth difference, then UID.
 func nearestHostile(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !positions.Has(body) {
+	from, placed := w.Position(body)
+	if !placed {
 		return ecs.Entity{}, false, nil
 	}
-	from := *positions.Get(body)
 	seen, err := seenCells(w, from)
 	if err != nil {
 		return ecs.Entity{}, false, err
@@ -172,11 +171,11 @@ func nearestHostile(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool, erro
 	bestDistance := 0
 	// In UID order, so the first of equals wins.
 	for _, other := range hostileCandidates(w) {
-		pos := positions.Get(other)
-		if !seen[pos.At] || !anatomy.Hostile(w, body, other) {
+		at, _ := w.Position(other)
+		if !seen[at] || !anatomy.Hostile(w, body, other) {
 			continue
 		}
-		distance := space.CellDistance(from.At, pos.At)
+		distance := space.CellDistance(from, at)
 		if best.IsZero() || distance < bestDistance {
 			best, bestDistance = other, distance
 		}
@@ -187,18 +186,18 @@ func nearestHostile(w *gameworld.World, body ecs.Entity) (ecs.Entity, bool, erro
 // stepToward takes the step along the path to the prey, when the step action is startable.
 func stepToward(w *gameworld.World, body, prey ecs.Entity, startable []actions.Intent) error {
 	stepID := w.Content.Combat().StepAction
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	from, to := *positions.Get(body), *positions.Get(prey)
+	from, _ := w.Position(body)
+	to, _ := w.Position(prey)
 	m := w.Space()
-	if m == nil {
+	if !m.HasCells() {
 		return nil
 	}
 	move := w.Content.Party().Move
-	route, found, err := m.Path(from.At, to.At, move, nil, huntPathNodes)
+	route, found, err := m.Path(from, to, move, nil, huntPathNodes)
 	if err != nil || !found || len(route) < 2 {
 		return err
 	}
-	dir, can, err := m.DirTo(from.At, route[1], move)
+	dir, can, err := m.DirTo(from, route[1], move)
 	if err != nil || !can {
 		return err
 	}

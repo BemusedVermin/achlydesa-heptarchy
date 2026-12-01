@@ -13,6 +13,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
 	// Moves are the move profiles bodies step by ("move." IDs).
 	moves: {[string]: #MoveProfile} @go(Moves,map[string]MoveProfile)
+
+	// Sights are the sight profiles bodies see by ("sight." IDs).
+	sights: {[string]: #SightProfile} @go(Sights,map[string]SightProfile)
 	text: {[string]: string} @go(Text,map[string]string)
 	calendar: #Calendar @go(Calendar)
 	templates: {[string]: #Template} @go(Templates,map[string]Template)
@@ -217,9 +220,8 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// around its template's typical weight. Required when any template lists drives.
 	weight?: string @go(Weight)
 
-	// SightRadius and SightDepth are how far an agent sees, in hexes and in depths.
-	sight_radius: int @go(SightRadius)
-	sight_depth:  int @go(SightDepth)
+	// Sight is the sight profile ("sight." ID) an agent sees by.
+	sight: kernel.#ContentID @go(Sight)
 
 	// AtClaim is the claim ("claim." ID) an agent records for where it saw a body, and DeadClaim the
 	// one for seeing it dead. Empty means that sighting is not recorded.
@@ -252,7 +254,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	keep_bonus?: float64 @go(KeepBonus)
 
 	// HostileTicks is how many ticks after seeing a body an agent still believes it is near, while the
-	// agent stands within sight_radius of where it was seen. Zero means no hostile is ever believed near.
+	// agent stands within its sight radius of where it was seen. Zero means no hostile is ever believed near.
 	hostile_ticks?: int @go(HostileTicks)
 
 	// ThinkTicks is how many ticks pass between an agent's choices of goal. It must be at least 1
@@ -562,16 +564,20 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	max_drop: int @go(MaxDrop)
 }
 
+// SightProfile is how far a body sees: Radius hexes across, and Depth depths up and down. Opaque
+// terrain blocks it.
+#SightProfile: {
+	radius: int @go(Radius)
+	depth:  int @go(Depth)
+}
+
 // PartyConfig holds the numbers every party shares.
 #PartyConfig: {
 	// Slots is how many fighters fight at a time.
 	slots: int @go(Slots)
 
-	// SightRadius is in hexes.
-	sight_radius: int @go(SightRadius)
-
-	// SightDepth is how many cells up and down the party sees.
-	sight_depth: int @go(SightDepth)
+	// Sight is the sight profile ("sight." ID) the party sees by.
+	sight: kernel.#ContentID @go(Sight)
 
 	// PlanRange is how many steps of walking from the focus the plan view draws reachable floor.
 	plan_range: int @go(PlanRange)
@@ -608,9 +614,12 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// StillTicks is how long a creature with no mind of its own keeps still before it looks again.
 	still_ticks: int64 @go(StillTicks)
 
-	// SightRadius and SightDepth are how far a member looks for hostiles, in hexes and in depths.
-	sight_radius: int @go(SightRadius)
-	sight_depth:  int @go(SightDepth)
+	// Sight is the sight profile ("sight." ID) a member looks for hostiles by, and the bodies view
+	// shows what it sees.
+	sight: kernel.#ContentID @go(Sight)
+
+	// SelectorSight is the sight profile the body selectors (allies, enemies, witnesses, ...) see by.
+	selector_sight: kernel.#ContentID @go(SelectorSight)
 
 	// CorpseGlyph and CorpseColor are how a dead body is drawn.
 	corpse_glyph: string @go(CorpseGlyph)

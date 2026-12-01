@@ -357,17 +357,17 @@ func runRecruits(w *gameworld.World) error {
 func checkRob(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 	w := ctx.World
 	party, ok := anatomy.PartyOf(w, ctx.Source)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !ok || !positions.Has(ctx.Source) {
+	from, placed := w.Position(ctx.Source)
+	if !ok || !placed {
 		return false, api.Text{ID: notInPartyReason}
 	}
 	dead := ecs.NewMap[comp.Dead](w.ECS)
 	for _, member := range anatomy.Members(w, party) {
-		if member == ctx.Source || dead.Has(member) || !positions.Has(member) ||
-			anatomy.Hostile(w, ctx.Source, member) {
+		at, memberPlaced := w.Position(member)
+		if member == ctx.Source || dead.Has(member) || !memberPlaced || anatomy.Hostile(w, ctx.Source, member) {
 			continue
 		}
-		if space.CellDistance(positions.Get(ctx.Source).At, positions.Get(member).At) <= 1 {
+		if space.CellDistance(from, at) <= 1 {
 			return true, api.Text{}
 		}
 	}

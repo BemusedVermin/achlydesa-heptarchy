@@ -6,11 +6,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 )
 
-// Pos is where an entity is.
-type Pos struct {
-	At api.Cell `json:"at"`
-}
-
 // Party is what a whole party shares. It sits on the party entity, which has no position.
 type Party struct {
 	// Fighters at a time, copied from content at spawn
@@ -138,7 +133,6 @@ type Reattached struct{}
 // restored from a save needs each type registered before it can read the components, and a fixed
 // order keeps component IDs the same in every world.
 func Register(world *ecs.World) {
-	ecs.ComponentID[Pos](world)
 	ecs.ComponentID[Party](world)
 	ecs.ComponentID[Trail](world)
 	ecs.ComponentID[Actor](world)

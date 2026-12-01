@@ -95,7 +95,7 @@ func TestAPieceStampsAtAnOffsetAndARotationWithItsMarksMapped(t *testing.T) {
 			for cell, want := range map[api.Cell]api.ContentID{
 				test.wall: "terrain.packed_clay", test.spot: "terrain.air", test.door: "terrain.air",
 			} {
-				if got, err := world.At(cell); err != nil || got.ID != want {
+				if got, err := world.TerrainAt(cell); err != nil || got.ID != want {
 					t.Errorf("At(%v) = %q, %v; want %q", cell, got.ID, err, want)
 				}
 				if !src.Covers(cell) {

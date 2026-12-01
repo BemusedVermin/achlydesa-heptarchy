@@ -67,24 +67,24 @@ func Install(w *gameworld.World) error {
 
 // positioned returns the body's position and the world's cells. A body with no position, or a world with
 // no cells (test fixtures), reports false and steps in place.
-func positioned(w *gameworld.World, body ecs.Entity) (*comp.Pos, *space.Space, bool) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if w.Space() == nil || !w.Alive(body) || !positions.Has(body) {
-		return nil, nil, false
+func positioned(w *gameworld.World, body ecs.Entity) (api.Cell, *space.Space, bool) {
+	at, placed := w.Position(body)
+	if !w.Space().HasCells() || !w.Alive(body) || !placed {
+		return api.Cell{}, nil, false
 	}
-	return positions.Get(body), w.Space(), true
+	return at, w.Space(), true
 }
 
 // checkStep fails with the reason the move profile offers no step that way.
 func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
-	pos, m, ok := positioned(ctx.World, ctx.Source)
+	at, m, ok := positioned(ctx.World, ctx.Source)
 	if !ok {
 		return true, api.Text{}
 	}
-	if ctx.Dir == nil || !m.IsLoaded(space.KeyOf(pos.At)) {
+	if ctx.Dir == nil || !m.IsLoaded(space.KeyOf(at)) {
 		return false, bump()
 	}
-	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
+	step, refusal, err := m.Step(at, *ctx.Dir, partyMove(ctx.World))
 	if err != nil {
 		return false, api.Text{ID: "text.explore.broken", Args: map[string]string{"error": err.Error()}}
 	}
@@ -99,11 +99,11 @@ func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 
 // confirmStep asks before a drop.
 func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
-	pos, m, ok := positioned(ctx.World, ctx.Source)
+	at, m, ok := positioned(ctx.World, ctx.Source)
 	if !ok || ctx.Dir == nil {
 		return api.Text{}
 	}
-	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(ctx.World))
+	step, refusal, err := m.Step(at, *ctx.Dir, partyMove(ctx.World))
 	if err != nil || refusal.Refused() || step.Kind != space.StepDrop {
 		return api.Text{}
 	}
@@ -147,13 +147,13 @@ func reverse(kind string) string {
 // swapWith moves other into the cell the source just left, and publishes the move. The source has
 // already moved to dest.
 func swapWith(w *gameworld.World, other ecs.Entity, from, dest api.Cell, kind string) error {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	pos := positions.Get(other)
-	pos.At = from
+	if err := w.Place(other, from); err != nil {
+		return err
+	}
 	setTrail(w, other, dest)
 	w.Bus.Publish(api.Moved{Source: w.UIDOf(other), From: dest, To: from, Kind: reverse(kind)})
 	party, _ := anatomy.PartyOf(w, other)
-	cells, err := sightOf(w, *pos)
+	cells, err := sightOf(w, from)
 	if err != nil {
 		return err
 	}
@@ -173,14 +173,14 @@ var moveKinds = map[space.StepKind]string{
 // paying after lets a body step out of reach of a swing that has not landed yet.
 func applyStep(ctx *effects.Context, _ effects.Params) error {
 	w := ctx.World
-	pos, m, ok := positioned(w, ctx.Source)
+	from, m, ok := positioned(w, ctx.Source)
 	if !ok {
 		return nil
 	}
 	if ctx.Dir == nil {
 		return errors.New("explore: step needs a direction")
 	}
-	step, refusal, err := m.Step(pos.At, *ctx.Dir, partyMove(w))
+	step, refusal, err := m.Step(from, *ctx.Dir, partyMove(w))
 	switch {
 	case err != nil:
 		return fmt.Errorf("explore: step: %w", err)
@@ -191,13 +191,15 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 	if occupied && !swappable {
 		return errors.New("explore: step is blocked by a body")
 	}
-	from := pos.At
-	pos.At = step.To.Cell
+	to := step.To.Cell
+	if err := w.Place(ctx.Source, to); err != nil {
+		return fmt.Errorf("explore: step: %w", err)
+	}
 	setTrail(w, ctx.Source, from)
 	actor := w.UIDOf(ctx.Source)
-	w.Bus.Publish(api.Moved{Source: actor, From: from, To: pos.At, Kind: moveKinds[step.Kind]})
+	w.Bus.Publish(api.Moved{Source: actor, From: from, To: to, Kind: moveKinds[step.Kind]})
 	if occupied {
-		if err := swapWith(w, other, from, pos.At, moveKinds[step.Kind]); err != nil {
+		if err := swapWith(w, other, from, to, moveKinds[step.Kind]); err != nil {
 			return err
 		}
 	}
@@ -206,13 +208,13 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 	}
 	party, member := anatomy.PartyOf(w, ctx.Source)
 	if member {
-		cells, err := sightOf(w, *pos)
+		cells, err := sightOf(w, to)
 		if err != nil {
 			return err
 		}
 		markSeen(w, party, cells)
 	}
-	cost, err := stepCost(w, ctx.Source, m, pos.At, step.Kind)
+	cost, err := stepCost(w, ctx.Source, m, to, step.Kind)
 	if err != nil {
 		return err
 	}
@@ -235,7 +237,7 @@ func applyStep(ctx *effects.Context, _ effects.Params) error {
 func stepCost(w *gameworld.World, body ecs.Entity, m *space.Space, to api.Cell, kind space.StepKind) (int64, error) {
 	var cost int64
 	if floor, local := m.Topology().Below(to), true; local {
-		terrain, err := m.At(floor.Cell)
+		terrain, err := m.TerrainAt(floor.Cell)
 		if err != nil {
 			return 0, err
 		}
@@ -265,15 +267,14 @@ func visibleBody(w *gameworld.World, body ecs.Entity) bool {
 	if _, member := anatomy.PartyOf(w, body); member {
 		return true
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	party, ok := anatomy.ControlledParty(w)
-	if !ok || !w.Alive(body) || !positions.Has(body) {
+	at, placed := w.Position(body)
+	if !ok || !w.Alive(body) || !placed {
 		return false
 	}
 	sight, err := partySight(w, party)
 	if err != nil {
 		return false
 	}
-	pos := positions.Get(body)
-	return sight[pos.At]
+	return sight[at]
 }

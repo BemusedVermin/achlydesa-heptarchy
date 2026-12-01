@@ -8,7 +8,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
@@ -52,15 +51,8 @@ func familyGame(
 			return spawn(w, here, there)
 		}
 	})
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		if _, member := anatomy.PartyOf(w, query.Entity()); !member {
-			continue
-		}
-		pos := query.Get()
-		pos.At = base
-		pos.At.Hex.R += 24
-	}
+	base.Hex.R += 24
+	placeParty(t, w, base)
 	return g, w
 }
 
@@ -85,12 +77,12 @@ func waitFor(t *testing.T, g *game.Game, limit int, what string, done func(seen 
 func TestMovingClayWalksToACorpseItSawAndConsumesIt(t *testing.T) {
 	var clay, beast api.UID
 	g, w := familyGame(t, nil, []api.ContentID{clayTemplate}, func(w *gameworld.World, here, there api.Cell) error {
-		body, err := w.Spawn(clayTemplate, &comp.Pos{At: here})
+		body, err := w.Spawn(clayTemplate, &here)
 		if err != nil {
 			return err
 		}
 		clay = w.UIDOf(body)
-		other, err := w.Spawn(beastTemplate, &comp.Pos{At: there})
+		other, err := w.Spawn(beastTemplate, &there)
 		beast = w.UIDOf(other)
 		return err
 	})
@@ -144,7 +136,7 @@ func TestARemnantMovesToGroundItBelievesUndecayed(t *testing.T) {
 		b.Geographies["geography.deep"] = geography
 	}, []api.ContentID{remnantTemplate}, func(w *gameworld.World, here, _ api.Cell) error {
 		promised = farCell(t, w, here)
-		body, err := w.Spawn(remnantTemplate, &comp.Pos{At: here})
+		body, err := w.Spawn(remnantTemplate, &here)
 		remnant = w.UIDOf(body)
 		return err
 	})
@@ -155,19 +147,19 @@ func TestARemnantMovesToGroundItBelievesUndecayed(t *testing.T) {
 	})
 	ecs.NewMap[comp.Drives](w.ECS).Get(body).Levels["drive.old_ground"] = 3
 	waitFor(t, g, 300, "the remnant never reached the ground it believed undecayed", func([]api.Event) bool {
-		return ecs.NewMap[comp.Pos](w.ECS).Get(body).At == promised
+		return cellOf(w, body) == promised
 	})
 }
 
 func TestHostileFamiliesFightWhenTheyMeet(t *testing.T) {
 	var clay, beast api.UID
 	g, _ := familyGame(t, nil, nil, func(w *gameworld.World, here, there api.Cell) error {
-		body, err := w.Spawn(clayTemplate, &comp.Pos{At: here})
+		body, err := w.Spawn(clayTemplate, &here)
 		if err != nil {
 			return err
 		}
 		clay = w.UIDOf(body)
-		other, err := w.Spawn(beastTemplate, &comp.Pos{At: there})
+		other, err := w.Spawn(beastTemplate, &there)
 		beast = w.UIDOf(other)
 		return err
 	})

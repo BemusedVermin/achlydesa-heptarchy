@@ -113,7 +113,7 @@ func newFixture(t *testing.T, seed uint64, o opts) *fixture {
 	fx := &fixture{t: t}
 	fx.cfg = game.Config{Seed: seed, Content: reg, Spawn: func(w *gameworld.World) error {
 		fx.arms = nil
-		at := func(q int) *comp.Pos { return &comp.Pos{At: api.Cell{Hex: api.Hex{Q: q}}} }
+		at := func(q int) *api.Cell { return &api.Cell{Hex: api.Hex{Q: q}} }
 		var err error
 		if fx.fighter, err = w.Spawn("template.test.fighter", at(0)); err != nil {
 			return err
@@ -333,7 +333,7 @@ func TestWindupLandsLaterAndMissesWhenTargetLeaves(t *testing.T) {
 	if fx.hits != 0 {
 		t.Fatalf("hits = %d before the windup ended", fx.hits)
 	}
-	ecs.NewMap[comp.Pos](fx.w.ECS).Get(fx.dummy).At.Hex = api.Hex{Q: 9}
+	placeAt(t, fx.w, fx.dummy, api.Cell{Hex: api.Hex{Q: 9}, Depth: cellOf(fx.w, fx.dummy).Depth})
 	events := fx.wait(3)
 	missed, ok := find[api.ActionMissed](events)
 	if !ok {

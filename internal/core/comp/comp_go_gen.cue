@@ -6,11 +6,6 @@ package comp
 
 import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 
-// Pos is where an entity is.
-#Pos: {
-	at: kernel.#Cell @go(At,api.Cell)
-}
-
 // Party is what a whole party shares. It sits on the party entity, which has no position.
 #Party: {
 	// Fighters at a time, copied from content at spawn

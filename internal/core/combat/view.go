@@ -24,17 +24,13 @@ const bodiesView = "combat.bodies"
 const unknownMaterial = "?"
 
 // seenCells is the set of cells a body at a position sees, by the alert's sight.
-func seenCells(w *gameworld.World, from comp.Pos) (map[api.Cell]bool, error) {
-	cfg := w.Content.Combat()
+func seenCells(w *gameworld.World, from api.Cell) (map[api.Cell]bool, error) {
 	m := w.Space()
-	if m == nil {
-		return nil, nil
-	}
 	// A body in an unloaded chunk sees nothing: looking would load the ground of every creature in the world.
-	if !m.IsLoaded(space.KeyOf(from.At)) {
+	if !m.IsLoaded(space.KeyOf(from)) {
 		return nil, nil
 	}
-	cells, err := m.Visible(from.At, cfg.SightRadius, cfg.SightDepth)
+	cells, err := m.Visible(from, w.Content.Combat().Sight)
 	if err != nil {
 		return nil, fmt.Errorf("combat: sight: %w", err)
 	}
@@ -48,23 +44,22 @@ func seenCells(w *gameworld.World, from comp.Pos) (map[api.Cell]bool, error) {
 // visibleBodies lists the standing bodies any living member of the party sees, and the whole party,
 // by UID.
 func visibleBodies(w *gameworld.World, party ecs.Entity) ([]ecs.Entity, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	chosen := map[ecs.Entity]bool{}
 	for _, member := range anatomy.Members(w, party) {
 		chosen[member] = true
 	}
 	candidates := hostileCandidates(w)
 	for _, member := range livingMembers(w, party) {
-		if !positions.Has(member) {
+		from, placed := w.Position(member)
+		if !placed {
 			continue
 		}
-		from := *positions.Get(member)
 		seen, err := seenCells(w, from)
 		if err != nil {
 			return nil, err
 		}
 		for _, other := range candidates {
-			if seen[positions.Get(other).At] {
+			if at, _ := w.Position(other); seen[at] {
 				chosen[other] = true
 			}
 		}

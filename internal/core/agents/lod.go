@@ -17,7 +17,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/worldgen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -56,11 +55,11 @@ func installLOD(w *gameworld.World) error {
 // stands in. A body with no position counts as near, and every body counts as far while no party member
 // stands anywhere.
 func Near(w *gameworld.World, body ecs.Entity) bool {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !positions.Has(body) {
+	at, placed := w.Position(body)
+	if !placed {
 		return true
 	}
-	return nearMembers(w, space.KeyOf(positions.Get(body).At), memberChunks(w))
+	return nearMembers(w, space.KeyOf(at), memberChunks(w))
 }
 
 func nearMembers(w *gameworld.World, key space.ChunkKey, members []space.ChunkKey) bool {
@@ -71,10 +70,11 @@ func nearMembers(w *gameworld.World, key space.ChunkKey, members []space.ChunkKe
 // memberChunks lists the chunks party members stand in, each once, in key order.
 func memberChunks(w *gameworld.World) []space.ChunkKey {
 	var out []space.ChunkKey
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		if _, ok := anatomy.PartyOf(w, query.Entity()); ok {
-			out = append(out, space.KeyOf(query.Get().At))
+	for _, uid := range w.Space().Placed() {
+		e, _ := w.ByUID(uid)
+		if _, member := anatomy.PartyOf(w, e); member {
+			at, _ := w.Position(e)
+			out = append(out, space.KeyOf(at))
 		}
 	}
 	slices.SortFunc(out, space.CompareKeys)
@@ -93,12 +93,14 @@ func demote(w *gameworld.World, body ecs.Entity) {
 // promote puts a far body that has come near the party on the free standable cell nearest the one it is
 // believed in, and back on the timeline to decide cell by cell. Its far plan is dropped.
 func promote(w *gameworld.World, body ecs.Entity) error {
-	pos := ecs.NewMap[comp.Pos](w.ECS).Get(body)
-	at, err := placeNear(w, body, pos.At)
+	from, _ := w.Position(body)
+	at, err := placeNear(w, body, from)
+	if err == nil {
+		err = w.Place(body, at)
+	}
 	if err != nil {
 		return fmt.Errorf("agents: promoting body %d: %w", w.UIDOf(body), err)
 	}
-	ecs.NewMap[comp.Pos](w.ECS).Get(body).At = at
 	if trails := ecs.NewMap[comp.Trail](w.ECS); trails.Has(body) {
 		trails.Get(body).Last = at
 	}
@@ -110,7 +112,7 @@ func promote(w *gameworld.World, body ecs.Entity) error {
 
 // placeNear finds the free standable cell nearest from by [space.CellDistance], ties by cell order.
 func placeNear(w *gameworld.World, body ecs.Entity, from api.Cell) (api.Cell, error) {
-	if w.Space() == nil {
+	if !w.Space().HasCells() {
 		return from, nil
 	}
 	held := cellsHeldByOthers(w, body)
@@ -146,7 +148,7 @@ func runFar(w *gameworld.World) error {
 	if !st.valid || !slices.Equal(members, st.members) {
 		st.members, st.valid = members, true
 		for _, body := range farBodies(w) {
-			if nearMembers(w, space.KeyOf(ecs.NewMap[comp.Pos](w.ECS).Get(body).At), members) {
+			if at, _ := w.Position(body); nearMembers(w, space.KeyOf(at), members) {
 				if err := promote(w, body); err != nil {
 					return err
 				}
@@ -179,9 +181,11 @@ func runFar(w *gameworld.World) error {
 // farBodies lists the far bodies with a position, in UID order.
 func farBodies(w *gameworld.World) []ecs.Entity {
 	var out []ecs.Entity
-	query := ecs.NewFilter2[comp.Far, comp.Pos](w.ECS).Query()
+	query := ecs.NewFilter1[comp.Far](w.ECS).Query()
 	for query.Next() {
-		out = append(out, query.Entity())
+		if _, placed := w.Position(query.Entity()); placed {
+			out = append(out, query.Entity())
+		}
 	}
 	return w.SortByUID(out)
 }
@@ -279,18 +283,17 @@ func planAll(jobs []planJob) {
 // order: what a far body learns on reaching a chunk, in place of looking.
 func landmarkIndex(w *gameworld.World) map[space.ChunkKey][]sighting {
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
-	var all []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Query()
-	for query.Next() {
-		all = append(all, query.Entity())
-	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	affordances := ecs.NewMap[comp.Affordance](w.ECS)
+	m := w.Space()
 	index := map[space.ChunkKey][]sighting{}
-	for _, mark := range w.SortByUID(all) {
-		at := positions.Get(mark).At
+	for _, uid := range m.Placed() {
+		mark, ok := w.ByUID(uid)
+		if !ok || !affordances.Has(mark) {
+			continue
+		}
+		at, _ := m.Position(uid)
 		index[space.KeyOf(at)] = append(index[space.KeyOf(at)], sighting{
-			subject: w.UIDOf(mark), at: at, dead: deaths.Has(mark), gives: affordances.Get(mark).Tags,
+			subject: uid, at: at, dead: deaths.Has(mark), gives: affordances.Get(mark).Tags,
 		})
 	}
 	return index
@@ -313,7 +316,9 @@ func arrive(
 		}
 		at := far.Hops[0].At
 		far.Hops = slices.Delete(far.Hops, 0, 1)
-		ecs.NewMap[comp.Pos](w.ECS).Get(body).At = at
+		if err := w.Place(body, at); err != nil {
+			return false, err
+		}
 		for _, mark := range marks[space.KeyOf(at)] {
 			if mark.subject != uid {
 				learnSighting(w, body, cfg, mark)
@@ -376,24 +381,15 @@ func runFarSteps(w *gameworld.World, body ecs.Entity) error {
 	}
 }
 
-// graphOf is the world's chunk graph, or nil when it has none.
-func graphOf(w *gameworld.World) *worldgen.Graph {
-	res := ecs.NewResource[worldgen.Graph](w.ECS)
-	if !res.Has() {
-		return nil
-	}
-	return res.Get()
-}
-
 // travel routes the body to the step's target cell over the chunk graph, a stop at each chunk on the
 // way, arriving as fast as its steps would carry it along the route's cost. It reports false when no
 // route is found.
 func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
-	graph := graphOf(w)
-	if step.Target == nil || graph == nil {
+	m := w.Space()
+	if step.Target == nil || m.ChunkGraph() == nil {
 		return false, nil
 	}
-	from := ecs.NewMap[comp.Pos](w.ECS).Get(body).At
+	from, _ := w.Position(body)
 	goal := step.Target.At
 	ticks, err := timeline.StepTicks(w, body)
 	if err != nil {
@@ -403,7 +399,12 @@ func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 	if space.KeyOf(from) == space.KeyOf(goal) {
 		hops = []comp.FarHop{{At: goal, Arrive: w.Now() + ticks*int64(max(1, space.CellDistance(from, goal)))}}
 	} else {
-		route, found, err := graph.RouteFrom(from, space.KeyOf(goal), farRouteNodes)
+		start, err := m.AreaOf(from)
+		if err != nil {
+			return false, err
+		}
+		goalChunk := space.ChunkArea{Key: space.KeyOf(goal), Area: space.AnyArea}
+		route, found, err := m.Route(start, goalChunk, farRouteNodes)
 		if err != nil || !found {
 			return false, err
 		}
@@ -423,12 +424,8 @@ func travel(w *gameworld.World, body ecs.Entity, step Step) (bool, error) {
 // wanderFar sends the body to a neighboring chunk the graph joins to its own, drawn from the body's own
 // sequence.
 func wanderFar(w *gameworld.World, body ecs.Entity) (bool, error) {
-	graph := graphOf(w)
-	if graph == nil {
-		return false, nil
-	}
-	from := ecs.NewMap[comp.Pos](w.ECS).Get(body).At
-	links, err := graph.Neighbors(space.KeyOf(from))
+	from, _ := w.Position(body)
+	links, err := w.Space().ChunkLinks(space.KeyOf(from))
 	if err != nil || len(links) == 0 {
 		return false, err
 	}
@@ -437,7 +434,7 @@ func wanderFar(w *gameworld.World, body ecs.Entity) (bool, error) {
 		return false, err
 	}
 	link := links[w.RNG.Derived(wanderStream, planSalt(w.UIDOf(body), w.Now())).IntN(len(links))]
-	hop := comp.FarHop{At: worldgen.Center(link.To), Arrive: w.Now() + ticks*int64(link.Cost)}
+	hop := comp.FarHop{At: space.ChunkCenter(link.To), Arrive: w.Now() + ticks*int64(link.Cost)}
 	ecs.NewMap[comp.Far](w.ECS).Get(body).Hops = []comp.FarHop{hop}
 	return true, nil
 }

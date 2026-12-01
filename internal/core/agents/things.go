@@ -70,19 +70,19 @@ func (p consumePicker) PickFar(w *gameworld.World, body ecs.Entity, step Step) (
 type thingPicker struct{ taking bool }
 
 func (p thingPicker) Pick(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(thing ecs.Entity, _ Landmark) bool {
-		return positions.Has(thing) && positions.Has(body) &&
-			space.CellDistance(positions.Get(body).At, positions.Get(thing).At) <= 1
+		at, thingPlaced := w.Position(thing)
+		from, placed := w.Position(body)
+		return thingPlaced && placed && space.CellDistance(from, at) <= 1
 	})
 }
 
 // PickFar aims at the step's named landmark, or else the nearest one the agent remembers for the
 // operator's near fact, provided the agent believes it stands in the agent's own chunk.
 func (p thingPicker) PickFar(w *gameworld.World, body ecs.Entity, step Step) (actions.Intent, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	return p.pick(w, body, step, func(_ ecs.Entity, mark Landmark) bool {
-		return positions.Has(body) && space.KeyOf(mark.At) == space.KeyOf(positions.Get(body).At)
+		from, placed := w.Position(body)
+		return placed && space.KeyOf(mark.At) == space.KeyOf(from)
 	})
 }
 

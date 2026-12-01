@@ -22,7 +22,7 @@ const (
 
 func spawnAt(tb testing.TB, w *gameworld.World, template api.ContentID, at api.Cell) ecs.Entity {
 	tb.Helper()
-	e, err := w.Spawn(template, &comp.Pos{At: at})
+	e, err := w.Spawn(template, &at)
 	if err != nil {
 		tb.Fatal(err)
 	}

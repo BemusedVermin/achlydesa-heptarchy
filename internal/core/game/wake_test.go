@@ -33,7 +33,11 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 					}
 					ecs.NewMap[comp.Actor](w.ECS).Remove(member)
 					ecs.NewMap[comp.Downed](w.ECS).Add(member, &comp.Downed{})
-					ecs.NewMap[comp.Pos](w.ECS).Get(member).At.Hex.Q += 2
+					away := cellOf(w, member)
+					away.Hex.Q += 2
+					if err := w.Place(member, away); err != nil {
+						return 0, err
+					}
 				}
 				return 0, nil
 			})
@@ -73,7 +77,7 @@ func TestADownedPartyWakesAtItsRestPlaceAfterTheWakeTime(t *testing.T) {
 				t.Errorf("part %q is not mended", p.Slot)
 			}
 		}
-		if at := ecs.NewMap[comp.Pos](world.ECS).Get(member).At; space.CellDistance(at, place.At) > 8 {
+		if at := cellOf(world, member); space.CellDistance(at, place.At) > 8 {
 			t.Errorf("member woke at %v, far from the rest place %v", at, place.At)
 		}
 	}

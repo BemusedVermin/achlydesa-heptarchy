@@ -5,11 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mlange-42/ark/ecs"
-
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
@@ -38,10 +35,9 @@ func populatedRoad(bundle *content.Bundle) {
 // dummies lists the dummies in the world, by UID.
 func dummies(w *gameworld.World) []dummy {
 	var out []dummy
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		if e := query.Entity(); w.TemplateOf(e) == dummyTemplate {
-			out = append(out, dummy{UID: w.UIDOf(e), At: query.Get().At})
+	for _, uid := range w.Space().Placed() {
+		if e, _ := w.ByUID(uid); w.TemplateOf(e) == dummyTemplate {
+			out = append(out, dummy{UID: uid, At: cellOf(w, e)})
 		}
 	}
 	slices.SortFunc(out, func(a, b dummy) int { return cmp.Compare(a.UID, b.UID) })

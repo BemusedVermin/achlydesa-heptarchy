@@ -119,14 +119,14 @@ func CheckTransfer(w *gameworld.World, from, to, by ecs.Entity, item api.Content
 	if from == to || !w.Alive(from) || !w.Alive(to) || !w.Alive(by) {
 		return OutOfReach
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	holder := HolderOf(w, by)
 	for _, end := range []ecs.Entity{from, to} {
 		if end == holder {
 			continue
 		}
-		if !positions.Has(end) || !positions.Has(by) ||
-			space.CellDistance(positions.Get(by).At, positions.Get(end).At) > reach {
+		endAt, placed := w.Position(end)
+		byAt, byPlaced := w.Position(by)
+		if !placed || !byPlaced || space.CellDistance(byAt, endAt) > reach {
 			return OutOfReach
 		}
 	}

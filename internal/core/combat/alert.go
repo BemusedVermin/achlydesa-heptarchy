@@ -10,9 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/registry"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 )
 
 const alertSystem = "combat.alert"
@@ -24,43 +22,42 @@ func livingMembers(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 
 // hostileCandidates lists every standing body with a position and a faction, by UID.
 func hostileCandidates(w *gameworld.World) []ecs.Entity {
-	return slices.DeleteFunc(allegedBodies(w), func(e ecs.Entity) bool { return anatomy.OutOfFight(w, e) })
-}
-
-// allegedBodies lists every body with a position and a faction, by UID, standing or not: the caller
-// tests OutOfFight only on the few it needs.
-func allegedBodies(w *gameworld.World) []ecs.Entity {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	var out []ecs.Entity
-	for uid := range w.Store().Query(store.Query{Fields: []registry.FieldID{w.Lib().Faction}}) {
-		if e, ok := w.ByUID(uid); ok && positions.Has(e) {
+	for _, uid := range w.Space().Placed() {
+		if e, ok := w.ByUID(uid); ok && hasFaction(w, e) && !anatomy.OutOfFight(w, e) {
 			out = append(out, e)
 		}
 	}
 	return out
 }
 
+// hasFaction reports whether the body fights for a side.
+func hasFaction(w *gameworld.World, body ecs.Entity) bool {
+	_, ok := w.Faction(body)
+	return ok
+}
+
 // firstHostileSeen finds the hostile body with the lowest UID that any living member can see.
 func firstHostileSeen(w *gameworld.World, party ecs.Entity) (ecs.Entity, bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	candidates := allegedBodies(w)
-	cfg := w.Content.Combat()
+	m := w.Space()
+	id := w.Content.Combat().Sight
+	sight, err := m.Sight(id)
+	if err != nil {
+		return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
+	}
 	var first ecs.Entity
 	for _, member := range livingMembers(w, party) {
-		if !positions.Has(member) {
+		from, placed := w.Position(member)
+		if !placed || !m.IsLoaded(space.KeyOf(from)) {
 			continue
 		}
-		from := positions.Get(member).At
-		if w.Space() == nil || !w.Space().IsLoaded(space.KeyOf(from)) {
-			continue
-		}
-		for _, other := range candidates {
-			at := positions.Get(other).At
-			if space.Distance(from.Hex, at.Hex) > cfg.SightRadius ||
-				!anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
+		for uid := range m.Within(from, sight.Radius, sight.Depth) {
+			other, ok := w.ByUID(uid)
+			if !ok || !hasFaction(w, other) || !anatomy.Hostile(w, member, other) || anatomy.OutOfFight(w, other) {
 				continue
 			}
-			visible, err := w.Space().Sees(from, at, cfg.SightRadius, cfg.SightDepth)
+			at, _ := m.Position(uid)
+			visible, err := m.Sees(from, at, id)
 			if err != nil {
 				return ecs.Entity{}, false, fmt.Errorf("combat: sight: %w", err)
 			}

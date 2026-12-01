@@ -9,15 +9,17 @@ type Bundle struct {
 	Materials map[string]Material `json:"materials"`
 	Terrains  map[string]Terrain  `json:"terrains"`
 	// Moves are the move profiles bodies step by ("move." IDs).
-	Moves     map[string]MoveProfile `json:"moves"`
-	Text      map[string]string      `json:"text"`
-	Calendar  Calendar               `json:"calendar"`
-	Templates map[string]Template    `json:"templates"`
-	Party     PartyConfig            `json:"party"`
-	Combat    CombatConfig           `json:"combat"`
-	Timeline  TimelineConfig         `json:"timeline"`
-	Actions   map[string]ActionDef   `json:"actions"`
-	World     WorldDef               `json:"world"`
+	Moves map[string]MoveProfile `json:"moves"`
+	// Sights are the sight profiles bodies see by ("sight." IDs).
+	Sights    map[string]SightProfile `json:"sights"`
+	Text      map[string]string       `json:"text"`
+	Calendar  Calendar                `json:"calendar"`
+	Templates map[string]Template     `json:"templates"`
+	Party     PartyConfig             `json:"party"`
+	Combat    CombatConfig            `json:"combat"`
+	Timeline  TimelineConfig          `json:"timeline"`
+	Actions   map[string]ActionDef    `json:"actions"`
+	World     WorldDef                `json:"world"`
 	// Places are the hand-made pieces of the world ("place." IDs).
 	Places map[string]PlaceDef `json:"places"`
 	// Pieces are the building blocks towns are laid out from ("piece." IDs).
@@ -181,9 +183,8 @@ type AgentsConfig struct {
 	// Weight is an Expr over WeightEnv: an individual's weight on a drive, drawn once when it spawns
 	// around its template's typical weight. Required when any template lists drives.
 	Weight string `json:"weight,omitempty"`
-	// SightRadius and SightDepth are how far an agent sees, in hexes and in depths.
-	SightRadius int `json:"sight_radius"`
-	SightDepth  int `json:"sight_depth"`
+	// Sight is the sight profile ("sight." ID) an agent sees by.
+	Sight kernel.ContentID `json:"sight"`
 	// AtClaim is the claim ("claim." ID) an agent records for where it saw a body, and DeadClaim the
 	// one for seeing it dead. Empty means that sighting is not recorded.
 	AtClaim   kernel.ContentID `json:"at_claim,omitempty"`
@@ -208,7 +209,7 @@ type AgentsConfig struct {
 	// clearly beats it.
 	KeepBonus float64 `json:"keep_bonus,omitempty"`
 	// HostileTicks is how many ticks after seeing a body an agent still believes it is near, while the
-	// agent stands within sight_radius of where it was seen. Zero means no hostile is ever believed near.
+	// agent stands within its sight radius of where it was seen. Zero means no hostile is ever believed near.
 	HostileTicks int `json:"hostile_ticks,omitempty"`
 	// ThinkTicks is how many ticks pass between an agent's choices of goal. It must be at least 1
 	// when any goal exists.
@@ -470,14 +471,19 @@ type MoveProfile struct {
 	MaxDrop int `json:"max_drop"`
 }
 
+// SightProfile is how far a body sees: Radius hexes across, and Depth depths up and down. Opaque
+// terrain blocks it.
+type SightProfile struct {
+	Radius int `json:"radius"`
+	Depth  int `json:"depth"`
+}
+
 // PartyConfig holds the numbers every party shares.
 type PartyConfig struct {
 	// Slots is how many fighters fight at a time.
 	Slots int `json:"slots"`
-	// SightRadius is in hexes.
-	SightRadius int `json:"sight_radius"`
-	// SightDepth is how many cells up and down the party sees.
-	SightDepth int `json:"sight_depth"`
+	// Sight is the sight profile ("sight." ID) the party sees by.
+	Sight kernel.ContentID `json:"sight"`
 	// PlanRange is how many steps of walking from the focus the plan view draws reachable floor.
 	PlanRange int `json:"plan_range"`
 	// PlanGlyphs are the glyphs the plan view draws for open cells above and below the party.
@@ -504,9 +510,11 @@ type CombatConfig struct {
 	CalmTicks int64 `json:"calm_ticks"`
 	// StillTicks is how long a creature with no mind of its own keeps still before it looks again.
 	StillTicks int64 `json:"still_ticks"`
-	// SightRadius and SightDepth are how far a member looks for hostiles, in hexes and in depths.
-	SightRadius int `json:"sight_radius"`
-	SightDepth  int `json:"sight_depth"`
+	// Sight is the sight profile ("sight." ID) a member looks for hostiles by, and the bodies view
+	// shows what it sees.
+	Sight kernel.ContentID `json:"sight"`
+	// SelectorSight is the sight profile the body selectors (allies, enemies, witnesses, ...) see by.
+	SelectorSight kernel.ContentID `json:"selector_sight"`
 	// CorpseGlyph and CorpseColor are how a dead body is drawn.
 	CorpseGlyph string `json:"corpse_glyph"`
 	CorpseColor string `json:"corpse_color"`

@@ -22,6 +22,7 @@ type Edit struct {
 type Catalog interface {
 	TerrainOf(id registry.TerrainID) (Terrain, bool)
 	MoveOf(id registry.MoveID) (MoveProfile, bool)
+	SightOf(id registry.SightID) (SightProfile, bool)
 }
 
 // Fixed is a [Catalog] of fixed tables, for spaces built without content, such as generation's
@@ -29,6 +30,7 @@ type Catalog interface {
 type Fixed struct {
 	Terrains map[registry.TerrainID]Terrain
 	Moves    map[registry.MoveID]MoveProfile
+	Sights   map[registry.SightID]SightProfile
 }
 
 // TerrainOf implements [Catalog].
@@ -43,13 +45,20 @@ func (f Fixed) MoveOf(id registry.MoveID) (MoveProfile, bool) {
 	return move, ok
 }
 
+// SightOf implements [Catalog].
+func (f Fixed) SightOf(id registry.SightID) (SightProfile, bool) {
+	sight, ok := f.Sights[id]
+	return sight, ok
+}
+
 // ErrUnknownTerrain is returned by [Space.Edit] for a terrain the catalog does not know.
 var ErrUnknownTerrain = errors.New("space: unknown terrain")
 
 // ErrUnknownMove is returned by the calls that take a move profile, for one the catalog does not know.
 var ErrUnknownMove = errors.New("space: unknown move profile")
 
-// Space is the world's cells: a chunk source, a topology, and an overlay of edits. It is not safe for concurrent use.
+// Space is the world's cells and who stands in them: a chunk source, a topology, an overlay of
+// edits, the entities' positions and the chunk graph. It is not safe for concurrent use.
 type Space struct {
 	src     Source
 	topo    Topology
@@ -60,18 +69,51 @@ type Space struct {
 	bounded bool
 	bounds  Bounds
 	edge    Terrain
-	// sights remembers Visible results until the next edit. It is derived, never saved or hashed.
-	sights map[sightKey][]kernel.Cell
+	// versions counts the edits in each chunk, so a remembered Visible result can tell whether an
+	// edit could have changed it.
+	versions map[ChunkKey]uint64
+	// sights remembers Visible results. It is derived, never saved or hashed.
+	sights map[sightKey]sightEntry
+	// positions and occupants are each other's index: where every placed entity is, and who is in
+	// each occupied cell, in UID order.
+	positions map[kernel.UID]kernel.Cell
+	occupants map[kernel.Cell][]kernel.UID
+	// placed is every key of positions in UID order, or nil when it must be worked out again.
+	placed []kernel.UID
+	// graph is nil until SetChunkGraph.
+	graph *ChunkGraph
 }
 
-// New returns a space that loads chunks from src on first use and resolves IDs through catalog.
+// New returns a space that loads chunks from src on first use and resolves IDs through catalog. A
+// nil src gives a space with positions but no cells yet: every read of a cell fails until [Space.Reset].
 func New(src Source, topo Topology, catalog Catalog) *Space {
 	return &Space{
 		src: src, topo: topo, catalog: catalog,
-		chunks: map[ChunkKey]*Chunk{},
-		edits:  map[kernel.Cell]Terrain{},
+		chunks:    map[ChunkKey]*Chunk{},
+		edits:     map[kernel.Cell]Terrain{},
+		versions:  map[ChunkKey]uint64{},
+		positions: map[kernel.UID]kernel.Cell{},
+		occupants: map[kernel.Cell][]kernel.UID{},
 	}
 }
+
+// Reset replaces every cell: the source, the topology, and nothing loaded, edited, bounded or
+// graphed. Positions stay.
+func (m *Space) Reset(src Source, topo Topology) {
+	m.src, m.topo = src, topo
+	clear(m.chunks)
+	clear(m.edits)
+	clear(m.versions)
+	clear(m.sights)
+	m.bounded, m.bounds, m.edge = false, Bounds{}, Terrain{}
+	m.graph = nil
+}
+
+// HasCells reports whether the space has a source of cells.
+func (m *Space) HasCells() bool { return m.src != nil }
+
+// ErrNoCells is returned by reads of a cell in a space with no source.
+var ErrNoCells = errors.New("space: no cells")
 
 // ErrOutOfBounds is returned by [Space.Edit] for a cell outside the space's bounds.
 var ErrOutOfBounds = errors.New("space: cell outside the bounds")
@@ -83,9 +125,9 @@ func (m *Space) SetBounds(b Bounds, edge Terrain) {
 	clear(m.sights)
 }
 
-// At returns the terrain of c, loading its chunk on first use and caching it. Outside the space's bounds it is the
+// TerrainAt returns the terrain of c, loading its chunk on first use and caching it. Outside the space's bounds it is the
 // edge terrain.
-func (m *Space) At(c kernel.Cell) (Terrain, error) {
+func (m *Space) TerrainAt(c kernel.Cell) (Terrain, error) {
 	if m.bounded && !m.bounds.Contains(c) {
 		return m.edge, nil
 	}
@@ -102,6 +144,9 @@ func (m *Space) At(c kernel.Cell) (Terrain, error) {
 func (m *Space) load(key ChunkKey) (*Chunk, error) {
 	if chunk, ok := m.chunks[key]; ok {
 		return chunk, nil
+	}
+	if m.src == nil {
+		return nil, ErrNoCells
 	}
 	chunk, err := m.src.Chunk(key)
 	if err != nil {
@@ -174,7 +219,7 @@ func CompareKeys(a, b ChunkKey) int {
 // Terrain returns the ID of c's terrain, loading its chunk on first use. Outside the bounds it is
 // the edge terrain.
 func (m *Space) Terrain(c kernel.Cell) (registry.TerrainID, error) {
-	t, err := m.At(c)
+	t, err := m.TerrainAt(c)
 	return t.ID, err
 }
 
@@ -189,7 +234,7 @@ func (m *Space) Edit(c kernel.Cell, id registry.TerrainID) error {
 		return fmt.Errorf("edit %v to %q: %w", c, id, ErrUnknownTerrain)
 	}
 	m.edits[c] = t
-	clear(m.sights)
+	m.versions[KeyOf(c)]++
 	return nil
 }
 
@@ -234,13 +279,13 @@ func (m *Space) CellsIn(center kernel.Hex, radius, depthFrom, depthTo int) []ker
 }
 
 func (m *Space) solid(l Link) (bool, error) {
-	t, err := m.At(l.Cell)
+	t, err := m.TerrainAt(l.Cell)
 	return t.Solid, err
 }
 
 // Standable reports whether c is open and the cell below it is solid.
 func (m *Space) Standable(c kernel.Cell) (bool, error) {
-	t, err := m.At(c)
+	t, err := m.TerrainAt(c)
 	if err != nil || t.Solid {
 		return false, err
 	}

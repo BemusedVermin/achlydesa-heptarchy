@@ -118,6 +118,15 @@ func (r *Registry) Move(id MoveID) (MoveProfile, bool) {
 	return move, ok
 }
 
+// SightID names a sight profile. It is the content ID until the registry interns names.
+type SightID = kernel.ContentID
+
+// Sight returns the sight profile with the given ID.
+func (r *Registry) Sight(id SightID) (SightProfile, bool) {
+	sight, ok := r.bundle.Sights[string(id)]
+	return sight, ok
+}
+
 // TerrainIDs lists every terrain ID in sorted order.
 func (r *Registry) TerrainIDs() []kernel.ContentID { return sortedIDs(r.bundle.Terrains) }
 

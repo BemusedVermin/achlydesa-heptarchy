@@ -53,23 +53,21 @@ func nearestLandmark(ctx *effects.Context, p effects.Params) (api.Cell, bool, er
 		return api.Cell{}, false, err
 	}
 	w := ctx.World
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !positions.Has(ctx.Source) {
+	from, placed := w.Position(ctx.Source)
+	if !placed {
 		return api.Cell{}, false, nil
 	}
-	from := positions.Get(ctx.Source).At
-	var landmarks []ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Affordance](w.ECS).Without(ecs.C[comp.Body]()).Query()
-	for query.Next() {
-		_, given := query.Get()
-		if slices.Contains(given.Tags, api.ContentID(affordance)) {
-			landmarks = append(landmarks, query.Entity())
-		}
-	}
+	affordances, bodies := ecs.NewMap[comp.Affordance](w.ECS), ecs.NewMap[comp.Body](w.ECS)
+	m := w.Space()
 	best, found := api.Cell{}, false
 	bestDistance := reach + 1
-	for _, landmark := range w.SortByUID(landmarks) {
-		at := positions.Get(landmark).At
+	for _, uid := range m.Placed() {
+		landmark, ok := w.ByUID(uid)
+		if !ok || bodies.Has(landmark) || !affordances.Has(landmark) ||
+			!slices.Contains(affordances.Get(landmark).Tags, api.ContentID(affordance)) {
+			continue
+		}
+		at, _ := m.Position(uid)
 		if distance := space.CellDistance(from, at); distance < bestDistance {
 			best, found, bestDistance = at, true, distance
 		}

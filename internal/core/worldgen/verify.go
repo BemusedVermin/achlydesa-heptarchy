@@ -782,7 +782,7 @@ func (r *repairer) anchorComponents() (found []int, opened bool, err error) {
 
 // standOn opens the exit of an opening and gives it a floor, so a body can stand there.
 func (r *repairer) standOn(opening Opening) error {
-	exit, err := r.ground.At(opening.Exit)
+	exit, err := r.ground.TerrainAt(opening.Exit)
 	if err != nil {
 		return err
 	}
@@ -794,7 +794,7 @@ func (r *repairer) standOn(opening Opening) error {
 		changed = true
 	}
 	floorCell := space.Prisms{}.Below(opening.Exit).Cell
-	floor, err := r.ground.At(floorCell)
+	floor, err := r.ground.TerrainAt(floorCell)
 	if err != nil {
 		return err
 	}
@@ -850,19 +850,6 @@ func (r *repairer) fillAt(cell api.Cell) space.Terrain {
 	return chunk.Get(cell.Hex.Q-origin.Hex.Q, cell.Hex.R-origin.Hex.R, cell.Depth-origin.Depth)
 }
 
-// chunkNeighbors lists the chunks sharing a face with key, in a fixed order.
-func chunkNeighbors(key space.ChunkKey) []space.ChunkKey {
-	var out []space.ChunkKey
-	for dir := range api.Dir(api.DirCount) {
-		next := space.Prisms{}.Neighbor(api.Cell{Hex: api.Hex{Q: key.Q, R: key.R}}, dir).Cell
-		out = append(out, space.ChunkKey{Q: next.Hex.Q, R: next.Hex.R, Depth: key.Depth})
-	}
-	return append(out,
-		space.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth - 1},
-		space.ChunkKey{Q: key.Q, R: key.R, Depth: key.Depth + 1},
-	)
-}
-
 // chunkPath is the shortest chain of chunks from one the main component has cells in to one a target has
 // cells in, searched breadth first in chunk order.
 func (r *repairer) chunkPath(main int, targets map[int]bool) []space.ChunkKey {
@@ -888,7 +875,7 @@ func (r *repairer) chunkPath(main int, targets map[int]bool) []space.ChunkKey {
 			}
 			return path
 		}
-		for _, next := range chunkNeighbors(at) {
+		for _, next := range space.ChunkNeighbors(at) {
 			if _, ok := r.summaries[next]; !ok {
 				continue
 			}
@@ -914,7 +901,7 @@ func (r *repairer) widen(path []space.ChunkKey, width int) []space.ChunkKey {
 	for range width {
 		var next []space.ChunkKey
 		for _, key := range frontier {
-			for _, near := range chunkNeighbors(key) {
+			for _, near := range space.ChunkNeighbors(key) {
 				if _, ok := r.summaries[near]; ok && !in[near] {
 					in[near] = true
 					next = append(next, near)
@@ -969,7 +956,7 @@ func (r *repairer) changedReach() map[space.ChunkKey]bool {
 	for range 2 {
 		var next []space.ChunkKey
 		for _, key := range frontier {
-			for _, near := range chunkNeighbors(key) {
+			for _, near := range space.ChunkNeighbors(key) {
 				if !reach[near] {
 					reach[near] = true
 					next = append(next, near)
@@ -1171,7 +1158,7 @@ func (r *repairer) tunnelStep(from api.Cell, dir api.Dir, rise int, fill bool) (
 	case -1:
 		move.to = topology.Above(next).Cell
 		needs = []api.Cell{move.to, topology.Above(from).Cell}
-		ground, err := r.ground.At(next)
+		ground, err := r.ground.TerrainAt(next)
 		if err != nil || !ground.Solid {
 			return move, false, err
 		}
@@ -1180,7 +1167,7 @@ func (r *repairer) tunnelStep(from api.Cell, dir api.Dir, rise int, fill bool) (
 		needs = []api.Cell{next, move.to}
 	}
 	floorCell := topology.Below(move.to).Cell
-	floor, err := r.ground.At(floorCell)
+	floor, err := r.ground.TerrainAt(floorCell)
 	if err != nil {
 		return move, false, err
 	}
@@ -1195,7 +1182,7 @@ func (r *repairer) tunnelStep(from api.Cell, dir api.Dir, rise int, fill bool) (
 		move.fill = append(move.fill, floorCell)
 	}
 	for _, cell := range needs {
-		terrain, err := r.ground.At(cell)
+		terrain, err := r.ground.TerrainAt(cell)
 		if err != nil {
 			return move, false, err
 		}

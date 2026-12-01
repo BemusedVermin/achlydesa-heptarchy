@@ -215,7 +215,11 @@ func TestGoldenADodgeStepsOutOfReachBeforeTheSwingLands(t *testing.T) {
 }
 
 func TestGoldenOutpacingACreatureWithItsLegsSevered(t *testing.T) {
-	f := huntField(t, func(b *content.Bundle) { b.Combat.SightRadius = 4 })
+	f := huntField(t, func(b *content.Bundle) {
+		sight := b.Sights[string(b.Combat.Sight)]
+		sight.Radius = 4
+		b.Sights[string(b.Combat.Sight)] = sight
+	})
 	creature := f.creature()
 	f.damage(f.members()[0], creature, "legs")
 	start := f.at(creature)

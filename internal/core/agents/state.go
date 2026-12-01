@@ -117,8 +117,7 @@ func StateOf(w *gameworld.World, body ecs.Entity) (State, error) {
 			}
 		}
 	}
-	if positions := ecs.NewMap[comp.Pos](w.ECS); positions.Has(body) {
-		from := positions.Get(body).At
+	if from, placed := w.Position(body); placed {
 		for _, tag := range w.Content.RecordIDs(content.CollectionAffordances) {
 			landmarks, err := Known(w, body, tag)
 			if err != nil {

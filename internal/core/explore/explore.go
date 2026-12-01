@@ -59,19 +59,13 @@ func membersOf(w *gameworld.World, party ecs.Entity) []ecs.Entity {
 
 // bodyAt returns the body standing in the cell, other than except. With several, the lowest UID.
 func bodyAt(w *gameworld.World, cell api.Cell, except ecs.Entity) (ecs.Entity, bool) {
-	var found ecs.Entity
-	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
-	for query.Next() {
-		pos, _ := query.Get()
-		e := query.Entity()
-		if e == except || pos.At != cell {
-			continue
-		}
-		if found.IsZero() || w.UIDOf(e) < w.UIDOf(found) {
-			found = e
+	actors := ecs.NewMap[comp.Actor](w.ECS)
+	for _, uid := range w.Space().At(cell) {
+		if e, ok := w.ByUID(uid); ok && e != except && actors.Has(e) {
+			return e, true
 		}
 	}
-	return found, !found.IsZero()
+	return ecs.Entity{}, false
 }
 
 // markSeen records cells a party has seen. cells need not be sorted.
@@ -124,12 +118,11 @@ func seenIn(w *gameworld.World, party ecs.Entity) []api.Cell {
 	return out
 }
 
-func sightOf(w *gameworld.World, pos comp.Pos) ([]api.Cell, error) {
-	if w.Space() == nil {
+func sightOf(w *gameworld.World, at api.Cell) ([]api.Cell, error) {
+	if !w.Space().HasCells() {
 		return nil, nil
 	}
-	cfg := w.Content.Party()
-	cells, err := w.Space().Visible(pos.At, cfg.SightRadius, cfg.SightDepth)
+	cells, err := w.Space().Visible(at, w.Content.Party().Sight)
 	if err != nil {
 		return nil, fmt.Errorf("explore: sight: %w", err)
 	}
@@ -138,13 +131,13 @@ func sightOf(w *gameworld.World, pos comp.Pos) ([]api.Cell, error) {
 
 // partySight is every cell any member of the party can see now.
 func partySight(w *gameworld.World, party ecs.Entity) (map[api.Cell]bool, error) {
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	out := map[api.Cell]bool{}
 	for _, member := range membersOf(w, party) {
-		if !positions.Has(member) {
+		at, placed := w.Position(member)
+		if !placed {
 			continue
 		}
-		cells, err := sightOf(w, *positions.Get(member))
+		cells, err := sightOf(w, at)
 		if err != nil {
 			return nil, err
 		}
@@ -203,23 +196,16 @@ func buildWorld(w *gameworld.World, saved Pocket) (*WorldSource, error) {
 	return src, nil
 }
 
-// setGraph points the world's chunk graph, an Ark resource other packages read, at the ground cells builds,
-// dropping every summary of the ground before.
+// setGraph gives the space a new chunk graph over the ground cells builds.
 func setGraph(w *gameworld.World, cells space.Source, src *WorldSource) {
-	res := ecs.NewResource[worldgen.Graph](w.ECS)
-	exportCount := uint64(max(w.ExportCount, 0))
-	if res.Has() {
-		res.Get().Reset(cells, exportCount)
-		return
-	}
 	rules, _ := w.Content.Move(partyMove(w))
-	res.Add(worldgen.NewGraph(worldgen.GraphConfig{
+	w.Space().SetChunkGraph(space.ChunkGraphConfig{
 		Source:      cells,
 		Bounds:      src.Bounds(),
 		Edge:        src.Edge(),
 		Rules:       rules,
-		ExportCount: exportCount,
-	}))
+		ExportCount: uint64(max(w.ExportCount, 0)),
+	})
 }
 
 // Start builds the world and, when the content has a start scenario, spawns the start party on its
@@ -240,13 +226,15 @@ func Start(w *gameworld.World) error {
 		}
 	}
 	for _, spawn := range src.Spawns() {
-		if _, err := w.Spawn(spawn.Template, &comp.Pos{At: spawn.Cell}); err != nil {
+		if _, err := w.Spawn(spawn.Template, &spawn.Cell); err != nil {
 			return fmt.Errorf("explore: start: spawn %q at %v: %w", spawn.Template, spawn.Cell, err)
 		}
 	}
 	for _, landmark := range src.Landmarks() {
 		mark := w.NewIdentified(landmark.Place)
-		ecs.NewMap[comp.Pos](w.ECS).Add(mark, &comp.Pos{At: landmark.Cell})
+		if err := w.Place(mark, landmark.Cell); err != nil {
+			return fmt.Errorf("explore: start: landmark %q: %w", landmark.Place, err)
+		}
 		ecs.NewMap[comp.Affordance](
 			w.ECS,
 		).Add(mark, &comp.Affordance{Tags: slices.Sorted(slices.Values(landmark.Gives))})
@@ -261,7 +249,6 @@ func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error
 	if err != nil {
 		return fmt.Errorf("explore: start party: %w", err)
 	}
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 	trails := ecs.NewMap[comp.Trail](w.ECS)
 	taken := map[api.Cell]bool{}
 	for i, member := range membersOf(w, party) {
@@ -272,13 +259,16 @@ func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error
 			}
 		}
 		taken[at] = true
-		positions.Add(member, &comp.Pos{At: at})
+		if err := w.Place(member, at); err != nil {
+			return fmt.Errorf("explore: start party: %w", err)
+		}
 		trails.Add(member, &comp.Trail{Last: at})
 	}
 	ecs.NewMap[comp.Controlled](w.ECS).Add(party, &comp.Controlled{})
 	SetRestPlace(w, party, mark)
 	for _, member := range membersOf(w, party) {
-		cells, err := sightOf(w, *positions.Get(member))
+		at, _ := w.Position(member)
+		cells, err := sightOf(w, at)
 		if err != nil {
 			return err
 		}

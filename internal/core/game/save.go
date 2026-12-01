@@ -10,10 +10,8 @@ import (
 	"slices"
 
 	arkserde "github.com/mlange-42/ark-serde"
-	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
@@ -56,27 +54,32 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 		history = append(history, data)
 	}
 	var edits []save.Edit
-	if g.world.Space() != nil {
-		for _, edit := range g.world.Space().Edits() {
-			edits = append(edits, save.Edit{At: edit.Cell, Terrain: edit.Terrain.ID})
-		}
+	for _, edit := range g.world.Space().Edits() {
+		edits = append(edits, save.Edit{At: edit.Cell, Terrain: edit.Terrain.ID})
+	}
+	m := g.world.Space()
+	positions := make([]save.Position, 0, len(m.Placed()))
+	for _, uid := range m.Placed() {
+		at, _ := m.Position(uid)
+		positions = append(positions, save.Position{UID: uid, At: at})
 	}
 	return save.Snapshot{
 		Header: save.Header{
 			Format: save.Format, Version: save.CurrentVersion, ContentHash: g.world.Content.Hash(),
 			Seed: g.world.RNG.Seed(), Tick: g.world.Now(),
 		},
-		World:    world,
-		Store:    g.world.Store().Export(),
-		Links:    g.world.Links(),
-		RNG:      streams,
-		NextUID:  g.world.NextUID(),
-		Timeline: timeline.Export(g.world),
-		Exports:  save.Exports{Count: g.world.ExportCount, NextDay: g.world.NextExportDay},
-		Pocket:   savedPocket(g.world),
-		Edits:    edits,
-		History:  history,
-		Log:      append([]api.LogLine{}, g.log...),
+		World:     world,
+		Store:     g.world.Store().Export(),
+		Links:     g.world.Links(),
+		RNG:       streams,
+		NextUID:   g.world.NextUID(),
+		Timeline:  timeline.Export(g.world),
+		Exports:   save.Exports{Count: g.world.ExportCount, NextDay: g.world.NextExportDay},
+		Pocket:    savedPocket(g.world),
+		Edits:     edits,
+		Positions: positions,
+		History:   history,
+		Log:       append([]api.LogLine{}, g.log...),
 	}, nil
 }
 
@@ -119,6 +122,11 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 	w.ExportCount, w.NextExportDay = snapshot.Exports.Count, snapshot.Exports.NextDay
 	if err := applyEdits(w, snapshot.Edits); err != nil {
 		return fmt.Errorf("game: load: %w", err)
+	}
+	for _, saved := range snapshot.Positions {
+		if err := w.Space().Place(saved.UID, saved.At); err != nil {
+			return fmt.Errorf("game: load: position: %w", err)
+		}
 	}
 	if err := loadBodyChunks(w); err != nil {
 		return fmt.Errorf("game: load: %w", err)
@@ -171,13 +179,14 @@ func loadedPocket(pocket save.Pocket) explore.Pocket {
 // loadBodyChunks loads the chunk under every body, which a played game has by having walked there:
 // a step from an unloaded chunk is refused.
 func loadBodyChunks(w *gameworld.World) error {
-	if w.Space() == nil {
+	m := w.Space()
+	if !m.HasCells() {
 		return nil
 	}
 	var keys []space.ChunkKey
-	query := ecs.NewFilter1[comp.Pos](w.ECS).Query()
-	for query.Next() {
-		keys = append(keys, space.KeyOf(query.Get().At))
+	for _, uid := range m.Placed() {
+		at, _ := m.Position(uid)
+		keys = append(keys, space.KeyOf(at))
 	}
 	slices.SortFunc(keys, space.CompareKeys)
 	return w.Space().Prepare(slices.Compact(keys))
@@ -185,7 +194,7 @@ func loadBodyChunks(w *gameworld.World) error {
 
 // applyEdits reapplies saved edits to the world; the space resolves each terrain from content.
 func applyEdits(w *gameworld.World, edits []save.Edit) error {
-	if len(edits) > 0 && w.Space() == nil {
+	if len(edits) > 0 && !w.Space().HasCells() {
 		return errors.New("saved edits but the world has no cells")
 	}
 	for _, edit := range edits {

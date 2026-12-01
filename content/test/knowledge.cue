@@ -39,8 +39,7 @@ knowledge: {
 
 // First values.
 agents: {
-	sight_radius: 8
-	sight_depth:  6
+	sight: "sight.agents"
 	// What an agent records of a body it sees.
 	at_claim:        "claim.at"
 	dead_claim:      "claim.dead"

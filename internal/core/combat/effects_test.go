@@ -21,7 +21,7 @@ import (
 )
 
 // here is where the test bodies stand.
-var here = comp.Pos{At: api.Cell{Hex: api.Hex{Q: 2, R: 1}, Depth: 3}}
+var here = api.Cell{Hex: api.Hex{Q: 2, R: 1}, Depth: 3}
 
 // rig is a game with the sample party, a crawler standing at here, and a piece in the inventory.
 type rig struct {
@@ -79,8 +79,7 @@ func newRigWith(t *testing.T, mutate func(*content.Bundle)) *rig {
 			return err
 		},
 	})
-	pos := here
-	ecs.NewMap[comp.Pos](r.w.ECS).Add(r.reaper, &pos)
+	placeAt(t, r.w, r.reaper, here)
 	return r
 }
 
@@ -183,7 +182,7 @@ func TestDamageSeversWhereTheBodyStands(t *testing.T) {
 	if got := r.partsOf(r.crawler, "head"); len(got) != 0 {
 		t.Fatal("the maw is still attached")
 	}
-	if pos := ecs.NewMap[comp.Pos](r.w.ECS); !pos.Has(maw) || *pos.Get(maw) != here {
+	if at, placed := r.w.Position(maw); !placed || at != here {
 		t.Error("the worn-off maw is not where the crawler stands")
 	}
 }
@@ -204,7 +203,7 @@ func TestSever(t *testing.T) {
 			r := newRig(t)
 			target := anatomy.Members(r.w, r.party)[1]
 			arm := r.partsOf(target, "arm")[0]
-			ecs.NewMap[comp.Pos](r.w.ECS).Add(target, &here)
+			placeAt(t, r.w, target, here)
 			ctx := r.ctx(target)
 			ctx.TargetPart = arm
 			events := r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part", "when", tt.when))
@@ -221,7 +220,7 @@ func TestSever(t *testing.T) {
 			if s := events[0].(api.PartSevered); s.Cause != api.SeveredCut || s.Part != r.w.UIDOf(arm) {
 				t.Errorf("event = %+v", s)
 			}
-			if pos := ecs.NewMap[comp.Pos](r.w.ECS); !pos.Has(arm) || *pos.Get(arm) != here {
+			if at, placed := r.w.Position(arm); !placed || at != here {
 				t.Error("the severed arm is not where the body stands")
 			}
 			if got := r.integrity(arm); got != 6 {
@@ -316,7 +315,7 @@ func TestStatusesAndPartFactsReachFormulas(t *testing.T) {
 	ctx := r.ctx(r.crawler)
 	ctx.TargetPart = core
 	ctx.Choices = map[string]string{"type": "type.soak"}
-	ecs.NewMap[comp.Pos](r.w.ECS).Get(r.reaper).At.Depth = 1
+	placeAt(t, r.w, r.reaper, api.Cell{Hex: cellOf(r.w, r.reaper).Hex, Depth: 1})
 	formula := `("status.braced" in target.statuses ? 1 : 0) + (rule.weak ? 2 : 0) + (rule.immune ? 100 : 0) + ` +
 		`(target.locked ? 100 : 0) + (target.graft ? 100 : 0) + height * 2 + (target.integrity == target.max_integrity ? 0 : 100)`
 	r.apply(t, ctx, contenttest.Do("damage", "parts", "target_part", "amount", formula))
@@ -374,7 +373,7 @@ func TestAttachPartFromSevered(t *testing.T) {
 	if got := r.partsOf(r.crawler, "arm"); len(got) != 1 || got[0] != arm {
 		t.Errorf("the crawler's arms = %v, want the severed one", got)
 	}
-	if ecs.NewMap[comp.Pos](r.w.ECS).Has(arm) {
+	if _, placed := r.w.Position(arm); placed {
 		t.Error("an attached part kept a position")
 	}
 	if ecs.NewMap[comp.Graft](r.w.ECS).Has(arm) || !ecs.NewMap[comp.Reattached](r.w.ECS).Has(arm) {
@@ -448,7 +447,8 @@ func TestSpawnFromPart(t *testing.T) {
 	if controller := ecs.NewMap[comp.Actor](r.w.ECS).Get(body).Controller; controller != "idle" {
 		t.Errorf("controller = %q", controller)
 	}
-	if pos := ecs.NewMap[comp.Pos](r.w.ECS); !pos.Has(body) || *pos.Get(body) != here || pos.Has(maw) {
+	at, placed := r.w.Position(body)
+	if _, mawPlaced := r.w.Position(maw); !placed || at != here || mawPlaced {
 		t.Error("the new body should stand where the part lay, and the part should lose its position")
 	}
 	if got := len(timeline.Channels(r.w, body)); got != 2 {

@@ -125,11 +125,11 @@ func (f *fight) checkInReach(w *gameworld.World, e api.PartDamaged) {
 	}
 	source, ok1 := w.ByUID(e.Source)
 	target, ok2 := w.ByUID(e.Body)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
-	if !ok1 || !ok2 || !positions.Has(source) || !positions.Has(target) {
+	from, sourcePlaced := w.Position(source)
+	to, targetPlaced := w.Position(target)
+	if !ok1 || !ok2 || !sourcePlaced || !targetPlaced {
 		return
 	}
-	from, to := positions.Get(source).At, positions.Get(target).At
 	reach := space.CellDistance(from, to)
 	if reach > 1 {
 		f.fail("body %d hit body %d from %d cells away", e.Source, e.Body, reach)
@@ -140,16 +140,15 @@ func (f *fight) checkInReach(w *gameworld.World, e api.PartDamaged) {
 func (f *fight) check() {
 	w := f.w
 	dead := ecs.NewMap[comp.Dead](w.ECS)
-	positions := ecs.NewMap[comp.Pos](w.ECS)
 
-	cells := map[comp.Pos]api.UID{}
-	query := ecs.NewFilter2[comp.Pos, comp.Actor](w.ECS).Query()
+	cells := map[api.Cell]api.UID{}
+	query := ecs.NewFilter1[comp.Actor](w.ECS).Query()
 	for query.Next() {
 		body := query.Entity()
-		if dead.Has(body) {
+		pos, placed := w.Position(body)
+		if dead.Has(body) || !placed {
 			continue
 		}
-		pos := *positions.Get(body)
 		if other, clash := cells[pos]; clash {
 			f.fail("bodies %d and %d share %+v", other, w.UIDOf(body), pos)
 		}
