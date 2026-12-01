@@ -1,2 +1,3 @@
-// Package explore owns the world built from content, stepping, lead and follow, remembered cells and the plan-view projection. Feature layer.
+// Package explore owns stepping, lead and follow, party control, remembered cells, the export
+// schedule and the plan-view projection. Feature layer.
 package explore

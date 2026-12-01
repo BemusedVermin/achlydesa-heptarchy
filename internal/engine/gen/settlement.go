@@ -11,7 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-// SettlementStream names the random stream a settlement's layout draws from.
+// SettlementStream names the random stream a settlement's layout draws from. It keeps the old
+// package's name, since renaming it would change every layout.
 const SettlementStream = "worldgen"
 
 // Placement is one piece of a settlement: stamp the piece with its column 0, row 0 and depth 0 at At, turned

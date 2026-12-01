@@ -22,14 +22,13 @@ type System = timeline.System[*World]
 // the registries every package plugs into.
 type World struct {
 	*kernel.World
-	ECS      *ecs.World
-	Bus      *kernel.Bus[*World]
-	Time     *timeline.Timeline
-	Systems  *timeline.Systems[*World]
-	Commands *Commands
-	Views    *Views
-	Codec    *api.Codec
-	// generated is what the cells come from; see Generated.
+	ECS       *ecs.World
+	Bus       *kernel.Bus[*World]
+	Time      *timeline.Timeline
+	Systems   *timeline.Systems[*World]
+	Commands  *Commands
+	Views     *Views
+	Codec     *api.Codec
 	generated *gen.Source
 	// space is the world's cells and positions. It has no cells until BuildSpace.
 	space *space.Space

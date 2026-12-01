@@ -201,7 +201,7 @@ func (s *World) add(id kernel.ContentID, drawn drawing) {
 }
 
 // Covers reports whether a place or a stamped piece authors the cell, or the cell is the fill right
-// below an open authored cell. It makes World the fixed layer of
+// below an open authored cell.
 func (s *World) Covers(cell kernel.Cell) bool { return s.covered[cell] || s.ground[cell] }
 
 // Places lists the openings of every place, settlement and landmark: places in ID order, then

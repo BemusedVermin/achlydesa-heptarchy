@@ -660,7 +660,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	min_depth: int @go(MinDepth)
 	max_depth: int @go(MaxDepth)
 
-	// Fill is the terrain of every cell no place covers: solid clay until worldgen generates the deep.
+	// Fill is the terrain of every cell no place covers: solid clay until generation carves the deep.
 	fill: kernel.#ContentID @go(Fill)
 
 	// Edge is the terrain beyond the bounds. It must be solid and opaque.
@@ -779,7 +779,7 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	chance: float64 @go(Chance)
 }
 
-// StageDef names a registered worldgen stage and its numbers. Whether the stage takes those params is the
+// StageDef names a registered gen stage and its numbers. Whether the stage takes those params is the
 // stage's to check, against the stage registry.
 #StageDef: {
 	// Stage is the registered stage's name, such as "caves".
@@ -808,8 +808,8 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Each character must also be one of Marks, so the layers may use it.
 	spawns?: {[string]: kernel.#ContentID} @go(Spawns,map[string]kernel.ContentID)
 
-	// Openings lists mark characters that stand where the place opens onto the generated deep: worldgen
-	// carves a tunnel from each such cell. The character may appear any number of times (at least once)
+	// Openings lists mark characters that stand where the place opens onto the generated deep:
+	// generation carves a tunnel from each such cell. The character may appear any number of times (at least once)
 	// and must be one of Marks and not one of Spawns.
 	openings?: [...string] @go(Openings,[]string)
 

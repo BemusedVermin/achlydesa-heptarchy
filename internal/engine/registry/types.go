@@ -547,7 +547,7 @@ type WorldDef struct {
 	// MinDepth and MaxDepth are inclusive.
 	MinDepth int `json:"min_depth"`
 	MaxDepth int `json:"max_depth"`
-	// Fill is the terrain of every cell no place covers: solid clay until gen generates the deep.
+	// Fill is the terrain of every cell no place covers: solid clay until generation carves the deep.
 	Fill kernel.ContentID `json:"fill"`
 	// Edge is the terrain beyond the bounds. It must be solid and opaque.
 	Edge kernel.ContentID `json:"edge"`
@@ -667,8 +667,8 @@ type PlaceDef struct {
 	// such character at the start, and the character may appear any number of times (at least once).
 	// Each character must also be one of Marks, so the layers may use it.
 	Spawns map[string]kernel.ContentID `json:"spawns,omitempty"`
-	// Openings lists mark characters that stand where the place opens onto the generated deep: gen
-	// carves a tunnel from each such cell. The character may appear any number of times (at least once)
+	// Openings lists mark characters that stand where the place opens onto the generated deep:
+	// generation carves a tunnel from each such cell. The character may appear any number of times (at least once)
 	// and must be one of Marks and not one of Spawns.
 	Openings []string `json:"openings,omitempty"`
 	// Affordances maps a mark character to what each cell holding it gives ("affordance." IDs), such
