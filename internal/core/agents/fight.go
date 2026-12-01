@@ -10,6 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -19,8 +20,6 @@ import (
 const (
 	// EngagePicker is the target picker that hands the body to the fighting controller.
 	EngagePicker = "engage"
-	// FleePicker is the target picker that steps away from the hostiles the agent believes near.
-	FleePicker = "flee"
 	// FightController is the name combat registers its hunting controller under.
 	FightController = "hunt"
 	rethinkSystem   = "agents.rethink"
@@ -30,8 +29,12 @@ func installFight(w *gameworld.World) error {
 	if err := RegisterPicker(w, EngagePicker, engagePicker{}); err != nil {
 		return err
 	}
-	if err := RegisterPicker(w, FleePicker, fleePicker{}); err != nil {
-		return err
+	for name, fn := range map[string]effects.ExtraFunc{
+		"sense": senseExtra, "believed_hostiles": believedHostilesExtra, "held_cells": heldCellsExtra,
+	} {
+		if err := effects.RegisterExtra(w, name, fn); err != nil {
+			return err
+		}
 	}
 	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: timeline.EachStep, Run: rethink})
 }
@@ -101,58 +104,6 @@ func (engagePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.I
 	return actions.Intent{}, false, timeline.DelegateTo(w, body, FightController)
 }
 
-// fleePicker steps to the open neighbouring cell farthest from the nearest believed hostile. A body
-// with no cell that gets it farther fights instead.
-type fleePicker struct{}
-
-func (fleePicker) Pick(w *gameworld.World, body ecs.Entity, _ Step) (actions.Intent, bool, error) {
-	from, placed := w.Position(body)
-	if !w.Space().HasCells() || !placed {
-		return actions.Intent{}, false, nil
-	}
-	if err := sense(w, body); err != nil {
-		return actions.Intent{}, false, err
-	}
-	foes, err := believedHostiles(w, body)
-	if err != nil || len(foes) == 0 {
-		return actions.Intent{}, false, err
-	}
-	gap := func(cell api.Cell) int {
-		nearest := -1
-		for _, foe := range foes {
-			if d := space.CellDistance(cell, foe.at); nearest < 0 || d < nearest {
-				nearest = d
-			}
-		}
-		return nearest
-	}
-	held := cellsHeldByOthers(w, body)
-	move := w.Content.Party().Move
-	best, bestDir, found := gap(from), api.Dir(0), false
-	for dir := range api.Dir(api.DirCount) {
-		step, refusal, err := w.Space().Step(from, dir, move)
-		if err != nil {
-			return actions.Intent{}, false, fmt.Errorf("agents: flee: %w", err)
-		}
-		if refusal.Refused() || held[step.To.Cell] {
-			continue
-		}
-		if d := gap(step.To.Cell); d > best {
-			best, bestDir, found = d, dir, true
-		}
-	}
-	if !found {
-		return actions.Intent{}, false, timeline.DelegateTo(w, body, FightController)
-	}
-	return actions.Intent{Dir: &bestDir}, true, nil
-}
-
-// Finished says the flight is over once no hostile is believed near.
-func (fleePicker) Finished(w *gameworld.World, body ecs.Entity, _ Step) bool {
-	foes, err := believedHostiles(w, body)
-	return err == nil && len(foes) == 0
-}
-
 // rethink lets a delegated mind choose its goal again every agents.think_ticks, and takes the body
 // back from its delegate when the goal changes, so a fight can end in flight and a flight in a fight.
 func rethink(w *gameworld.World) error {
@@ -179,4 +130,48 @@ func rethink(w *gameworld.World) error {
 		}
 	}
 	return nil
+}
+
+// senseExtra lets a rule's agent look around.
+func senseExtra(ctx *effects.Context, args []any) (any, error) {
+	body, err := effects.EntityArg(ctx.World, args, 0)
+	if err != nil {
+		return nil, err
+	}
+	return nil, sense(ctx.World, body)
+}
+
+// believedHostilesExtra gives a rule the cells of the hostiles its agent believes near, by UID.
+func believedHostilesExtra(ctx *effects.Context, args []any) (any, error) {
+	body, err := effects.EntityArg(ctx.World, args, 0)
+	if err != nil {
+		return nil, err
+	}
+	foes, err := believedHostiles(ctx.World, body)
+	if err != nil {
+		return nil, err
+	}
+	cells := make([]any, len(foes))
+	for i, foe := range foes {
+		cells[i] = foe.at
+	}
+	return cells, nil
+}
+
+// heldCellsExtra gives a rule the cells agents other than its own stand in, in UID order.
+func heldCellsExtra(ctx *effects.Context, args []any) (any, error) {
+	body, err := effects.EntityArg(ctx.World, args, 0)
+	if err != nil {
+		return nil, err
+	}
+	w := ctx.World
+	actors := ecs.NewMap[comp.Actor](w.ECS)
+	var cells []any
+	for _, uid := range w.Space().Placed() {
+		if e, ok := w.ByUID(uid); ok && e != body && actors.Has(e) {
+			at, _ := w.Space().Position(uid)
+			cells = append(cells, at)
+		}
+	}
+	return cells, nil
 }

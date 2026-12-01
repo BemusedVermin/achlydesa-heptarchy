@@ -99,6 +99,9 @@ func loadBundleFS(fsys fs.FS, dir string) (Bundle, error) {
 	if err := value.Decode(&bundle); err != nil {
 		return Bundle{}, fmt.Errorf("content: decode %q: %w", dir, err)
 	}
+	if bundle.Modules, err = loadModules(fsys, dir, importedDirs(instances[0])); err != nil {
+		return Bundle{}, err
+	}
 	return bundle, nil
 }
 
@@ -140,6 +143,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	var problems []error
 	problems = append(problems, registry.checkIDs()...)
 	registry.buildRecords()
+	registry.buildIDs()
 	problems = append(problems, registry.compileSchema()...)
 	problems = append(problems, registry.checkRules()...)
 	problems = append(problems, registry.checkVocabulary()...)
@@ -170,6 +174,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	problems = append(problems, registry.checkMoves()...)
 	problems = append(problems, registry.checkSights()...)
 	problems = append(problems, registry.compileTimeline()...)
+	problems = append(problems, registry.checkSteps()...)
 	if err := errors.Join(problems...); err != nil {
 		return nil, fmt.Errorf("content: invalid: %w", err)
 	}

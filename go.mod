@@ -16,6 +16,7 @@ require (
 	github.com/mlange-42/ark-serde v0.3.2
 	github.com/ojrac/opensimplex-go v1.0.2
 	github.com/spf13/cobra v1.10.2
+	go.starlark.net v0.0.0-20261130202016-9e0f10d6a215
 	pgregory.net/rapid v1.3.0
 )
 

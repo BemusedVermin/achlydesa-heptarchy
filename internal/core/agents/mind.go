@@ -162,10 +162,11 @@ func ValidateContent(w *gameworld.World) error {
 	}
 	for _, id := range w.Content.OperatorIDs() {
 		op, _ := w.Content.Operator(id)
-		if _, ok := st.pickers[op.Does.Target]; !ok {
+		if _, ok := pickerFor(w, op.Does.Target); !ok {
 			errs = append(errs, fmt.Errorf("operators[%q].does.target: unknown picker %q", id, op.Does.Target))
 		}
 	}
+	errs = append(errs, validatePickers(w)...)
 	return errors.Join(errs...)
 }
 
@@ -450,7 +451,7 @@ func startStep(w *gameworld.World, body ecs.Entity) (bool, error) {
 	if err != nil || !Holds(op, beliefs) {
 		return false, err
 	}
-	picker, ok := mindsOf(w).pickers[op.Does.Target]
+	picker, ok := pickerFor(w, op.Does.Target)
 	if !ok {
 		return false, fmt.Errorf("agents: operator %q names unknown picker %q", step.Operator, op.Does.Target)
 	}
@@ -480,7 +481,8 @@ func skipFinished(w *gameworld.World, body ecs.Entity) {
 		if !ok {
 			return
 		}
-		finisher, ok := mindsOf(w).pickers[op.Does.Target].(Finisher)
+		picker, _ := pickerFor(w, op.Does.Target)
+		finisher, ok := picker.(Finisher)
 		if !ok || !finisher.Finished(w, body, step) {
 			return
 		}

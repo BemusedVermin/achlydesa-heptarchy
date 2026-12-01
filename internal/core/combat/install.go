@@ -24,6 +24,12 @@ func Install(w *gameworld.World) error {
 			return err
 		}
 	}
+	if err := effects.RegisterEmitter(w, api.PartDamagedKind, emitPartDamaged); err != nil {
+		return err
+	}
+	if err := effects.RegisterExtra(w, "sever", severExtra); err != nil {
+		return err
+	}
 	for _, p := range primitives() {
 		if err := effects.Register(w, p); err != nil {
 			return err
@@ -38,8 +44,6 @@ func Install(w *gameworld.World) error {
 func primitives() []effects.Primitive {
 	parts := map[string]effects.Kind{"parts": effects.KindChannels}
 	return []effects.Primitive{
-		{Name: "damage", Params: []string{"parts", "amount"}, Kinds: parts, Apply: applyDamage},
-		{Name: "heal", Params: []string{"parts", "amount"}, Kinds: parts, Apply: applyHeal},
 		{Name: "sever", Params: []string{"parts"}, Optional: []string{"when"}, Kinds: parts, Apply: applySever},
 		{
 			Name: "add_status", Params: []string{"bodies", "status", "ticks"},
