@@ -220,10 +220,10 @@ func fromValue(value starlark.Value) (any, error) {
 	return nil, fmt.Errorf("a rule gave a %s, which the engine can't hold", value.Type())
 }
 
-func asEntity(value starlark.Value, name string) (kernel.UID, error) {
+func asEntity(value starlark.Value) (kernel.UID, error) {
 	entity, ok := value.(Entity)
 	if !ok {
-		return 0, fmt.Errorf("%s: want an entity, got %s", name, value.Type())
+		return 0, fmt.Errorf("entity: want an entity, got %s", value.Type())
 	}
 	return kernel.UID(entity), nil
 }

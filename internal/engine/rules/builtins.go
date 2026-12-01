@@ -137,7 +137,7 @@ func entityOrNone(uid kernel.UID, ok bool) starlark.Value {
 }
 
 func callSet(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ func callSet(host Host, args []starlark.Value, _ map[string]any) (starlark.Value
 }
 
 func callAdd(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func callAdd(host Host, args []starlark.Value, _ map[string]any) (starlark.Value
 }
 
 func callDelegate(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ func callEmit(host Host, args []starlark.Value, params map[string]any) (starlark
 }
 
 func callGet(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +209,7 @@ func callGet(host Host, args []starlark.Value, _ map[string]any) (starlark.Value
 }
 
 func callTargetOf(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +225,7 @@ func callTargetOf(host Host, args []starlark.Value, _ map[string]any) (starlark.
 }
 
 func callSourcesOf(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +241,7 @@ func callSourcesOf(host Host, args []starlark.Value, _ map[string]any) (starlark
 }
 
 func callAlive(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +249,7 @@ func callAlive(host Host, args []starlark.Value, _ map[string]any) (starlark.Val
 }
 
 func callPosition(host Host, args []starlark.Value, _ map[string]any) (starlark.Value, error) {
-	entity, err := asEntity(args[0], "entity")
+	entity, err := asEntity(args[0])
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ package rules
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"go.starlark.net/resolve"
 	"go.starlark.net/syntax"
@@ -173,10 +174,8 @@ func literalKind(arg syntax.Expr, p Param) error {
 		ArgNumber: {syntax.INT, syntax.FLOAT},
 		ArgAny:    {syntax.STRING, syntax.INT, syntax.FLOAT, syntax.BYTES},
 	}[p.Kind]
-	for _, token := range allowed {
-		if literal.Token == token {
-			return nil
-		}
+	if slices.Contains(allowed, literal.Token) {
+		return nil
 	}
 	return fmt.Errorf("want a %s, got the literal %s", p.Kind, literal.Raw)
 }
