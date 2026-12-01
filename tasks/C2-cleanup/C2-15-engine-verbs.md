@@ -26,6 +26,7 @@ renames: [effects.Primitive=rules.Verb, effects.Context=rules.Call, lock=occupy,
 
 - `internal/engine/rules`: verbs, selectors, the trigger index and the event declarations.
 - `content/lib/events.cue`: every event's name and parameters. The shell decodes each into its `api` struct, and a test checks every declared event has one with matching fields.
+- `internal/engine/store` emits `spawned`, `despawned`, `tag_expired` (in UID order, then tag order, as `Expire` returns them) and `changed` into the kernel event queue, and `registry.FieldDef` gains a `watched` flag. Folded in from C2-13.F1.
 - `effects.Register` closed to everything but the engine's verbs. Each primitive still in Go is wrapped as a library rule calling it, until its own task moves it.
 
 ## Spec
@@ -33,10 +34,12 @@ renames: [effects.Primitive=rules.Verb, effects.Context=rules.Call, lock=occupy,
 - The vocabulary of the proposal's part 7.1 (firm).
 - Triggers run in the same order as today: by template, then in declaration order.
 - An event no trigger names costs no lookup.
+- `changed` fires only for a `watched` field, and only when the value differs. Store events are emitted in the order the writes happen.
 
 ## Acceptance criteria
 
 - [ ] `internal/core/effects` is gone.
+- [ ] A test spawns, despawns, expires a tag and changes a watched field, and sees the four store events in order.
 - [ ] Every primitive the proposal's part 4.1 puts in the engine lives in `internal/engine/rules`.
 - [ ] No file of a C2-03 game-level test changed: `git diff --name-only origin/master...HEAD` lists none of them.
 - [ ] Every golden is unchanged.
