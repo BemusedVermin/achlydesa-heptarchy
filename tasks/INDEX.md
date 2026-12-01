@@ -255,7 +255,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | --- | --- | --- | --- | --- | --- |
 | [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | todo | debt | C2 | C2-12 |
 | [C2-15.F1](followups/C2-15.F1-drop-old-timing-names.md) | Drop the old names of the timing verbs | proposed | debt | C2 | C2-15 |
-| [C2-15.F2](followups/C2-15.F2-agents-md-foundation-list.md) | Take effects out of AGENTS.md's foundation packages | proposed | debt | C2 | C2-15 |
 | [C2-15.F3](followups/C2-15.F3-timing-verbs-in-vocabulary.md) | Rules call occupy, extend, release and cancel_actions | proposed | seam | C2 | C2-15 |
 | [C2-15.F4](followups/C2-15.F4-store-events-reach-triggers.md) | The store's events reach the game's triggers | proposed | seam | C2 | C2-15 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
@@ -291,6 +290,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-13.F1.F1](followups/C2-13.F1.F1-where-store-events-go.md) | Question: where do the store's events go? | done | question | C2 | C2-13.F1 |
 | [C2-13.F2](followups/C2-13.F2-any-channel-relation.md) | Let timeline.channels name any declared relation | done | debt | C2 | C2-13 |
 | [C2-14.F1](followups/C2-14.F1-check-ids-rules-name.md) | Check at load the content IDs a rule or a declared step names | done | debt | C2 | C2-14 |
+| [C2-15.F2](followups/C2-15.F2-agents-md-foundation-list.md) | Take effects out of AGENTS.md's foundation packages | done | debt | C2 | C2-15 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |
