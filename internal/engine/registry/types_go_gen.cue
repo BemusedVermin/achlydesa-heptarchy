@@ -86,6 +86,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	steps?: {[string]: #StepDef} @go(Steps,map[string]StepDef)
 	pickers?: {[string]: #PickerDef} @go(Pickers,map[string]PickerDef)
 
+	// Events declares every kind of event content and the game name, with its parameters.
+	events?: {[string]: #EventDef} @go(Events,map[string]EventDef)
+
 	// Modules are the rule modules the content reaches. The loader reads them beside the CUE, so
 	// content never sets them.
 	modules?: [...#Module] @go(Modules,[]Module)

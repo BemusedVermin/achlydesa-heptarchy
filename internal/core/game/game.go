@@ -12,7 +12,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/agents"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/combat"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/explore"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -133,7 +132,7 @@ func Validate(reg *content.Registry) error {
 // validateContent runs the content checks that need the packages installed: effect primitives and
 // references, action choice providers, and the planners and pickers minds name.
 func validateContent(w *gameworld.World) error {
-	if err := effects.ValidateContent(w); err != nil {
+	if err := actions.ValidateEffectContent(w); err != nil {
 		return err
 	}
 	if err := actions.ValidateContent(w); err != nil {

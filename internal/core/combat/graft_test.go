@@ -8,10 +8,10 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -24,8 +24,8 @@ const rollAlways = "roll < 2"
 // apply runs effects for a source and target, and delivers the events they publish.
 func (f *field) apply(source, target, targetPart ecs.Entity, refs ...content.EffectRef) {
 	f.t.Helper()
-	ctx := &effects.Context{World: f.w, Source: source, Target: target, TargetPart: targetPart}
-	if err := effects.Apply(ctx, refs); err != nil {
+	ctx := &actions.EffectContext{World: f.w, Source: source, Target: target, TargetPart: targetPart}
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		f.t.Fatal(err)
 	}
 	if _, err := f.w.Bus.Drain(f.w); err != nil {
@@ -84,8 +84,8 @@ func TestActAloneIsRefusedForAPartThatIsNotAGraft(t *testing.T) {
 	creature := f.creature()
 	f.moveParty(east(f.at(creature), -1))
 	maw := f.partOf(creature, "head")
-	ctx := &effects.Context{World: f.w, Source: creature, SourcePart: maw}
-	if err := effects.Apply(ctx, []content.EffectRef{contenttest.Do("act_alone")}); err != nil {
+	ctx := &actions.EffectContext{World: f.w, Source: creature, SourcePart: maw}
+	if err := actions.ApplyEffects(ctx, []content.EffectRef{contenttest.Do("act_alone")}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.w.Bus.Drain(f.w); err != nil {
@@ -258,7 +258,7 @@ func TestAReattachedLimbIsNotAGraftForRelicOrRot(t *testing.T) {
 	ctx.TargetPart = arm
 	r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part"))
 	r.apply(t, r.ctx(r.reaper), contenttest.Do("attach_part", "from", "severed"))
-	if got := effects.BodyEnvOf(r.w, r.reaper, arm); got.Grafts != 0 || got.Graft {
+	if got := actions.BodyEnvOf(r.w, r.reaper, arm); got.Grafts != 0 || got.Graft {
 		t.Errorf("a reattached limb counts as a graft: grafts = %d, graft = %v", got.Grafts, got.Graft)
 	}
 	before := ecs.NewMap[comp.Part](r.w.ECS).Get(arm).Integrity

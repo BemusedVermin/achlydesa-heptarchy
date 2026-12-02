@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -291,5 +292,55 @@ func TestRebindKeepsByNameAndDropsWhatIsNoLongerDeclared(t *testing.T) {
 	}
 	if g.glyph != 0 || s.HasField(body, g.glyph) {
 		t.Error("the dropped glyph field survived")
+	}
+}
+
+func TestTheStoreEmitsItsEventsInTheOrderOfTheWrites(t *testing.T) {
+	sc := schema(t, func(def *registry.SchemaDef) {
+		low := 0.0
+		def.Fields["level"] = registry.FieldDef{Kind: registry.KindInteger, Min: &low, Watched: true}
+	})
+	world := kernel.NewWorld(1)
+	world.Queue(true)
+	s := store.New(world, sc)
+	f := idsOf(sc)
+	reaper := spawn(t, s, "template.person.reaper")
+	other := spawn(t, s, "")
+	s.Tag(reaper, f.marked, 5)
+	for _, level := range []int64{3, 3, 4} {
+		if err := s.SetInt(reaper, f.level, level); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetNumber(reaper, f.weight, 2); err != nil {
+		t.Fatal(err)
+	}
+	s.Despawn(other)
+	s.Expire(5)
+	want := []kernel.Event{
+		kernel.Declared{
+			Kind:   store.Spawned,
+			Params: map[string]any{"entity": reaper, "template": "template.person.reaper"},
+		},
+		kernel.Declared{Kind: store.Spawned, Params: map[string]any{"entity": other, "template": ""}},
+		kernel.Declared{Kind: store.Changed, Params: map[string]any{"entity": reaper, "field": "level"}},
+		kernel.Declared{Kind: store.Changed, Params: map[string]any{"entity": reaper, "field": "level"}},
+		kernel.Declared{Kind: store.Despawned, Params: map[string]any{"entity": other}},
+		kernel.Declared{Kind: store.TagExpired, Params: map[string]any{"entity": reaper, "tag": "marked"}},
+	}
+	if got := world.TakeEvents(); !reflect.DeepEqual(got, want) {
+		t.Errorf("events = %v\nwant %v", got, want)
+	}
+	if got := world.TakeEvents(); len(got) != 0 {
+		t.Errorf("the queue kept %d events after they were taken", len(got))
+	}
+}
+
+func TestAWorldNotQueuingKeepsNoEvents(t *testing.T) {
+	world := kernel.NewWorld(1)
+	s := store.New(world, schema(t, nil))
+	spawn(t, s, "")
+	if got := world.TakeEvents(); len(got) != 0 {
+		t.Errorf("queued %d events with the queue off", len(got))
 	}
 }

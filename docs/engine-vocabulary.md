@@ -20,6 +20,10 @@ Values: an entity, a cell (`cell.q`, `cell.r`, `cell.depth`), a direction (0 to 
 | `add(entity, field, delta) -> int` | Adds delta to an integer field and returns the new value, clamped to the field's bounds. |
 | `delegate(entity, controller) -> None` | Hands the agent to another controller until it resumes. |
 | `emit(event, **params) -> None` | Emits an event with the keyword arguments as its parameters. |
+| `occupy(channels, ticks, locked=None) -> None` | Cancels what the channels were winding up and keeps them busy ticks longer, held by a lock when locked is True. |
+| `extend(channels, ticks) -> None` | Pushes the channels' busy time back by ticks. |
+| `release(channels, count) -> None` | Frees up to count of the busy channels that aren't winding anything up. |
+| `cancel_actions(entity, when=None) -> None` | Cancels every action the entity has pending, unless when is False. |
 
 ## Queries (they only read)
 

@@ -175,6 +175,7 @@ func newRegistry(bundle Bundle) (*Registry, error) {
 	problems = append(problems, registry.checkSights()...)
 	problems = append(problems, registry.compileTimeline()...)
 	problems = append(problems, registry.checkSteps()...)
+	problems = append(problems, registry.checkEvents()...)
 	if err := errors.Join(problems...); err != nil {
 		return nil, fmt.Errorf("content: invalid: %w", err)
 	}

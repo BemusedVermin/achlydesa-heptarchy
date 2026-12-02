@@ -8,7 +8,29 @@ import (
 	"testing"
 
 	"pgregory.net/rapid"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
+
+func TestADeclaredEventDecodesOnlyWithTheFieldsItsStructHas(t *testing.T) {
+	c := NewCodec()
+	if err := RegisterEvent[Fell](c); err != nil {
+		t.Fatal(err)
+	}
+	_, err := c.DecodeDeclared(kernel.Declared{
+		Kind: FellKind, Params: map[string]any{"body": UID(3), "cells": 2, "height": 1},
+	})
+	if err == nil {
+		t.Error("decoded a param the struct has no field for")
+	}
+	got, err := c.DecodeDeclared(kernel.Declared{Kind: FellKind, Params: map[string]any{"body": UID(3), "cells": 2}})
+	if err != nil || got != (Fell{Body: 3, Cells: 2}) {
+		t.Errorf("decoded %v, %v", got, err)
+	}
+	if _, err := c.DecodeDeclared(kernel.Declared{Kind: "test.nothing"}); err == nil {
+		t.Error("decoded a kind nothing registered")
+	}
+}
 
 type testCommand struct {
 	Name  string `json:"name"`

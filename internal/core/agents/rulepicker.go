@@ -8,7 +8,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 )
 
@@ -38,8 +37,8 @@ func (p rulePick) call(w *gameworld.World, body ecs.Entity, rule string) (any, e
 	for key, value := range p.def.Params {
 		keywords[key] = value
 	}
-	ctx := &effects.Context{World: w, Source: body}
-	result, err := effects.CallRule(ctx, false, rule, []any{w.UIDOf(body)}, keywords)
+	ctx := &actions.EffectContext{World: w, Source: body}
+	result, err := actions.CallRule(ctx, false, rule, []any{w.UIDOf(body)}, keywords)
 	if err != nil {
 		return nil, fmt.Errorf("agents: picker %q: %w", p.name, err)
 	}
@@ -93,7 +92,7 @@ func (p rulePicker) Finished(w *gameworld.World, body ecs.Entity, _ Step) bool {
 // validatePickers checks that each declared picker names rules that exist, and none takes the name
 // of a picker registered from Go.
 func validatePickers(w *gameworld.World) []error {
-	program, err := effects.Program(w)
+	program, err := actions.Rules(w).Program()
 	if err != nil {
 		return []error{err}
 	}

@@ -8,10 +8,10 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
@@ -36,9 +36,9 @@ func Install(w *gameworld.World) error {
 			return err
 		}
 	}
-	err := effects.Register(
+	err := actions.RegisterPrimitive(
 		w,
-		effects.Primitive{Name: "step", Apply: applyStep, Check: checkStep, Confirm: confirmStep},
+		actions.Primitive{Name: "step", Apply: applyStep, Check: checkStep, Confirm: confirmStep},
 	)
 	if err != nil {
 		return err
@@ -72,7 +72,7 @@ func positioned(w *gameworld.World, body ecs.Entity) (api.Cell, *space.Space, bo
 }
 
 // checkStep fails with the reason the move profile offers no step that way.
-func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
+func checkStep(ctx *actions.EffectContext, _ actions.EffectParams) (bool, api.Text) {
 	at, m, ok := positioned(ctx.World, ctx.Source)
 	if !ok {
 		return true, api.Text{}
@@ -94,7 +94,7 @@ func checkStep(ctx *effects.Context, _ effects.Params) (bool, api.Text) {
 }
 
 // confirmStep asks before a drop.
-func confirmStep(ctx *effects.Context, _ effects.Params) api.Text {
+func confirmStep(ctx *actions.EffectContext, _ actions.EffectParams) api.Text {
 	at, m, ok := positioned(ctx.World, ctx.Source)
 	if !ok || ctx.Dir == nil {
 		return api.Text{}
@@ -167,7 +167,7 @@ var moveKinds = map[space.StepKind]string{
 // applyStep moves the body at once, publishes what happened, records the new sight, and then keeps
 // the channels the action uses busy for the cost of the ground and of any climb. Moving first and
 // paying after lets a body step out of reach of a swing that has not landed yet.
-func applyStep(ctx *effects.Context, _ effects.Params) error {
+func applyStep(ctx *actions.EffectContext, _ actions.EffectParams) error {
 	w := ctx.World
 	from, m, ok := positioned(w, ctx.Source)
 	if !ok {

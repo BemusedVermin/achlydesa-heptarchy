@@ -50,6 +50,9 @@ package registry
 	// member naming the key, and the member holding the count. Entries with one key add up.
 	key?:   string @go(Key)
 	count?: string @go(Count)
+
+	// Watched makes the store emit changed whenever a write changes the field's value.
+	watched?: bool @go(Watched)
 }
 
 // FieldID is a declared field's dense index; 0 is no field.
@@ -76,7 +79,8 @@ package registry
 	Min: float64
 
 	// Min and Max are the bounds, -Inf and +Inf when none is declared.
-	Max: float64
+	Max:     float64
+	Watched: bool
 }
 
 // Count is one entry of a counter map.

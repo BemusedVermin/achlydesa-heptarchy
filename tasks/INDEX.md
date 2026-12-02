@@ -208,7 +208,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-12](C2-cleanup/C2-12-timeline-owns-time.md) | The timeline owns time | done | debt | L | C2-08 |
 | [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | done | debt | L | C2-07, C2-12 |
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | done | debt | L | C2-06, C2-13 |
-| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | todo | debt | L | C2-14 |
+| [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | done | debt | L | C2-14 |
 | [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | todo | debt | M | C2-10, C2-15 |
 | [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | todo | debt | L | C2-15, C2-16 |
 | [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | todo | debt | L | C2-17 |
@@ -287,6 +287,10 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-13.F1.F1](followups/C2-13.F1.F1-where-store-events-go.md) | Question: where do the store's events go? | done | question | C2 | C2-13.F1 |
 | [C2-13.F2](followups/C2-13.F2-any-channel-relation.md) | Let timeline.channels name any declared relation | done | debt | C2 | C2-13 |
 | [C2-14.F1](followups/C2-14.F1-check-ids-rules-name.md) | Check at load the content IDs a rule or a declared step names | done | debt | C2 | C2-14 |
+| [C2-15.F1](followups/C2-15.F1-drop-old-timing-names.md) | Drop the old names of the timing verbs | done | debt | C2 | C2-15 |
+| [C2-15.F2](followups/C2-15.F2-agents-md-foundation-list.md) | Take effects out of AGENTS.md's foundation packages | done | debt | C2 | C2-15 |
+| [C2-15.F3](followups/C2-15.F3-timing-verbs-in-vocabulary.md) | Rules call occupy, extend, release and cancel_actions | done | seam | C2 | C2-15 |
+| [C2-15.F4](followups/C2-15.F4-store-events-reach-triggers.md) | The store's events reach the game's triggers | done | seam | C2 | C2-15 |
 | [M1-10.F1](followups/M1-10.F1-slope-floor-in-plan-view.md) | Plan view: a slope's ceiling beats its floor | done | question | M1 | M1-10 |
 | [M1-10.F1.F1](followups/M1-10.F1.F1-plan-view-reachability.md) | Plan view: draw by reachability within a limit | done | feature | M1 | M1-10.F1 |
 | [M1-10.F1.F1.F1](followups/M1-10.F1.F1.F1-cache-plan-reachability.md) | Plan view: do not recompute reachability on every view build | obsolete | debt | unplanned | M1-10.F1.F1 |

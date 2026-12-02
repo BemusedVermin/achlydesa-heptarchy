@@ -52,10 +52,14 @@ func (h *fakeHost) Emit(event string, params map[string]any) error {
 	h.emitted = append(h.emitted, fmt.Sprint(event, " ", params))
 	return nil
 }
-func (h *fakeHost) Now() int64                        { return 7 }
-func (h *fakeHost) Stream(name string) *kernel.Stream { return h.streams.Get(name) }
-func (h *fakeHost) Extra(string, []any) (any, error)  { return nil, nil }
-func (h *fakeHost) Checking() bool                    { return h.checking }
+func (h *fakeHost) Occupy([]kernel.UID, int64, bool) error { return nil }
+func (h *fakeHost) Extend([]kernel.UID, int64) error       { return nil }
+func (h *fakeHost) Release([]kernel.UID, int) error        { return nil }
+func (h *fakeHost) CancelActions(kernel.UID) error         { return nil }
+func (h *fakeHost) Now() int64                             { return 7 }
+func (h *fakeHost) Stream(name string) *kernel.Stream      { return h.streams.Get(name) }
+func (h *fakeHost) Extra(string, []any) (any, error)       { return nil, nil }
+func (h *fakeHost) Checking() bool                         { return h.checking }
 func compile(tb testing.TB, sources ...string) *rules.Program {
 	tb.Helper()
 	program, err := rules.Compile(modules(sources...), nil, nil)

@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
@@ -230,7 +229,7 @@ func (ev *evaluator) worthWaking(in Intent) bool {
 	case content.TargetAlly:
 		return false
 	case content.TargetBody, content.TargetPart:
-		return effects.Hostile(ev.w, in.Actor, in.Target)
+		return Hostile(ev.w, in.Actor, in.Target)
 	default:
 		return true
 	}
@@ -340,7 +339,7 @@ func (ev *evaluator) label(cand candidate, p *plan) string {
 	if in.Target != in.Actor && !in.Target.IsZero() {
 		detail = append(detail, ev.nameOf(in.Target))
 	}
-	detail = append(detail, effects.Details(p.context(w), p.onLand)...)
+	detail = append(detail, EffectDetails(p.context(w), p.onLand)...)
 	args := map[string]string{
 		"name": w.Content.Render(api.Text{ID: p.def.Name}), "detail": strings.Join(detail, ", "),
 		"lands": strconv.FormatInt(p.windup, 10), "busy": strconv.FormatInt(p.windup+p.recovery, 10),
@@ -418,10 +417,10 @@ func buildOptions(w *gameworld.World, v *api.View) error {
 // confirmation is the question the plan's effects ask before it starts, if any.
 func confirmation(w *gameworld.World, p *plan) api.Text {
 	ctx := p.context(w)
-	if question := effects.Confirm(ctx, p.onStart); question.ID != "" {
+	if question := ConfirmEffects(ctx, p.onStart); question.ID != "" {
 		return question
 	}
-	return effects.Confirm(ctx, p.onLand)
+	return ConfirmEffects(ctx, p.onLand)
 }
 
 // Windup is the ticks the intent would take to land, or 0 when it cannot be worked out. A chooser

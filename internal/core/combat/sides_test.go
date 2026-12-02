@@ -8,10 +8,10 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -231,9 +231,9 @@ func TestTheAlertEndsAfterTheCalmSpell(t *testing.T) {
 // damage wears the named slot's parts of the body down by an amount, as an effect would.
 func (f *field) damage(source, target ecs.Entity, slot string) {
 	f.t.Helper()
-	ctx := &effects.Context{World: f.w, Source: source, Target: target}
+	ctx := &actions.EffectContext{World: f.w, Source: source, Target: target}
 	refs := []content.EffectRef{{Do: "damage", Params: map[string]string{"parts": "target:" + slot, "amount": "99"}}}
-	if err := effects.Apply(ctx, refs); err != nil {
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		f.t.Fatal(err)
 	}
 	if _, err := f.w.Bus.Drain(f.w); err != nil {

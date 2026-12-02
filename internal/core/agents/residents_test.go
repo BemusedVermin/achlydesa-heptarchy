@@ -11,7 +11,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -193,8 +192,8 @@ func TestWhenTheHaulersDieTheCisternEmptiesAndResidentsGoForTheLake(t *testing.T
 	}
 	for _, uid := range fx.haulers {
 		kill := contenttest.Do("damage", "parts", "self:torso", "amount", "1000")
-		if err := effects.Apply(
-			&effects.Context{World: fx.w, Source: fx.entity(uid)},
+		if err := actions.ApplyEffects(
+			&actions.EffectContext{World: fx.w, Source: fx.entity(uid)},
 			[]content.EffectRef{kill},
 		); err != nil {
 			t.Fatal(err)

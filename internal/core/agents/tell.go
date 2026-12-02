@@ -9,18 +9,17 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
 func installTell(w *gameworld.World) error {
-	return effects.Register(w, effects.Primitive{Name: "tell", Apply: applyTell})
+	return actions.RegisterPrimitive(w, actions.Primitive{Name: "tell", Apply: applyTell})
 }
 
 // applyTell has the acting body tell its target the fact it picks for it. It does nothing when the
 // target is not a living agent or the speaker has nothing left to tell.
-func applyTell(ctx *effects.Context, _ effects.Params) error {
+func applyTell(ctx *actions.EffectContext, _ actions.EffectParams) error {
 	w := ctx.World
 	if ctx.Source == (ecs.Entity{}) || ctx.Target == (ecs.Entity{}) || !isListener(w, ctx.Target) {
 		return nil

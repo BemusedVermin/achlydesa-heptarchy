@@ -8,10 +8,10 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -84,10 +84,10 @@ func newRigWith(t *testing.T, mutate func(*content.Bundle)) *rig {
 }
 
 // apply runs the effects and returns the events they published.
-func (r *rig) apply(t *testing.T, ctx *effects.Context, refs ...content.EffectRef) []api.Event {
+func (r *rig) apply(t *testing.T, ctx *actions.EffectContext, refs ...content.EffectRef) []api.Event {
 	t.Helper()
 	r.events = nil
-	if err := effects.Apply(ctx, refs); err != nil {
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.w.Bus.Drain(r.w); err != nil {
@@ -97,8 +97,8 @@ func (r *rig) apply(t *testing.T, ctx *effects.Context, refs ...content.EffectRe
 }
 
 // ctx is the reaper acting on the target body.
-func (r *rig) ctx(target ecs.Entity) *effects.Context {
-	return &effects.Context{World: r.w, Source: r.reaper, Target: target}
+func (r *rig) ctx(target ecs.Entity) *actions.EffectContext {
+	return &actions.EffectContext{World: r.w, Source: r.reaper, Target: target}
 }
 
 // partsOf lists the body's attached parts of a slot.
@@ -329,7 +329,7 @@ func TestAttachPartFromTheInventory(t *testing.T) {
 	target := anatomy.Members(r.w, r.party)[1]
 	attach := contenttest.Do("attach_part", "from", "inventory", "item", "item.test_arm")
 	before := len(timeline.Channels(r.w, target))
-	if ok, reason := effects.Check(
+	if ok, reason := actions.CheckEffects(
 		r.ctx(target),
 		[]content.EffectRef{attach},
 	); ok ||
@@ -363,7 +363,7 @@ func TestAttachPartFromSevered(t *testing.T) {
 	ctx.TargetPart = arm
 	r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part"))
 	attach := contenttest.Do("attach_part", "from", "severed")
-	if ok, reason := effects.Check(r.ctx(r.crawler), []content.EffectRef{attach}); !ok {
+	if ok, reason := actions.CheckEffects(r.ctx(r.crawler), []content.EffectRef{attach}); !ok {
 		t.Fatalf("check = %v, %+v", ok, reason)
 	}
 	events := r.apply(t, r.ctx(r.crawler), attach)
@@ -379,7 +379,7 @@ func TestAttachPartFromSevered(t *testing.T) {
 	if ecs.NewMap[comp.Graft](r.w.ECS).Has(arm) || !ecs.NewMap[comp.Reattached](r.w.ECS).Has(arm) {
 		t.Error("a reattached limb should be marked Reattached and not be a graft")
 	}
-	if ok, reason := effects.Check(r.ctx(r.crawler), []content.EffectRef{attach}); ok || reason.ID == "" {
+	if ok, reason := actions.CheckEffects(r.ctx(r.crawler), []content.EffectRef{attach}); ok || reason.ID == "" {
 		t.Errorf("nothing is left to attach, but check = %v, %+v", ok, reason)
 	}
 }
@@ -404,7 +404,7 @@ func TestRevealWritesAFactPerPart(t *testing.T) {
 func TestConsume(t *testing.T) {
 	r := newRig(t)
 	consume := []content.EffectRef{contenttest.Do("consume", "item", "item.coal")}
-	if ok, _ := effects.Check(r.ctx(r.crawler), consume); !ok {
+	if ok, _ := actions.CheckEffects(r.ctx(r.crawler), consume); !ok {
 		t.Fatal("the inventory has coal, but check refused")
 	}
 	r.apply(t, r.ctx(r.crawler), consume...)
@@ -413,7 +413,7 @@ func TestConsume(t *testing.T) {
 	}
 	r.apply(t, r.ctx(r.crawler), consume...)
 	r.apply(t, r.ctx(r.crawler), consume...)
-	ok, reason := effects.Check(r.ctx(r.crawler), consume)
+	ok, reason := actions.CheckEffects(r.ctx(r.crawler), consume)
 	if ok || reason.ID != "text.combat.inventory_short" || reason.Args["item"] != "coal" {
 		t.Errorf("check on a short inventory = %v, %+v", ok, reason)
 	}

@@ -5,6 +5,28 @@ import "strings"
 // Event is something that happened. Implementations are plain structs.
 type Event interface{ EventKind() string }
 
+// Declared is an event whose kind and parameters are declared rather than a Go type: one the engine
+// emits for its own state, or a rule emits by the name content declares. A game decodes it into its
+// own types by kind.
+type Declared struct {
+	Kind   string
+	Params map[string]any
+}
+
+// EventKind implements [Event].
+func (d Declared) EventKind() string { return d.Kind }
+
+// Roles an entity can play in a [Subjected] event.
+const (
+	SubjectSource = "source"
+	SubjectTarget = "target"
+	SubjectPart   = "part"
+)
+
+// Subjected events name the entities they are about, by role ("source", "target", "part"), so
+// triggers can find who they apply to. A role an event has no entity for is left out.
+type Subjected interface{ Subjects() map[string]UID }
+
 // Params events carry named values for the formulas of the triggers they fire: the choices of the
 // action that caused them, such as "type": "type.burn", or numbers such as the cells fallen.
 type Params interface{ Params() map[string]string }

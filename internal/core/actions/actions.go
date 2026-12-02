@@ -10,10 +10,10 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -75,8 +75,8 @@ func (p *plan) intent() Intent {
 	}
 }
 
-func (p *plan) context(w *gameworld.World) *effects.Context {
-	return &effects.Context{
+func (p *plan) context(w *gameworld.World) *EffectContext {
+	return &EffectContext{
 		World: w, Source: p.actor, Used: p.channels, Target: p.target, TargetPart: p.part, Dir: p.dir,
 		Choices: p.choices, Action: p.id,
 	}
@@ -121,11 +121,11 @@ func (ev *evaluator) known(actor ecs.Entity) []api.ContentID {
 func (ev *evaluator) sees(source, target ecs.Entity) (bool, error) {
 	seen, ok := ev.sight[source]
 	if !ok {
-		selector, err := effects.ParseBodies("others")
+		selector, err := rules.ParseEntities("others")
 		if err != nil {
 			return false, err
 		}
-		others, err := selector.Resolve(&effects.Context{World: ev.w, Source: source})
+		others, err := ResolveBodies(&EffectContext{World: ev.w, Source: source}, selector)
 		if err != nil {
 			return false, err
 		}
@@ -215,7 +215,7 @@ func (ev *evaluator) checkTarget(in Intent, def content.ActionDef) (p plan, reas
 		} else if !in.TargetPart.IsZero() {
 			return bad()
 		}
-		if def.Target == content.TargetAlly && effects.Hostile(ev.w, in.Actor, in.Target) {
+		if def.Target == content.TargetAlly && Hostile(ev.w, in.Actor, in.Target) {
 			return bad()
 		}
 		if reason, err := ev.reach(in.Actor, in.Target, def); err != nil || reason.ID != "" {
@@ -294,12 +294,12 @@ func (ev *evaluator) env(p *plan) (content.ActionEnv, error) {
 	if choices == nil {
 		choices = map[string]string{}
 	}
-	source := effects.BodyEnvOf(ev.w, p.actor, timeline.FirstPart(p.channels))
+	source := BodyEnvOf(ev.w, p.actor, timeline.FirstPart(p.channels))
 	return content.ActionEnv{
 		Speed: speed, StepTicks: stepTicks,
 		Distance: ev.distance(p.actor, p.target), Used: len(p.channels),
-		Source: source, Target: effects.BodyEnvOf(ev.w, p.target, p.part),
-		Chosen: effects.ChosenRecords(ev.w, choices), Inventory: inventory.Usable(ev.w, p.actor, p.target),
+		Source: source, Target: BodyEnvOf(ev.w, p.target, p.part),
+		Chosen: ChosenRecords(ev.w, choices), Inventory: inventory.Usable(ev.w, p.actor, p.target),
 	}, nil
 }
 
@@ -397,7 +397,7 @@ func (ev *evaluator) evaluate(in Intent, requireFree bool) (*plan, api.Text, err
 func (ev *evaluator) impossible(p *plan) api.Text {
 	ctx := p.context(ev.w)
 	for _, refs := range [][]content.EffectRef{p.onStart, p.onLand} {
-		if never, reason := effects.Impossible(ctx, refs); never {
+		if never, reason := ImpossibleEffects(ctx, refs); never {
 			return reason
 		}
 	}
@@ -415,11 +415,11 @@ func (ev *evaluator) verdict(p *plan) api.Text {
 		}
 	}
 	ctx := p.context(ev.w)
-	if ok, reason := effects.Check(ctx, p.onStart); !ok {
+	if ok, reason := CheckEffects(ctx, p.onStart); !ok {
 		return reason
 	}
 	if p.windup == 0 {
-		if ok, reason := effects.Check(ctx, p.onLand); !ok {
+		if ok, reason := CheckEffects(ctx, p.onLand); !ok {
 			return reason
 		}
 	}
@@ -467,7 +467,7 @@ func startIntent(w *gameworld.World, in Intent, autonomous bool) error {
 
 func (ev *evaluator) start(p *plan, autonomous bool) error {
 	w := ev.w
-	if err := effects.Apply(p.context(w), p.onStart); err != nil {
+	if err := ApplyEffects(p.context(w), p.onStart); err != nil {
 		return fmt.Errorf("actions: %s: %w", p.id, err)
 	}
 	for _, c := range p.channels {
@@ -551,7 +551,7 @@ func (ev *evaluator) land(p *plan) error {
 	}
 	ctx := p.context(w)
 	if reason.ID == "" {
-		if ok, refusal := effects.Check(ctx, p.onLand); !ok {
+		if ok, refusal := CheckEffects(ctx, p.onLand); !ok {
 			reason = refusal
 		}
 	}
@@ -559,7 +559,7 @@ func (ev *evaluator) land(p *plan) error {
 		ev.missed(p.actor, w.UIDOf(p.actor), w.UIDOf(p.target), p.id, reason)
 		return nil
 	}
-	if err := effects.Apply(ctx, p.onLand); err != nil {
+	if err := ApplyEffects(ctx, p.onLand); err != nil {
 		return fmt.Errorf("actions: %s: %w", p.id, err)
 	}
 	return nil

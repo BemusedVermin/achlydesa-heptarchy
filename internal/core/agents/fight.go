@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -29,10 +28,10 @@ func installFight(w *gameworld.World) error {
 	if err := RegisterPicker(w, EngagePicker, engagePicker{}); err != nil {
 		return err
 	}
-	for name, fn := range map[string]effects.ExtraFunc{
+	for name, fn := range map[string]actions.ExtraFunc{
 		"sense": senseExtra, "believed_hostiles": believedHostilesExtra, "held_cells": heldCellsExtra,
 	} {
-		if err := effects.RegisterExtra(w, name, fn); err != nil {
+		if err := actions.RegisterExtra(w, name, fn); err != nil {
 			return err
 		}
 	}
@@ -133,8 +132,8 @@ func rethink(w *gameworld.World) error {
 }
 
 // senseExtra lets a rule's agent look around.
-func senseExtra(ctx *effects.Context, args []any) (any, error) {
-	body, err := effects.EntityArg(ctx.World, args, 0)
+func senseExtra(ctx *actions.EffectContext, args []any) (any, error) {
+	body, err := actions.EntityArg(ctx.World, args, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -142,8 +141,8 @@ func senseExtra(ctx *effects.Context, args []any) (any, error) {
 }
 
 // believedHostilesExtra gives a rule the cells of the hostiles its agent believes near, by UID.
-func believedHostilesExtra(ctx *effects.Context, args []any) (any, error) {
-	body, err := effects.EntityArg(ctx.World, args, 0)
+func believedHostilesExtra(ctx *actions.EffectContext, args []any) (any, error) {
+	body, err := actions.EntityArg(ctx.World, args, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -159,8 +158,8 @@ func believedHostilesExtra(ctx *effects.Context, args []any) (any, error) {
 }
 
 // heldCellsExtra gives a rule the cells agents other than its own stand in, in UID order.
-func heldCellsExtra(ctx *effects.Context, args []any) (any, error) {
-	body, err := effects.EntityArg(ctx.World, args, 0)
+func heldCellsExtra(ctx *actions.EffectContext, args []any) (any, error) {
+	body, err := actions.EntityArg(ctx.World, args, 0)
 	if err != nil {
 		return nil, err
 	}

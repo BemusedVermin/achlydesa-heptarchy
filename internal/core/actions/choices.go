@@ -9,7 +9,6 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
@@ -78,7 +77,7 @@ func (ev *evaluator) offeredValues(name string, actor ecs.Entity) ([]string, err
 		held = inventory.Usable(ev.w, actor, ecs.Entity{})
 		ev.inventory[actor] = held
 	}
-	source := effects.BodyEnvOf(ev.w, actor, ecs.Entity{})
+	source := BodyEnvOf(ev.w, actor, ecs.Entity{})
 	values := []string{}
 	for _, id := range reg.ChoiceRecords(name) {
 		record, _ := reg.Record(id)

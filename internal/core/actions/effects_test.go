@@ -1,4 +1,4 @@
-package effects_test
+package actions_test
 
 import (
 	"reflect"
@@ -10,19 +10,20 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
-// fixture is a world with a small open map, a source S at the origin and bodies around it:
+// sightFixture is a world with a small open map, a source S at the origin and bodies around it:
 //
 //	B (-2,0) hostile to S, S (0,0), A (2,0) with two arms and a leg, a wall at (3,0),
 //	H (5,0) hidden behind the wall, F (10,0) beyond sight.
-type fixture struct {
+type sightFixture struct {
 	w               *gameworld.World
 	s, a, b, h, f   ecs.Entity
 	arm1, arm2, leg ecs.Entity
@@ -31,16 +32,16 @@ type fixture struct {
 	partTags        map[ecs.Entity][]string
 }
 
-func newFixture(t *testing.T) *fixture {
+func newSightFixture(t *testing.T) *sightFixture {
 	t.Helper()
 	reg := contenttest.Sample(t)
-	fx := &fixture{
+	fx := &sightFixture{
 		w: gameworld.NewWorld(1), parts: map[ecs.Entity][]ecs.Entity{}, partTags: map[ecs.Entity][]string{},
 	}
 	fx.w.Content = reg
 	for _, step := range []func() error{
 		func() error { return timeline.Install(fx.w) },
-		func() error { return effects.Install(fx.w) },
+		func() error { return actions.InstallEffects(fx.w) },
 	} {
 		if err := step(); err != nil {
 			t.Fatal(err)
@@ -58,7 +59,7 @@ func newFixture(t *testing.T) *fixture {
 	fx.arm1 = fx.part(t, fx.a, "arm")
 	fx.arm2 = fx.part(t, fx.a, "arm")
 	fx.leg = fx.part(t, fx.a, "leg")
-	effects.SetHostile(fx.w, func(w *gameworld.World, from, to ecs.Entity) bool { return from == fx.s && to == fx.b })
+	actions.SetHostile(fx.w, func(w *gameworld.World, from, to ecs.Entity) bool { return from == fx.s && to == fx.b })
 	fx.w.Bus.SubscribeAll("test.events", func(_ *gameworld.World, e api.Event) { fx.events = append(fx.events, e) })
 	err := timeline.RegisterLander(fx.w, "test.swing", timeline.Lander{
 		Land: func(*gameworld.World, timeline.PendingID) error { return nil },
@@ -72,7 +73,7 @@ func newFixture(t *testing.T) *fixture {
 	return fx
 }
 
-func (fx *fixture) spawn(t *testing.T, controller string, q int) ecs.Entity {
+func (fx *sightFixture) spawn(t *testing.T, controller string, q int) ecs.Entity {
 	t.Helper()
 	e, err := fx.w.Spawn("template.person.reaper", new(api.Cell{Hex: api.Hex{Q: q}}))
 	if err != nil {
@@ -83,7 +84,7 @@ func (fx *fixture) spawn(t *testing.T, controller string, q int) ecs.Entity {
 }
 
 // part makes an entity that is a part of body, in slot tag.
-func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
+func (fx *sightFixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 	t.Helper()
 	e, err := fx.w.Spawn("template.person.reaper", nil)
 	if err != nil {
@@ -99,7 +100,7 @@ func (fx *fixture) part(t *testing.T, body ecs.Entity, tag string) ecs.Entity {
 	return e
 }
 
-func (fx *fixture) channel(e ecs.Entity) timeline.Channel {
+func (fx *sightFixture) channel(e ecs.Entity) timeline.Channel {
 	for body, parts := range fx.parts {
 		if slices.Contains(parts, e) {
 			return timeline.Channel{Entity: e, Body: body, Tags: fx.partTags[e]}
@@ -109,7 +110,7 @@ func (fx *fixture) channel(e ecs.Entity) timeline.Channel {
 }
 
 // swing starts a pending action by actor that uses part and lands at tick.
-func (fx *fixture) swing(t *testing.T, actor, part ecs.Entity, lands int64) {
+func (fx *sightFixture) swing(t *testing.T, actor, part ecs.Entity, lands int64) {
 	t.Helper()
 	_, err := timeline.Start(fx.w, timeline.Pending{
 		Kind: "test.swing", Actor: fx.w.UIDOf(actor), Channel: fx.w.UIDOf(part), Lands: timeline.Tick(lands),
@@ -119,14 +120,14 @@ func (fx *fixture) swing(t *testing.T, actor, part ecs.Entity, lands int64) {
 	}
 }
 
-func (fx *fixture) ctx() *effects.Context {
-	return &effects.Context{World: fx.w, Source: fx.s, Target: fx.a}
+func (fx *sightFixture) ctx() *actions.EffectContext {
+	return &actions.EffectContext{World: fx.w, Source: fx.s, Target: fx.a}
 }
 
-func (fx *fixture) apply(t *testing.T, ctx *effects.Context, refs ...content.EffectRef) []api.Event {
+func (fx *sightFixture) apply(t *testing.T, ctx *actions.EffectContext, refs ...content.EffectRef) []api.Event {
 	t.Helper()
 	fx.events = nil
-	if err := effects.Apply(ctx, refs); err != nil {
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fx.w.Bus.Drain(fx.w); err != nil {
@@ -135,7 +136,7 @@ func (fx *fixture) apply(t *testing.T, ctx *effects.Context, refs ...content.Eff
 	return fx.events
 }
 
-func (fx *fixture) uids(entities ...ecs.Entity) []api.UID {
+func (fx *sightFixture) uids(entities ...ecs.Entity) []api.UID {
 	uids := []api.UID{}
 	for _, e := range entities {
 		uids = append(uids, fx.w.UIDOf(e))
@@ -144,7 +145,7 @@ func (fx *fixture) uids(entities ...ecs.Entity) []api.UID {
 }
 
 func TestBodySelectors(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	tests := []struct {
 		src  string
 		want []ecs.Entity
@@ -159,11 +160,11 @@ func TestBodySelectors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.src, func(t *testing.T) {
-			sel, err := effects.ParseBodies(tt.src)
+			sel, err := rules.ParseEntities(tt.src)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := sel.Resolve(fx.ctx())
+			got, err := actions.ResolveBodies(fx.ctx(), sel)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -178,9 +179,9 @@ func TestBodySelectors(t *testing.T) {
 }
 
 func TestSightHidesWallsAndDistance(t *testing.T) {
-	fx := newFixture(t)
-	sel, _ := effects.ParseBodies("everyone")
-	got, err := sel.Resolve(fx.ctx())
+	fx := newSightFixture(t)
+	sel, _ := rules.ParseEntities("everyone")
+	got, err := actions.ResolveBodies(fx.ctx(), sel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,15 +195,15 @@ func TestSightHidesWallsAndDistance(t *testing.T) {
 }
 
 func TestSelectorsWithNoSource(t *testing.T) {
-	fx := newFixture(t)
-	sel, _ := effects.ParseBodies("others")
-	if got, err := sel.Resolve(&effects.Context{World: fx.w}); err != nil || len(got) != 0 {
+	fx := newSightFixture(t)
+	sel, _ := rules.ParseEntities("others")
+	if got, err := actions.ResolveBodies(&actions.EffectContext{World: fx.w}, sel); err != nil || len(got) != 0 {
 		t.Errorf("others with no source = %v, %v; want none", got, err)
 	}
 }
 
 func TestChannelSelectors(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	ctx := fx.ctx()
 	ctx.Used = []timeline.Channel{fx.channel(fx.arm2)}
 	ctx.TargetPart = fx.leg
@@ -221,11 +222,11 @@ func TestChannelSelectors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.src, func(t *testing.T) {
-			sel, err := effects.ParseChannels(tt.src)
+			sel, err := rules.ParseChannels(tt.src)
 			if err != nil {
 				t.Fatal(err)
 			}
-			channels, err := sel.Resolve(ctx)
+			channels, err := actions.ResolveChannels(ctx, sel)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -242,40 +243,40 @@ func TestChannelSelectors(t *testing.T) {
 
 func TestMalformedSelectors(t *testing.T) {
 	for _, src := range []string{"", "nobody", "target:", "target:Arm", "target:two words", "used:arm", "nobody:arm", "arm"} {
-		if _, err := effects.ParseChannels(src); err == nil {
+		if _, err := rules.ParseChannels(src); err == nil {
 			t.Errorf("ParseChannels(%q) succeeded, want an error", src)
 		}
 	}
 	for _, src := range []string{"", "target:arm", "Self", "used", "others[", "others[]", "others[Crawls]", "[crawls]"} {
-		if _, err := effects.ParseBodies(src); err == nil {
+		if _, err := rules.ParseEntities(src); err == nil {
 			t.Errorf("ParseBodies(%q) succeeded, want an error", src)
 		}
 	}
 }
 
 func TestBodySelectorNarrowsByTemplateTag(t *testing.T) {
-	fx := newFixture(t)
-	sel, err := effects.ParseBodies("others[nosuchtag]")
+	fx := newSightFixture(t)
+	sel, err := rules.ParseEntities("others[nosuchtag]")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := sel.Resolve(fx.ctx()); err != nil || len(got) != 0 {
+	if got, err := actions.ResolveBodies(fx.ctx(), sel); err != nil || len(got) != 0 {
 		t.Errorf("others[nosuchtag] = %v, %v; want none", got, err)
 	}
-	sel, _ = effects.ParseBodies("others[graftable]")
-	if got, err := sel.Resolve(fx.ctx()); err != nil || len(got) != 2 {
+	sel, _ = rules.ParseEntities("others[graftable]")
+	if got, err := actions.ResolveBodies(fx.ctx(), sel); err != nil || len(got) != 2 {
 		t.Errorf("others[graftable] = %v, %v; want the two others in sight", got, err)
 	}
 }
 
 func TestLockCancelsWindUpsAndDelaysDecision(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	if _, err := timeline.Run(fx.w); err != nil || fx.w.Now() != 0 {
 		t.Fatalf("first Run: now = %d, err = %v", fx.w.Now(), err)
 	}
 	fx.swing(t, fx.a, fx.arm1, 5)
 	fx.swing(t, fx.a, fx.arm2, 6)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("lock", "channels", "target:all", "ticks", "8"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "locked", "true"))
 	if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 0 {
 		t.Errorf("%d pending actions left, want both swings canceled", len(left))
 	}
@@ -306,17 +307,21 @@ func TestLockCancelsWindUpsAndDelaysDecision(t *testing.T) {
 
 func TestInterrupt(t *testing.T) {
 	t.Run("does nothing to an idle body", func(t *testing.T) {
-		fx := newFixture(t)
-		ctx := &effects.Context{World: fx.w, Source: fx.s, Target: fx.b}
-		events := fx.apply(t, ctx, contenttest.Do("interrupt", "bodies", "target", "when", "target.winding_up"))
+		fx := newSightFixture(t)
+		ctx := &actions.EffectContext{World: fx.w, Source: fx.s, Target: fx.b}
+		events := fx.apply(t, ctx, contenttest.Do("cancel_actions", "bodies", "target", "when", "target.winding_up"))
 		if len(events) != 0 {
 			t.Errorf("events = %v, want none", events)
 		}
 	})
 	t.Run("cancels a body's wind-up when the condition holds", func(t *testing.T) {
-		fx := newFixture(t)
+		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
-		events := fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "bodies", "target", "when", "target.winding_up"))
+		events := fx.apply(
+			t,
+			fx.ctx(),
+			contenttest.Do("cancel_actions", "bodies", "target", "when", "target.winding_up"),
+		)
 		if len(timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a))) != 0 {
 			t.Error("the swing should be canceled")
 		}
@@ -329,24 +334,24 @@ func TestInterrupt(t *testing.T) {
 		}
 	})
 	t.Run("leaves wind-ups alone when the condition does not hold", func(t *testing.T) {
-		fx := newFixture(t)
+		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
-		fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "bodies", "target", "when", "now > 100"))
+		fx.apply(t, fx.ctx(), contenttest.Do("cancel_actions", "bodies", "target", "when", "now > 100"))
 		if len(timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a))) != 1 {
 			t.Error("the swing should still be pending")
 		}
 	})
 	t.Run("can pick channels instead of bodies", func(t *testing.T) {
-		fx := newFixture(t)
+		fx := newSightFixture(t)
 		fx.swing(t, fx.a, fx.arm1, 5)
 		fx.swing(t, fx.a, fx.arm2, 6)
-		fx.apply(t, fx.ctx(), contenttest.Do("interrupt", "channels", "target_part"))
+		fx.apply(t, fx.ctx(), contenttest.Do("cancel_actions", "channels", "target_part"))
 		if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 2 {
 			t.Errorf("pending = %d, want 2: no target part is set", len(left))
 		}
 		ctx := fx.ctx()
 		ctx.TargetPart = fx.arm1
-		fx.apply(t, ctx, contenttest.Do("interrupt", "channels", "target_part"))
+		fx.apply(t, ctx, contenttest.Do("cancel_actions", "channels", "target_part"))
 		if left := timeline.PendingOf(fx.w, fx.w.UIDOf(fx.a)); len(left) != 1 {
 			t.Errorf("pending = %d, want only the other arm's swing", len(left))
 		}
@@ -354,8 +359,8 @@ func TestInterrupt(t *testing.T) {
 }
 
 func TestDelayPushesBackEveryVisibleBodyButTheSource(t *testing.T) {
-	fx := newFixture(t)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("delay", "channels", "others:all", "ticks", "8"))
+	fx := newSightFixture(t)
+	events := fx.apply(t, fx.ctx(), contenttest.Do("extend", "channels", "others:all", "ticks", "8"))
 	for _, e := range []ecs.Entity{fx.a, fx.arm1, fx.arm2, fx.leg, fx.b} {
 		if timeline.Free(fx.w, fx.channel(e)) {
 			t.Errorf("channel of %d should be busy", fx.w.UIDOf(e))
@@ -369,20 +374,20 @@ func TestDelayPushesBackEveryVisibleBodyButTheSource(t *testing.T) {
 	if got, ok := events[len(events)-1].(api.ChannelsDelayed); !ok || got.Ticks != 8 || len(got.Channels) != 5 {
 		t.Errorf("event = %+v, want ChannelsDelayed for five channels", events[len(events)-1])
 	}
-	fx.apply(t, fx.ctx(), contenttest.Do("delay", "channels", "target:body", "ticks", "4"))
+	fx.apply(t, fx.ctx(), contenttest.Do("extend", "channels", "target:body", "ticks", "4"))
 	if timeline.Free(fx.w, fx.channel(fx.a)) {
 		t.Error("the body channel should be busy until tick 12")
 	}
 }
 
 func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	for _, e := range []ecs.Entity{fx.arm1, fx.arm2, fx.leg} {
 		if err := timeline.Occupy(fx.w, fx.channel(e), 10); err != nil {
 			t.Fatal(err)
 		}
 	}
-	events := fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "1"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "1"))
 	if !timeline.Free(fx.w, fx.channel(fx.arm1)) {
 		t.Error("the lowest-UID busy channel should be free")
 	}
@@ -395,7 +400,7 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 		!reflect.DeepEqual(got.Channels, fx.uids(fx.arm1)) {
 		t.Errorf("event = %+v, want ChannelsReadied naming the first arm", events[len(events)-1])
 	}
-	fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "5"))
+	fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "5"))
 	for _, e := range []ecs.Entity{fx.arm2, fx.leg} {
 		if !timeline.Free(fx.w, fx.channel(e)) {
 			t.Errorf("channel %d should be free after readying up to five", fx.w.UIDOf(e))
@@ -404,7 +409,7 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 	if events := fx.apply(
 		t,
 		fx.ctx(),
-		contenttest.Do("ready", "channels", "target:all", "count", "1"),
+		contenttest.Do("release", "channels", "target:all", "count", "1"),
 	); len(
 		events,
 	) != 0 {
@@ -413,14 +418,14 @@ func TestReadyFreesTheLowestBusyChannel(t *testing.T) {
 }
 
 func TestReadyLeavesAChannelWithASwingWindingUp(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	for _, e := range []ecs.Entity{fx.arm1, fx.arm2} {
 		if err := timeline.Occupy(fx.w, fx.channel(e), 10); err != nil {
 			t.Fatal(err)
 		}
 	}
 	fx.swing(t, fx.a, fx.arm1, 6)
-	events := fx.apply(t, fx.ctx(), contenttest.Do("ready", "channels", "target:all", "count", "5"))
+	events := fx.apply(t, fx.ctx(), contenttest.Do("release", "channels", "target:all", "count", "5"))
 	if timeline.Free(fx.w, fx.channel(fx.arm1)) {
 		t.Error("the channel with a swing winding up should stay busy")
 	}
@@ -434,16 +439,16 @@ func TestReadyLeavesAChannelWithASwingWindingUp(t *testing.T) {
 }
 
 func TestParametersAreFormulas(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	var got struct {
 		ticks    int
 		distance int
 		winding  bool
 		roll     float64
 	}
-	err := effects.Register(fx.w, effects.Primitive{
+	err := actions.RegisterPrimitive(fx.w, actions.Primitive{
 		Name: "probe", Params: []string{"ticks", "distance", "winding", "roll"},
-		Apply: func(_ *effects.Context, p effects.Params) (err error) {
+		Apply: func(_ *actions.EffectContext, p actions.EffectParams) (err error) {
 			if got.ticks, err = p.Int("ticks"); err != nil {
 				return err
 			}
@@ -484,72 +489,76 @@ func TestParametersAreFormulas(t *testing.T) {
 }
 
 func TestApplyStopsAtTheFirstError(t *testing.T) {
-	fx := newFixture(t)
-	err := effects.Apply(fx.ctx(), []content.EffectRef{
-		contenttest.Do("delay", "channels", "target:body", "ticks", "0"),
-		contenttest.Do("lock", "channels", "target:body", "ticks", "5"),
+	fx := newSightFixture(t)
+	err := actions.ApplyEffects(fx.ctx(), []content.EffectRef{
+		contenttest.Do("extend", "channels", "target:body", "ticks", "0"),
+		contenttest.Do("occupy", "channels", "target:body", "ticks", "5", "locked", "true"),
 	})
-	if err == nil || !strings.Contains(err.Error(), "delay") {
+	if err == nil || !strings.Contains(err.Error(), "extend") {
 		t.Fatalf("error = %v, want the delay to fail", err)
 	}
 	if !timeline.Free(fx.w, fx.channel(fx.a)) {
 		t.Error("the effects after the failing one should not have run")
 	}
-	if err := effects.Apply(fx.ctx(), []content.EffectRef{contenttest.Do("explode")}); err == nil {
+	if err := actions.ApplyEffects(fx.ctx(), []content.EffectRef{contenttest.Do("explode")}); err == nil {
 		t.Error("an unknown primitive should be an error")
 	}
 }
 
 func TestCheckReportsTheFirstReason(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	why := api.Text{ID: "text.test.nope"}
-	err := effects.Register(fx.w, effects.Primitive{
+	err := actions.RegisterPrimitive(fx.w, actions.Primitive{
 		Name:  "gate",
-		Apply: func(*effects.Context, effects.Params) error { return nil },
-		Check: func(*effects.Context, effects.Params) (bool, api.Text) { return false, why },
+		Apply: func(*actions.EffectContext, actions.EffectParams) error { return nil },
+		Check: func(*actions.EffectContext, actions.EffectParams) (bool, api.Text) { return false, why },
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ok, _ := effects.Check(
+	if ok, _ := actions.CheckEffects(
 		fx.ctx(),
-		[]content.EffectRef{contenttest.Do("lock", "channels", "used", "ticks", "1")},
+		[]content.EffectRef{contenttest.Do("occupy", "channels", "used", "ticks", "1", "locked", "true")},
 	); !ok {
 		t.Error("a primitive with no Check always passes")
 	}
-	if ok, reason := effects.Check(fx.ctx(), []content.EffectRef{contenttest.Do("gate")}); ok || reason.ID != why.ID {
+	if ok, reason := actions.CheckEffects(
+		fx.ctx(),
+		[]content.EffectRef{contenttest.Do("gate")},
+	); ok ||
+		reason.ID != why.ID {
 		t.Errorf("Check = %v, %v; want it to fail with the gate's reason", ok, reason)
 	}
 }
 
 func TestRegisterRejectsBadPrimitives(t *testing.T) {
-	fx := newFixture(t)
-	apply := func(*effects.Context, effects.Params) error { return nil }
-	for name, p := range map[string]effects.Primitive{
+	fx := newSightFixture(t)
+	apply := func(*actions.EffectContext, actions.EffectParams) error { return nil }
+	for name, p := range map[string]actions.Primitive{
 		"no name":         {Apply: apply},
 		"no apply":        {Name: "x"},
-		"duplicate":       {Name: "lock", Apply: apply},
+		"duplicate":       {Name: "occupy", Apply: apply},
 		"repeated param":  {Name: "y", Params: []string{"a"}, Optional: []string{"a"}, Apply: apply},
-		"kind of nothing": {Name: "z", Kinds: map[string]effects.Kind{"a": effects.KindText}, Apply: apply},
+		"kind of nothing": {Name: "z", Kinds: map[string]rules.Kind{"a": rules.KindText}, Apply: apply},
 	} {
-		if err := effects.Register(fx.w, p); err == nil {
+		if err := actions.RegisterPrimitive(fx.w, p); err == nil {
 			t.Errorf("%s: Register succeeded, want an error", name)
 		}
 	}
 }
 
 func TestValidateListsEveryProblem(t *testing.T) {
-	fx := newFixture(t)
-	err := effects.Validate(fx.w, "actions[x].on_start", []content.EffectRef{
-		contenttest.Do("lock", "channels", "target:all", "ticks", "8"),
+	fx := newSightFixture(t)
+	err := actions.ValidateEffects(fx.w, "actions[x].on_start", []content.EffectRef{
+		contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "locked", "true"),
 		contenttest.Do("explode"),
-		contenttest.Do("lock", "channels", "target:all"),
-		contenttest.Do("lock", "channels", "target:all", "ticks", "8", "force", "9"),
-		contenttest.Do("delay", "channels", "everybody:all", "ticks", "8"),
-		contenttest.Do("delay", "channels", "target:all", "ticks", "8 +"),
-		contenttest.Do("interrupt", "bodies", "target", "channels", "used"),
-		contenttest.Do("interrupt"),
-		contenttest.Do("ready", "channels", "target:all", "count", "nonsense"),
+		contenttest.Do("occupy", "channels", "target:all"),
+		contenttest.Do("occupy", "channels", "target:all", "ticks", "8", "force", "9"),
+		contenttest.Do("extend", "channels", "everybody:all", "ticks", "8"),
+		contenttest.Do("extend", "channels", "target:all", "ticks", "8 +"),
+		contenttest.Do("cancel_actions", "bodies", "target", "channels", "used"),
+		contenttest.Do("cancel_actions"),
+		contenttest.Do("release", "channels", "target:all", "count", "nonsense"),
 	})
 	if err == nil {
 		t.Fatal("Validate succeeded, want every problem")
@@ -557,13 +566,13 @@ func TestValidateListsEveryProblem(t *testing.T) {
 	msg := err.Error()
 	for _, want := range []string{
 		`actions[x].on_start[1]: unknown primitive "explode"`,
-		`[2] (lock): missing parameter "ticks"`,
-		`[3] (lock): unknown parameter "force"`,
-		`[4] (delay).channels: bad channel selector "everybody:all"`,
-		`[5] (delay).ticks:`,
-		`[6] (interrupt): give exactly one of bodies or channels`,
-		`[7] (interrupt): give exactly one of bodies or channels`,
-		`[8] (ready).count:`,
+		`[2] (occupy): missing parameter "ticks"`,
+		`[3] (occupy): unknown parameter "force"`,
+		`[4] (extend).channels: bad channel selector "everybody:all"`,
+		`[5] (extend).ticks:`,
+		`[6] (cancel_actions): give exactly one of bodies or channels`,
+		`[7] (cancel_actions): give exactly one of bodies or channels`,
+		`[8] (release).count:`,
 	} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error is missing %q:\n%s", want, msg)
@@ -575,7 +584,7 @@ func TestValidateListsEveryProblem(t *testing.T) {
 }
 
 func TestInstallRegistersEvents(t *testing.T) {
-	fx := newFixture(t)
+	fx := newSightFixture(t)
 	for _, event := range []api.Event{
 		api.ChannelsLocked{}, api.ActionsInterrupted{}, api.ChannelsDelayed{}, api.ChannelsReadied{},
 	} {
@@ -590,11 +599,11 @@ func TestInstallRegistersEvents(t *testing.T) {
 }
 
 func TestChecksDoNotDrawFromTheRNG(t *testing.T) {
-	fx := newFixture(t)
-	err := effects.Register(fx.w, effects.Primitive{
+	fx := newSightFixture(t)
+	err := actions.RegisterPrimitive(fx.w, actions.Primitive{
 		Name: "gauge", Params: []string{"limit"},
-		Apply: func(*effects.Context, effects.Params) error { return nil },
-		Check: func(_ *effects.Context, p effects.Params) (bool, api.Text) {
+		Apply: func(*actions.EffectContext, actions.EffectParams) error { return nil },
+		Check: func(_ *actions.EffectContext, p actions.EffectParams) (bool, api.Text) {
 			limit, err := p.Int("limit")
 			return err == nil && limit > 0, api.Text{ID: "text.test.nope"}
 		},
@@ -608,7 +617,7 @@ func TestChecksDoNotDrawFromTheRNG(t *testing.T) {
 	}
 	refs := []content.EffectRef{contenttest.Do("gauge", "limit", "distance + 1")}
 	for range 2 {
-		if ok, _ := effects.Check(fx.ctx(), refs); !ok {
+		if ok, _ := actions.CheckEffects(fx.ctx(), refs); !ok {
 			t.Fatal("the check should pass")
 		}
 	}
@@ -619,17 +628,17 @@ func TestChecksDoNotDrawFromTheRNG(t *testing.T) {
 	if !reflect.DeepEqual(before, after) {
 		t.Error("checking an effect changed the RNG state")
 	}
-	if ok, _ := effects.Check(fx.ctx(), []content.EffectRef{contenttest.Do("gauge", "limit", "roll")}); ok {
+	if ok, _ := actions.CheckEffects(fx.ctx(), []content.EffectRef{contenttest.Do("gauge", "limit", "roll")}); ok {
 		t.Error("a check that reads roll should fail rather than draw")
 	}
-	if err := effects.Validate(
+	if err := actions.ValidateEffects(
 		fx.w,
 		"x",
 		[]content.EffectRef{contenttest.Do("gauge", "limit", "roll * 2")},
 	); err == nil {
 		t.Error("Validate should reject a primitive with a Check reading roll")
 	}
-	if err := effects.Validate(fx.w, "x", refs); err != nil {
+	if err := actions.ValidateEffects(fx.w, "x", refs); err != nil {
 		t.Errorf("Validate rejected a check that does not read roll: %v", err)
 	}
 }

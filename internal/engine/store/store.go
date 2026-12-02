@@ -16,6 +16,15 @@ import (
 // ErrNoEntity is returned by the setters when no live entity has the UID.
 var ErrNoEntity = errors.New("store: no such entity")
 
+// The kinds of event the store emits into the world's queue, as kernel.Declared events. Each names
+// the entity as "entity"; spawned adds "template", tag_expired "tag" and changed "field", by name.
+const (
+	Spawned    = "store.spawned"
+	Despawned  = "store.despawned"
+	TagExpired = "store.tag_expired"
+	Changed    = "store.changed"
+)
+
 // row is an entity's index into every column.
 type row = int32
 
@@ -105,7 +114,27 @@ func (s *Store) Spawn(t registry.TemplateID) (kernel.UID, error) {
 	for _, value := range s.schema.Plan(t).Values {
 		s.put(r, value)
 	}
+	s.emit(Spawned, id, "template", s.schema.TemplateName(t))
 	return id, nil
+}
+
+// emit queues one of the store's events about the entity, with one more named value when key is set.
+func (s *Store) emit(kind string, id kernel.UID, key, value string) {
+	if !s.world.Queuing() {
+		return
+	}
+	params := map[string]any{"entity": id}
+	if key != "" {
+		params[key] = value
+	}
+	s.world.Emit(kernel.Declared{Kind: kind, Params: params})
+}
+
+// written emits changed when a write changed a watched field.
+func (s *Store) written(id kernel.UID, c *column, differs bool) {
+	if c.field.Watched && differs {
+		s.emit(Changed, id, "field", c.field.Name)
+	}
 }
 
 // insert gives the UID a row, reusing a free one first.
@@ -147,6 +176,7 @@ func (s *Store) Despawn(id kernel.UID) {
 	s.rows[id] = 0
 	s.uids[r], s.templates[r] = 0, 0
 	s.free = append(s.free, r)
+	s.emit(Despawned, id, "", "")
 }
 
 func (s *Store) row(id kernel.UID) (row, bool) {
@@ -273,7 +303,10 @@ func (s *Store) SetNumber(id kernel.UID, f registry.FieldID, v float64) error {
 	if err != nil {
 		return err
 	}
-	s.put(r, registry.Value{Field: f, Number: math.Min(math.Max(v, c.field.Min), c.field.Max)})
+	v = math.Min(math.Max(v, c.field.Min), c.field.Max)
+	differs := !c.present.has(r) || c.numbers[r] != v
+	s.put(r, registry.Value{Field: f, Number: v})
+	s.written(id, c, differs)
 	return nil
 }
 
@@ -287,40 +320,48 @@ func (s *Store) SetInt(id kernel.UID, f registry.FieldID, v int64) error {
 	if clamped != float64(v) {
 		v = int64(clamped)
 	}
+	differs := !c.present.has(r) || c.ints[r] != v
 	s.put(r, registry.Value{Field: f, Int: v})
+	s.written(id, c, differs)
 	return nil
 }
 
 // SetFlag sets a flag field.
 func (s *Store) SetFlag(id kernel.UID, f registry.FieldID, v bool) error {
-	_, r, err := s.writable(id, f, registry.KindFlag)
+	c, r, err := s.writable(id, f, registry.KindFlag)
 	if err != nil {
 		return err
 	}
+	differs := !c.present.has(r) || (c.ints[r] != 0) != v
 	s.put(r, registry.Value{Field: f, Flag: v})
+	s.written(id, c, differs)
 	return nil
 }
 
 // SetID sets an ID field.
 func (s *Store) SetID(id kernel.UID, f registry.FieldID, v registry.ID) error {
-	_, r, err := s.writable(id, f, registry.KindID)
+	c, r, err := s.writable(id, f, registry.KindID)
 	if err != nil {
 		return err
 	}
 	if v == 0 || s.schema.Name(v) == "" {
 		return fmt.Errorf("store: no interned name %d", v)
 	}
+	differs := !c.present.has(r) || c.ids[r] != v
 	s.put(r, registry.Value{Field: f, ID: v})
+	s.written(id, c, differs)
 	return nil
 }
 
 // SetString sets a string field.
 func (s *Store) SetString(id kernel.UID, f registry.FieldID, v string) error {
-	_, r, err := s.writable(id, f, registry.KindString)
+	c, r, err := s.writable(id, f, registry.KindString)
 	if err != nil {
 		return err
 	}
+	differs := !c.present.has(r) || c.strings[r] != v
 	s.put(r, registry.Value{Field: f, String: v})
+	s.written(id, c, differs)
 	return nil
 }
 
@@ -347,11 +388,14 @@ func (s *Store) AddCount(id kernel.UID, f registry.FieldID, key registry.ID, del
 	case delta != 0:
 		counts = slices.Insert(counts, i, registry.Count{Key: key, Count: delta})
 	}
+	differs := delta != 0
 	if len(counts) == 0 {
 		c.present.clear(r)
+		s.written(id, c, differs)
 		return nil
 	}
 	s.put(r, registry.Value{Field: f, Counts: counts})
+	s.written(id, c, differs)
 	return nil
 }
 
@@ -359,6 +403,7 @@ func (s *Store) AddCount(id kernel.UID, f registry.FieldID, key registry.ID, del
 func (s *Store) Clear(id kernel.UID, f registry.FieldID) {
 	if c, r, ok := s.cell(id, f); ok {
 		c.present.clear(r)
+		s.written(id, c, true)
 	}
 }
 
@@ -430,7 +475,8 @@ type Expired struct {
 	Tag registry.TagID
 }
 
-// Expire takes off every tag whose end is at or before now, and returns them by UID, then tag.
+// Expire takes off every tag whose end is at or before now, and returns them by UID, then tag,
+// emitting tag_expired for each in that order.
 func (s *Store) Expire(now int64) []Expired {
 	var out []Expired
 	for t := range s.tags {
@@ -443,6 +489,9 @@ func (s *Store) Expire(now int64) []Expired {
 		}
 	}
 	slices.SortFunc(out, func(a, b Expired) int { return cmp.Or(cmp.Compare(a.ID, b.ID), cmp.Compare(a.Tag, b.Tag)) })
+	for _, expired := range out {
+		s.emit(TagExpired, expired.ID, "tag", s.schema.TagName(expired.Tag))
+	}
 	return out
 }
 

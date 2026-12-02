@@ -65,6 +65,8 @@ type Bundle struct {
 	// Steps are effect steps whose behavior is a rule, and Pickers target pickers whose behavior is one.
 	Steps   map[string]StepDef   `json:"steps,omitempty"`
 	Pickers map[string]PickerDef `json:"pickers,omitempty"`
+	// Events declares every kind of event content and the game name, with its parameters.
+	Events map[string]EventDef `json:"events,omitempty"`
 	// Modules are the rule modules the content reaches. The loader reads them beside the CUE, so
 	// content never sets them.
 	Modules []Module `json:"modules,omitempty"`

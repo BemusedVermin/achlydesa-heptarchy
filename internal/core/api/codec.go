@@ -7,7 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"regexp"
+
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
 )
 
 var kindPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`)
@@ -24,6 +27,8 @@ type envelope struct {
 type Codec struct {
 	commands kindTable[Command]
 	events   kindTable[Event]
+	// eventTypes is each registered event kind's struct type, for decoding declared events.
+	eventTypes map[string]reflect.Type
 }
 
 // kindTable maps the kinds of one family (commands or events) to their decoders.
@@ -66,7 +71,10 @@ func (t kindTable[T]) decode(data []byte) (T, error) {
 
 // NewCodec returns a codec with the core's own types ([Rejected]) registered.
 func NewCodec() *Codec {
-	c := &Codec{commands: newKindTable[Command]("command"), events: newKindTable[Event]("event")}
+	c := &Codec{
+		commands: newKindTable[Command]("command"), events: newKindTable[Event]("event"),
+		eventTypes: map[string]reflect.Type{},
+	}
 	if err := RegisterEvent[Rejected](c); err != nil {
 		// A programmer bug: the built-in kind is valid and unique
 		panic(err)
@@ -102,9 +110,39 @@ func RegisterCommand[T Command](c *Codec) error {
 // a malformed or duplicate kind.
 func RegisterEvent[T Event](c *Codec) error {
 	var zero T
-	return c.events.register(zero.EventKind(), func(data json.RawMessage) (Event, error) {
+	err := c.events.register(zero.EventKind(), func(data json.RawMessage) (Event, error) {
 		return decodeInto[T](data)
 	})
+	if err == nil {
+		c.eventTypes[zero.EventKind()] = reflect.TypeFor[T]()
+	}
+	return err
+}
+
+// EventType is the struct type registered for an event kind.
+func (c *Codec) EventType(kind string) (reflect.Type, bool) {
+	t, ok := c.eventTypes[kind]
+	return t, ok
+}
+
+// DecodeDeclared decodes an event the engine or a rule emitted by kind into its registered type.
+// A parameter the type has no field for is an error.
+func (c *Codec) DecodeDeclared(e kernel.Declared) (Event, error) {
+	t, ok := c.eventTypes[e.Kind]
+	if !ok {
+		return nil, fmt.Errorf("api: unknown event kind %q", e.Kind)
+	}
+	data, err := json.Marshal(e.Params)
+	if err != nil {
+		return nil, fmt.Errorf("api: encode %q: %w", e.Kind, err)
+	}
+	value := reflect.New(t)
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(value.Interface()); err != nil {
+		return nil, fmt.Errorf("api: decode event %q: %w", e.Kind, err)
+	}
+	return value.Elem().Interface().(Event), nil
 }
 
 func encode(kind string, value any) ([]byte, error) {

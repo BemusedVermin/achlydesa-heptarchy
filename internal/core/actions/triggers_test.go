@@ -1,4 +1,4 @@
-package effects_test
+package actions_test
 
 import (
 	"fmt"
@@ -10,12 +10,13 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 )
 
 // triggerRig is a game with two crawlers, a and b, and a test primitive, note, which records
@@ -47,15 +48,15 @@ func newTriggerRig(t *testing.T, mutate func(*content.Bundle)) (*triggerRig, err
 		Seed: 1, Content: reg,
 		Install: func(w *gameworld.World) error {
 			r.w = w
-			note := effects.Primitive{
-				Name: "note", Params: []string{"text"}, Kinds: map[string]effects.Kind{"text": effects.KindText},
-				Apply: func(ctx *effects.Context, p effects.Params) error {
+			note := actions.Primitive{
+				Name: "note", Params: []string{"text"}, Kinds: map[string]rules.Kind{"text": rules.KindText},
+				Apply: func(ctx *actions.EffectContext, p actions.EffectParams) error {
 					text, err := p.String("text")
 					r.notes = append(r.notes, fmt.Sprintf("%s:%d", text, w.UIDOf(ctx.Target)))
 					return err
 				},
 			}
-			return effects.Register(w, note)
+			return actions.RegisterPrimitive(w, note)
 		},
 		Spawn: func(w *gameworld.World) error {
 			if _, err := w.Spawn("template.party.main", nil); err != nil {
@@ -81,9 +82,9 @@ func mustTriggerRig(t *testing.T, mutate func(*content.Bundle)) *triggerRig {
 	return r
 }
 
-func (r *triggerRig) apply(t *testing.T, ctx *effects.Context, refs ...content.EffectRef) error {
+func (r *triggerRig) apply(t *testing.T, ctx *actions.EffectContext, refs ...content.EffectRef) error {
 	t.Helper()
-	if err := effects.Apply(ctx, refs); err != nil {
+	if err := actions.ApplyEffects(ctx, refs); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.w.Bus.Drain(r.w)
@@ -122,7 +123,7 @@ func TestTemplateTriggerFiresOnlyForItsBodysParts(t *testing.T) {
 	}
 	if err := r.apply(
 		t,
-		&effects.Context{World: r.w, Target: r.a, TargetPart: maw},
+		&actions.EffectContext{World: r.w, Target: r.a, TargetPart: maw},
 		contenttest.Do("sever", "parts", "target_part"),
 	); err != nil {
 		t.Fatal(err)
@@ -168,7 +169,7 @@ func TestMaterialTriggerHardensClayWhenBurned(t *testing.T) {
 			if core.IsZero() {
 				t.Fatal("the crawler has no clay part")
 			}
-			ctx := &effects.Context{World: r.w, Target: r.a, Choices: map[string]string{"type": tt.kind}}
+			ctx := &actions.EffectContext{World: r.w, Target: r.a, Choices: map[string]string{"type": tt.kind}}
 			if err := r.apply(t, ctx, contenttest.Do("damage", "parts", "target:all", "amount", "1")); err != nil {
 				t.Fatal(err)
 			}
@@ -206,7 +207,7 @@ func TestTriggersFireInUIDOrder(t *testing.T) {
 		b.Materials["material.clay"] = clay
 	})
 	core := r.part(r.a, "torso")
-	ctx := &effects.Context{World: r.w, Target: r.a, TargetPart: core}
+	ctx := &actions.EffectContext{World: r.w, Target: r.a, TargetPart: core}
 	if err := r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part")); err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +230,7 @@ func TestStatusTriggerFiresForBodiesUnderIt(t *testing.T) {
 		b.Statuses["status.braced"] = braced
 	})
 	maw := r.part(r.a, "head")
-	ctx := &effects.Context{World: r.w, Target: r.a, TargetPart: maw}
+	ctx := &actions.EffectContext{World: r.w, Target: r.a, TargetPart: maw}
 	if err := r.apply(
 		t,
 		ctx,
@@ -242,7 +243,7 @@ func TestStatusTriggerFiresForBodiesUnderIt(t *testing.T) {
 		t.Errorf("notes = %v, want one from the braced body", r.notes)
 	}
 	r.notes = nil
-	bCtx := &effects.Context{World: r.w, Target: r.b, TargetPart: r.part(r.b, "head")}
+	bCtx := &actions.EffectContext{World: r.w, Target: r.b, TargetPart: r.part(r.b, "head")}
 	if err := r.apply(t, bCtx, contenttest.Do("sever", "parts", "target_part")); err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +262,7 @@ func TestItemTriggerFiresForHolders(t *testing.T) {
 	})
 	inventory.Add(r.w, r.a, comp.ItemStack{Item: "item.coal", Count: 1})
 	for _, body := range []ecs.Entity{r.a, r.b} {
-		ctx := &effects.Context{World: r.w, Target: body, TargetPart: r.part(body, "head")}
+		ctx := &actions.EffectContext{World: r.w, Target: body, TargetPart: r.part(body, "head")}
 		if err := r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part")); err != nil {
 			t.Fatal(err)
 		}
@@ -281,7 +282,7 @@ func TestSelfRefiringTriggerErrors(t *testing.T) {
 		)}
 		b.Templates["template.test.crawler"] = tmpl
 	})
-	ctx := &effects.Context{World: r.w, Target: r.a}
+	ctx := &actions.EffectContext{World: r.w, Target: r.a}
 	err := r.apply(t, ctx, contenttest.Do("add_status", "bodies", "target", "status", "status.braced", "ticks", "5"))
 	if err == nil || !strings.Contains(err.Error(), "cascade") {
 		t.Fatalf("a trigger that re-fires itself gave %v, want a cascade error", err)
@@ -297,7 +298,7 @@ func TestTriggerEffectErrorsSurfaceFromDrain(t *testing.T) {
 		)}
 		b.Templates["template.test.crawler"] = tmpl
 	})
-	ctx := &effects.Context{World: r.w, Target: r.a, TargetPart: r.part(r.a, "head")}
+	ctx := &actions.EffectContext{World: r.w, Target: r.a, TargetPart: r.part(r.a, "head")}
 	err := r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part"))
 	if err == nil || !strings.Contains(err.Error(), "ticks must be at least 1") {
 		t.Fatalf("a failing trigger effect gave %v", err)
@@ -377,7 +378,7 @@ func TestSourceRoleTriggerFiresForTheActingBody(t *testing.T) {
 		}
 		b.Templates["template.test.crawler"] = tmpl
 	})
-	ctx := &effects.Context{World: r.w, Source: r.a, Target: r.b, TargetPart: r.part(r.b, "head")}
+	ctx := &actions.EffectContext{World: r.w, Source: r.a, Target: r.b, TargetPart: r.part(r.b, "head")}
 	if err := r.apply(t, ctx, contenttest.Do("sever", "parts", "target_part")); err != nil {
 		t.Fatal(err)
 	}

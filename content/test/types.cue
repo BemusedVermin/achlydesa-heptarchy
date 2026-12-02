@@ -21,7 +21,7 @@ types: {
 	// Press staggers: landing on a body that is winding up cancels the swing it is winding up.
 	"type.press": {
 		name: "text.type.press"
-		on_land: [{do: "interrupt", params: {bodies: "target", when: "target.winding_up"}}]
+		on_land: [{do: "cancel_actions", params: {bodies: "target", when: "target.winding_up"}}]
 	}
 	"type.relic": {name: "text.type.relic"}
 	// A name works only on its owner, but it is not refused elsewhere: the swing lands and does

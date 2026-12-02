@@ -58,7 +58,7 @@ actions: {
 		target:   "part"
 		windup:   "1"
 		recovery: "3"
-		on_land: [{do: "lock", params: {channels: "target_part", ticks: "8"}}]
+		on_land: [{do: "occupy", params: {channels: "target_part", ticks: "8", locked: "true"}}]
 	}
 	// Stand braces the body and freezes the others, then frees the stander's own channels at once.
 	// Recovery is 1, not 0, because an action that takes no time is refused; the ready effect frees
@@ -73,8 +73,8 @@ actions: {
 		recovery: "1"
 		on_land: [
 			{do: "add_status", params: {bodies: "self", status: "status.standing", ticks: "10"}},
-			{do: "delay", params: {channels: "others[crawls]:all", ticks: "8"}},
-			{do: "ready", params: {channels: "self:all", count: "99"}},
+			{do: "extend", params: {channels: "others[crawls]:all", ticks: "8"}},
+			{do: "release", params: {channels: "self:all", count: "99"}},
 		]
 		tags: ["form", "stance"]
 	}
@@ -87,7 +87,7 @@ actions: {
 		sight:    true
 		windup:   "0"
 		recovery: "6"
-		on_land: [{do: "ready", params: {channels: "target:all", count: "1"}}]
+		on_land: [{do: "release", params: {channels: "target:all", count: "1"}}]
 		tags: ["form", "support"]
 	}
 	// Graft fits a piece from the inventory onto a graftable ally: one arm holds it, the other fits it.

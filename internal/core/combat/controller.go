@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
@@ -66,10 +65,10 @@ func (ScoreChooser) Choose(w *gameworld.World, actor ecs.Entity, intents []actio
 }
 
 func scoreOf(w *gameworld.World, actor ecs.Entity, in actions.Intent) (float64, error) {
-	source := effects.BodyEnvOf(w, actor, timeline.FirstPart(in.Channels))
+	source := actions.BodyEnvOf(w, actor, timeline.FirstPart(in.Channels))
 	env := content.ScoreEnv{
-		Source: source, Target: effects.BodyEnvOf(w, in.Target, in.TargetPart),
-		Chosen:    effects.ChosenRecords(w, in.Choices),
+		Source: source, Target: actions.BodyEnvOf(w, in.Target, in.TargetPart),
+		Chosen:    actions.ChosenRecords(w, in.Choices),
 		Inventory: inventory.Usable(w, actor, in.Target),
 		Windup:    actions.Windup(w, in),
 	}

@@ -8,9 +8,9 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 )
 
@@ -22,7 +22,10 @@ func TestACorpseGivesTheDeadFromTheTickItDies(t *testing.T) {
 		t.Fatalf("a living beast gives %v", affordances.Get(body).Tags)
 	}
 	kill := contenttest.Do("damage", "parts", "self:torso", "amount", "1000")
-	if err := effects.Apply(&effects.Context{World: w, Source: body}, []content.EffectRef{kill}); err != nil {
+	if err := actions.ApplyEffects(
+		&actions.EffectContext{World: w, Source: body},
+		[]content.EffectRef{kill},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.Bus.Drain(w); err != nil {

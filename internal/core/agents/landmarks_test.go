@@ -8,9 +8,9 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -24,7 +24,7 @@ const (
 func landmarkWorld(tb testing.TB) *gameworld.World {
 	tb.Helper()
 	w := sightWorld(tb)
-	if err := effects.Install(w); err != nil {
+	if err := actions.InstallEffects(w); err != nil {
 		tb.Fatal(err)
 	}
 	if err := Install(w); err != nil {

@@ -7,10 +7,10 @@ import (
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/effects"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
 )
@@ -22,8 +22,8 @@ func TestAGraftedDeserterTakesThePieceWithIt(t *testing.T) {
 	const piece = api.ContentID("item.serilmen_arm")
 	inventory.Add(fx.w, inventory.HolderOf(fx.w, guard), comp.ItemStack{Item: piece, Count: 1})
 	graft := content.EffectRef{Do: "attach_part", Params: map[string]string{"from": "inventory", "item": string(piece)}}
-	if err := effects.Apply(
-		&effects.Context{World: fx.w, Source: guard, Target: guard},
+	if err := actions.ApplyEffects(
+		&actions.EffectContext{World: fx.w, Source: guard, Target: guard},
 		[]content.EffectRef{graft},
 	); err != nil {
 		t.Fatal(err)
@@ -56,7 +56,10 @@ func TestATamedClayConsumesACorpseForItsDrive(t *testing.T) {
 	})
 	corpse, _ := w.ByUID(beast)
 	kill := contenttest.Do("damage", "parts", "self:torso", "amount", "1000")
-	if err := effects.Apply(&effects.Context{World: w, Source: corpse}, []content.EffectRef{kill}); err != nil {
+	if err := actions.ApplyEffects(
+		&actions.EffectContext{World: w, Source: corpse},
+		[]content.EffectRef{kill},
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.Bus.Drain(w); err != nil {

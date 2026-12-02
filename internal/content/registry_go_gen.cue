@@ -85,6 +85,12 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/registry"
 #EffectSite: registry.#EffectSite
 
 // The content records and the registry, kept at this path for the game; see the registry package.
+#EventDef: registry.#EventDef
+
+// The content records and the registry, kept at this path for the game; see the registry package.
+#EventParamKind: registry.#EventParamKind
+
+// The content records and the registry, kept at this path for the game; see the registry package.
 #ExportSchedule: registry.#ExportSchedule
 
 // The content records and the registry, kept at this path for the game; see the registry package.
