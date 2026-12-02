@@ -17,11 +17,9 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/save"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/harness"
@@ -148,7 +146,7 @@ func TestSaveThenLoadWithThePartyAndAFactHasTheSameHash(t *testing.T) {
 	if len(members) == 0 {
 		t.Fatal("the party has no members")
 	}
-	knowledge.Learn(w, members[0], api.Fact{
+	w.Learn(members[0], api.Fact{
 		Subject: w.UIDOf(party), Claim: "claim.material", Value: "material.clay", Origin: "origin.sweep",
 		Confidence: 0.8,
 	})
@@ -169,15 +167,15 @@ func TestSeenSurvivesSaveAndLoad(t *testing.T) {
 	for i := range 10 {
 		pick(t, r.g, i)
 	}
-	seenOf := func(w *gameworld.World) comp.Seen {
+	seenOf := func(w *gameworld.World) []api.Cell {
 		party, ok := anatomy.ControlledParty(w)
-		if !ok || !ecs.NewMap[comp.Seen](w.ECS).Has(party) {
-			t.Fatal("the controlled party has no Seen")
+		if !ok {
+			t.Fatal("no controlled party")
 		}
-		return *ecs.NewMap[comp.Seen](w.ECS).Get(party)
+		return w.Observe().Seen(w.UIDOf(party))
 	}
 	before := seenOf(r.w)
-	if len(before.Chunks) == 0 {
+	if len(before) == 0 {
 		t.Fatal("the party has seen nothing")
 	}
 	loaded, _ := reload(t, r.cfg, r.g)

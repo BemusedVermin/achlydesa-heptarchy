@@ -10,6 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/gen"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/kernel"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/timeline"
@@ -31,7 +32,8 @@ type World struct {
 	Codec     *api.Codec
 	generated *gen.Source
 	// space is the world's cells and positions. It has no cells until BuildSpace.
-	space *space.Space
+	space   *space.Space
+	observe *observe.Observe
 	// Content is the loaded content; game.New sets it.
 	Content *content.Registry
 	// Epoch is how many exports have begun, and NextExportDay the day of the next one (0
@@ -104,6 +106,7 @@ func NewWorld(seed uint64) *World {
 		Codec:    api.NewCodec(),
 	}
 	w.space = space.New(nil, space.Prisms{}, catalog{w})
+	w.observe = observe.New(observeSource{w})
 	comp.Register(w.ECS)
 	w.maps = newMappers(w.ECS)
 	w.byUID = map[api.UID]ecs.Entity{}

@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -94,11 +94,11 @@ func Known(w *gameworld.World, body ecs.Entity, tag api.ContentID) ([]Landmark, 
 			slices.ContainsFunc(out, func(l Landmark) bool { return l.Subject == gives.Subject }) {
 			continue
 		}
-		where, ok := knowledge.Best(w, body, gives.Subject, cfg.AtClaim)
+		where, ok := w.Best(body, gives.Subject, cfg.AtClaim)
 		if !ok {
 			continue
 		}
-		at, err := knowledge.ParseCell(where.Value)
+		at, err := observe.ParseCell(where.Value)
 		if err != nil {
 			return nil, err
 		}
@@ -150,12 +150,8 @@ func KnownGround(w *gameworld.World, body ecs.Entity) ([]Ground, error) {
 
 // factsOf lists the body's facts of the claim, in the order the knowledge store keeps them.
 func factsOf(w *gameworld.World, body ecs.Entity, claim api.ContentID) []api.Fact {
-	known := ecs.NewMap[comp.Knowledge](w.ECS)
-	if !known.Has(body) {
-		return nil
-	}
 	var out []api.Fact
-	for _, fact := range known.Get(body).Facts {
+	for _, fact := range w.Facts(body) {
 		if fact.Claim == claim {
 			out = append(out, fact)
 		}

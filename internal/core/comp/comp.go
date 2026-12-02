@@ -59,27 +59,9 @@ type RestPlace struct {
 // Controlled marks the party the player commands.
 type Controlled struct{}
 
-// Seen is what a party remembers of the world: one bitset per chunk any member has seen into. Use the
-// explore package's helpers rather than reading it.
-type Seen struct {
-	// Chunks is sorted by Depth, then R, then Q, with no repeats.
-	Chunks []SeenChunk `json:"chunks"`
-}
-
-// SeenChunk is the cells of one chunk a party has seen. Q, R and Depth are the chunk's key.
-type SeenChunk struct {
-	Q     int `json:"q"`
-	R     int `json:"r"`
-	Depth int `json:"depth"`
-	// Bits has one bit per cell, bit i%64 of word i/64 for the cell at slot i of the chunk.
-	Bits []uint64 `json:"bits"`
-}
-
-// Knowledge is a knower's facts, kept sorted by (Subject, Cell, Claim, Source). Use the knowledge
-// package's Learn, Forget, About and Best rather than changing the slice.
-type Knowledge struct {
-	Facts []api.Fact `json:"facts"`
-}
+// Knower marks an entity that has learned a fact. Adding it moves the entity to another archetype,
+// which keeps agents.think's choice of first goal as it was; see TODO(C2-16.F1).
+type Knower struct{}
 
 // Body marks an entity as a body made of parts.
 type Body struct {
@@ -137,9 +119,8 @@ func Register(world *ecs.World) {
 	ecs.ComponentID[Trail](world)
 	ecs.ComponentID[Actor](world)
 	ecs.ComponentID[Controlled](world)
+	ecs.ComponentID[Knower](world)
 	ecs.ComponentID[RestPlace](world)
-	ecs.ComponentID[Seen](world)
-	ecs.ComponentID[Knowledge](world)
 	ecs.ComponentID[Body](world)
 	ecs.ComponentID[Part](world)
 	ecs.ComponentID[Protected](world)

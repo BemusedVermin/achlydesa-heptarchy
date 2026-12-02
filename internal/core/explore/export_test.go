@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/anatomy"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -118,29 +117,7 @@ func (ew *exportWorld) placeMembersInDeep() {
 		ew.t.Fatal(err)
 	}
 	ew.creature = creature
-	seen := ecs.NewMap[comp.Seen](ew.w.ECS)
-	query2 := ecs.NewFilter1[comp.Seen](ew.w.ECS).Query()
-	var parties []ecs.Entity
-	for query2.Next() {
-		parties = append(parties, query2.Entity())
-	}
-	for _, party := range parties {
-		chunk := comp.SeenChunk{
-			Q:     ew.deep.Q,
-			R:     ew.deep.R,
-			Depth: ew.deep.Depth,
-			Bits:  make([]uint64, space.ChunkCells/64),
-		}
-		chunk.Bits[0] = 1
-		known := seen.Get(party)
-		known.Chunks = append(known.Chunks, chunk)
-		slices.SortFunc(known.Chunks, func(a, b comp.SeenChunk) int {
-			return space.CompareKeys(
-				space.ChunkKey{Q: a.Q, R: a.R, Depth: a.Depth},
-				space.ChunkKey{Q: b.Q, R: b.R, Depth: b.Depth},
-			)
-		})
-	}
+	ew.w.Observe().MarkSeen(ew.w.UIDOf(party), []api.Cell{ew.deep.Cell(0)})
 }
 
 func (ew *exportWorld) terrain() []api.ContentID {
@@ -236,11 +213,11 @@ func runExport(t *testing.T, seed uint64) exportOutcome {
 		}
 	}
 
-	seenQuery := ecs.NewFilter1[comp.Seen](ew.w.ECS).Query()
-	for seenQuery.Next() {
-		for _, chunk := range seenQuery.Get().Chunks {
-			if key := (space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}); key == ew.deep {
-				t.Errorf("chunk %v is still seen after regenerating", key)
+	if party, ok := anatomy.ControlledParty(ew.w); ok {
+		for _, cell := range ew.w.Observe().Seen(ew.w.UIDOf(party)) {
+			if space.KeyOf(cell) == ew.deep {
+				t.Errorf("chunk %v is still seen after regenerating", ew.deep)
+				break
 			}
 		}
 	}

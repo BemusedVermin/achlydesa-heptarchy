@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -186,8 +186,8 @@ func placeParty(tb testing.TB, w *gameworld.World, at api.Cell) {
 // teach has the body know that the landmark gives water and stands at the cell.
 func teach(w *gameworld.World, body ecs.Entity, landmark api.UID, at api.Cell) {
 	cfg := w.Content.Agents()
-	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: string(waterMark), cfg.AtClaim: knowledge.CellValue(at)} {
-		knowledge.Learn(w, body, api.Fact{
+	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: string(waterMark), cfg.AtClaim: observe.CellValue(at)} {
+		w.Learn(body, api.Fact{
 			Subject: landmark, Claim: claim, Value: value, Origin: cfg.SeenOrigin, Confidence: 1,
 		})
 	}
@@ -245,7 +245,7 @@ func TestAFarAgentTravelsTheGraphToAWellItKnowsAndDrinks(t *testing.T) {
 	if at := cellOf(fx.w, fx.body()); at != farWell {
 		t.Errorf("agent drank at %v, want at the well %v", at, farWell)
 	}
-	if _, ok := knowledge.Best(fx.w, fx.body(), fx.farOther, fx.w.Content.Agents().GivesClaim); !ok {
+	if _, ok := fx.w.Best(fx.body(), fx.farOther, fx.w.Content.Agents().GivesClaim); !ok {
 		t.Error("agent reached the well's chunk without learning of the other well there")
 	}
 	if !timeline.Parked(fx.w, fx.body()) {

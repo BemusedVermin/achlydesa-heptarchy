@@ -114,6 +114,7 @@ func (w *World) Despawn(e ecs.Entity) {
 		delete(w.byUID, uid)
 		w.uids[e.ID()] = 0
 		w.space.Remove(uid)
+		w.observe.Drop(uid)
 	}
 	w.ECS.RemoveEntity(e)
 }

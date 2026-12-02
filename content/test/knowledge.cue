@@ -35,6 +35,8 @@ languages: {
 knowledge: {
 	// A knower outside the party forgets the least sure, then the oldest, past this many facts.
 	cap: 64
+	// What the player's party and its members carry: they keep every fact.
+	never_forgets: "never_forgets"
 }
 
 // First values.

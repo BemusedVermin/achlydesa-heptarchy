@@ -18,6 +18,10 @@ schema: content.#SchemaDef & {
 		// What a part gives its body, by grant kind: the ability to act, to aim, or speed.
 		grants: {kind: "counter", from: "grants", key: "kind", count: "value"}
 	}
+	tags: [
+		// A knower that keeps every fact it learns and has what it learns told to the player.
+		"never_forgets",
+	]
 	relations: [
 		// From a body part to the body it is attached to: the timeline's channel relation.
 		"part_of",

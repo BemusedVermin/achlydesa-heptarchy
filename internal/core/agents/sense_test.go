@@ -9,7 +9,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -69,15 +69,15 @@ func TestABodySeesOnlyInsideItsRadiusAndLineOfSight(t *testing.T) {
 		{"dead", corpse, at(0, -2, 0), true, true},
 	} {
 		uid := w.UIDOf(test.body)
-		fact, seen := knowledge.Best(w, looker, uid, cfg.AtClaim)
-		if seen != test.seen || (seen && fact.Value != knowledge.CellValue(test.where)) {
+		fact, seen := w.Best(looker, uid, cfg.AtClaim)
+		if seen != test.seen || (seen && fact.Value != observe.CellValue(test.where)) {
 			t.Errorf("%s: at fact = %+v, %v; want seen %v at %v", test.name, fact, seen, test.seen, test.where)
 		}
-		if _, dead := knowledge.Best(w, looker, uid, cfg.DeadClaim); dead != test.dead {
+		if _, dead := w.Best(looker, uid, cfg.DeadClaim); dead != test.dead {
 			t.Errorf("%s: dead fact known = %v, want %v", test.name, dead, test.dead)
 		}
 	}
-	if got := knowledge.About(w, looker, w.UIDOf(looker)); len(got) != 0 {
+	if got := w.Observe().About(w.UIDOf(looker), w.UIDOf(looker)); len(got) != 0 {
 		t.Errorf("the looker learned about itself: %v", got)
 	}
 }
@@ -96,12 +96,11 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
-	if fact, _ := knowledge.Best(
-		w,
+	if fact, _ := w.Best(
 		looker,
 		uid,
 		cfg.AtClaim,
-	); fact.Value != knowledge.CellValue(at(0, 2, 0)) ||
+	); fact.Value != observe.CellValue(at(0, 2, 0)) ||
 		fact.Tick != 0 {
 		t.Errorf("after an unseen move the belief is %+v, want the old cell at tick 0", fact)
 	}
@@ -110,8 +109,8 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 	if err := sense(w, looker); err != nil {
 		t.Fatal(err)
 	}
-	facts := knowledge.About(w, looker, uid)
-	if len(facts) != 1 || facts[0].Value != knowledge.CellValue(at(1, 1, 0)) || facts[0].Tick != 20 {
+	facts := w.Observe().About(w.UIDOf(looker), uid)
+	if len(facts) != 1 || facts[0].Value != observe.CellValue(at(1, 1, 0)) || facts[0].Tick != 20 {
 		t.Errorf("after a new sighting the beliefs are %+v, want one at (1,1,0) from tick 20", facts)
 	}
 }

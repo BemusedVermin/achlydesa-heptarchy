@@ -53,6 +53,9 @@ package registry
 
 	// Watched makes the store emit changed whenever a write changes the field's value.
 	watched?: bool @go(Watched)
+
+	// Perceivable puts the field in the percept of whoever sees the entity, and in its own.
+	perceivable?: bool @go(Perceivable)
 }
 
 // FieldID is a declared field's dense index; 0 is no field.
@@ -79,8 +82,9 @@ package registry
 	Min: float64
 
 	// Min and Max are the bounds, -Inf and +Inf when none is declared.
-	Max:     float64
-	Watched: bool
+	Max:         float64
+	Watched:     bool
+	Perceivable: bool
 }
 
 // Count is one entry of a counter map.

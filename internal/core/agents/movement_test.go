@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -96,9 +96,9 @@ func newWalkFixture(t *testing.T, seed uint64, plan agents.Planner, well *api.UI
 				cfg := w.Content.Agents()
 				for claim, value := range map[api.ContentID]string{
 					cfg.GivesClaim: "affordance.water",
-					cfg.AtClaim:    knowledge.CellValue(spring),
+					cfg.AtClaim:    observe.CellValue(spring),
 				} {
-					knowledge.Learn(w, body, api.Fact{
+					w.Learn(body, api.Fact{
 						Subject: *well, Claim: claim, Value: value, Origin: cfg.SeenOrigin, Confidence: 1,
 					})
 				}

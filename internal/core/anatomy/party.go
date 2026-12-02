@@ -71,6 +71,9 @@ func Join(w *gameworld.World, party, member ecs.Entity) error {
 	}
 	state := ecs.NewMap[comp.Party](w.ECS).Get(party)
 	state.Order = append(state.Order, w.UIDOf(member))
+	if ecs.NewMap[comp.Controlled](w.ECS).Has(party) {
+		w.SetNeverForgets(member, true)
+	}
 	return nil
 }
 
@@ -88,5 +91,6 @@ func Leave(w *gameworld.World, member ecs.Entity) bool {
 	}
 	state.Order = slices.DeleteFunc(state.Order, func(other api.UID) bool { return other == uid })
 	w.Unrelate(member, w.Lib().MemberOf)
+	w.SetNeverForgets(member, false)
 	return true
 }

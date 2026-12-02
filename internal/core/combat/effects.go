@@ -16,7 +16,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/rules"
 )
@@ -396,7 +395,7 @@ func applyReveal(ctx *actions.EffectContext, p actions.EffectParams) error {
 		if err != nil {
 			return err
 		}
-		knowledge.Learn(w, knower, api.Fact{
+		w.Learn(knower, api.Fact{
 			Subject: w.UIDOf(c.Entity), Claim: api.ContentID(claim), Value: value,
 			Origin: api.ContentID(origin), Confidence: 1,
 		})

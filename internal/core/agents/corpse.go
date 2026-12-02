@@ -7,7 +7,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
 // CorpsePicker is the target picker that aims an action at the nearest believed landmark that is a
@@ -45,7 +44,7 @@ func forgetLandmark(w *gameworld.World, body ecs.Entity, subject api.UID) {
 	for _, claim := range []api.ContentID{cfg.GivesClaim, cfg.AtClaim, cfg.DeadClaim} {
 		for _, origin := range []api.ContentID{cfg.SeenOrigin, cfg.ToldOrigin} {
 			if claim != "" && origin != "" {
-				knowledge.Forget(w, body, subject, claim, origin)
+				w.Forget(body, subject, claim, origin)
 			}
 		}
 	}

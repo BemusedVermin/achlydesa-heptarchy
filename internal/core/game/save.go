@@ -70,6 +70,7 @@ func (g *Game) snapshot() (save.Snapshot, error) {
 		},
 		World:     world,
 		Store:     g.world.Store().Export(),
+		Observe:   g.world.Observe().Export(),
 		Links:     g.world.Links(),
 		RNG:       streams,
 		NextUID:   g.world.NextUID(),
@@ -112,6 +113,9 @@ func (g *Game) restore(snapshot save.Snapshot) error {
 		return fmt.Errorf("game: load: world (does Config.Install spawn entities?): %w", err)
 	}
 	if err := w.Restore(snapshot.Store, snapshot.Links); err != nil {
+		return fmt.Errorf("game: load: %w", err)
+	}
+	if err := w.Observe().Import(snapshot.Observe); err != nil {
 		return fmt.Errorf("game: load: %w", err)
 	}
 	w.SetNextUID(snapshot.NextUID)

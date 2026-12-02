@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 )
 
 func installTell(w *gameworld.World) error {
@@ -25,7 +24,7 @@ func applyTell(ctx *actions.EffectContext, _ actions.EffectParams) error {
 		return nil
 	}
 	if told, ok := toTell(w, ctx.Source, ctx.Target); ok {
-		knowledge.Learn(w, ctx.Target, told)
+		w.Learn(ctx.Target, told)
 	}
 	return nil
 }
@@ -41,10 +40,6 @@ func isListener(w *gameworld.World, body ecs.Entity) bool {
 // the confidence, and is otherwise unchanged. It is false when the speaker has nothing to tell.
 func toTell(w *gameworld.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 	cfg := w.Content.Agents()
-	known := ecs.NewMap[comp.Knowledge](w.ECS)
-	if !known.Has(speaker) {
-		return api.Fact{}, false
-	}
 	share, ok := sharedLanguage(w, speaker, hearer)
 	if !ok {
 		return api.Fact{}, false
@@ -52,13 +47,13 @@ func toTell(w *gameworld.World, speaker, hearer ecs.Entity) (api.Fact, bool) {
 	hearerUID := w.UIDOf(hearer)
 	var best api.Fact
 	found := false
-	for _, fact := range known.Get(speaker).Facts {
+	for _, fact := range w.Facts(speaker) {
 		if fact.Subject == hearerUID {
 			continue
 		}
 		told := fact
 		told.Origin, told.Confidence = cfg.ToldOrigin, fact.Confidence*cfg.ToldConfidence*share
-		if held, has := knowledge.Best(w, hearer, fact.Subject, fact.Claim); has && held.Confidence >= told.Confidence {
+		if held, has := w.Best(hearer, fact.Subject, fact.Claim); has && held.Confidence >= told.Confidence {
 			continue
 		}
 		if !found || cmp.Or(

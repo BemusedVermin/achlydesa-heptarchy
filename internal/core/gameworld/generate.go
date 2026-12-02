@@ -174,13 +174,7 @@ func (w *World) keptCells() []api.Cell {
 
 // forgetSeen drops every knower's memory of chunks outside kept.
 func (w *World) forgetSeen(kept []space.ChunkKey) {
-	query := ecs.NewFilter1[comp.Seen](w.ECS).Query()
-	for query.Next() {
-		seen := query.Get()
-		seen.Chunks = slices.DeleteFunc(seen.Chunks, func(chunk comp.SeenChunk) bool {
-			return !slices.Contains(kept, space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth})
-		})
-	}
+	w.observe.ForgetCellsOutside(func(key space.ChunkKey) bool { return slices.Contains(kept, key) })
 }
 
 // relocate moves every body standing in new ground to the nearest free standable cell outside the

@@ -49,6 +49,8 @@ type FieldDef struct {
 	Count string `json:"count,omitempty"`
 	// Watched makes the store emit changed whenever a write changes the field's value.
 	Watched bool `json:"watched,omitempty"`
+	// Perceivable puts the field in the percept of whoever sees the entity, and in its own.
+	Perceivable bool `json:"perceivable,omitempty"`
 }
 
 // FieldID is a declared field's dense index; 0 is no field.
@@ -71,8 +73,9 @@ type Field struct {
 	Name string
 	Kind FieldKind
 	// Min and Max are the bounds, -Inf and +Inf when none is declared.
-	Min, Max float64
-	Watched  bool
+	Min, Max    float64
+	Watched     bool
+	Perceivable bool
 }
 
 // Count is one entry of a counter map.
@@ -249,7 +252,7 @@ func declare(p *problems, def SchemaDef) *Schema {
 		if (field.Key != "" || field.Count != "") != (field.Kind == KindCounter && field.From != "") {
 			p.addf("%s: key and count go with a counter map read from a list (from)", path)
 		}
-		bounds := Field{Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1), Watched: field.Watched}
+		bounds := Field{Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1), Watched: field.Watched, Perceivable: field.Perceivable}
 		if field.Min != nil {
 			bounds.Min = *field.Min
 		}

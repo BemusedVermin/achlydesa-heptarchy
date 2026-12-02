@@ -13,7 +13,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -96,16 +96,16 @@ func sightings(
 func learnSighting(w *gameworld.World, body ecs.Entity, cfg content.AgentsConfig, s sighting) {
 	fact := api.Fact{Subject: s.subject, Origin: cfg.SeenOrigin, Confidence: cfg.SeenConfidence}
 	if cfg.AtClaim != "" {
-		fact.Claim, fact.Value = cfg.AtClaim, knowledge.CellValue(s.at)
-		knowledge.Learn(w, body, fact)
+		fact.Claim, fact.Value = cfg.AtClaim, observe.CellValue(s.at)
+		w.Learn(body, fact)
 	}
 	if s.dead && cfg.DeadClaim != "" {
 		fact.Claim, fact.Value = cfg.DeadClaim, ""
-		knowledge.Learn(w, body, fact)
+		w.Learn(body, fact)
 	}
 	if (len(s.gives) > 0 || s.landmark) && cfg.GivesClaim != "" {
 		fact.Claim, fact.Value = cfg.GivesClaim, givesValue(s.gives)
-		knowledge.Learn(w, body, fact)
+		w.Learn(body, fact)
 	}
 }
 
@@ -189,7 +189,7 @@ func senseGround(
 				continue
 			}
 			delete(unfound, level)
-			knowledge.Learn(w, body, api.Fact{
+			w.Learn(body, api.Fact{
 				Cell: &cell, Claim: cfg.GroundClaim, Value: strconv.FormatInt(level, 10),
 				Origin: cfg.SeenOrigin, Confidence: cfg.SeenConfidence,
 			})

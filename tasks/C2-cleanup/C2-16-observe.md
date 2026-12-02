@@ -1,7 +1,7 @@
 ---
 id: C2-16
 title: Observe owns beliefs and percepts
-status: todo
+status: in-progress
 milestone: C2
 kind: debt
 depends_on: ["[[C2-10-space-owns-positions-and-sight]]", "[[C2-15-engine-verbs]]"]

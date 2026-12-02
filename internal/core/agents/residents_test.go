@@ -15,7 +15,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -57,8 +57,8 @@ func townEdits(b *content.Bundle, rise string) {
 
 func learnLandmark(w *gameworld.World, body ecs.Entity, subject api.UID, at api.Cell, gives string) {
 	cfg := w.Content.Agents()
-	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: gives, cfg.AtClaim: knowledge.CellValue(at)} {
-		knowledge.Learn(w, body, api.Fact{
+	for claim, value := range map[api.ContentID]string{cfg.GivesClaim: gives, cfg.AtClaim: observe.CellValue(at)} {
+		w.Learn(body, api.Fact{
 			Subject: subject, Claim: claim, Value: value, Origin: cfg.SeenOrigin, Confidence: 1,
 		})
 	}
@@ -245,7 +245,7 @@ func TestResidentsCanTellEachOtherAFact(t *testing.T) {
 	speaker, hearer := fx.entity(fx.residents[0]), fx.entity(fx.residents[1])
 	const subject = api.UID(901)
 	cfg := fx.w.Content.Agents()
-	knowledge.Learn(fx.w, speaker, api.Fact{
+	fx.w.Learn(speaker, api.Fact{
 		Subject: subject, Claim: spokenClaim, Value: spokenValue, Origin: cfg.SeenOrigin, Confidence: 1,
 	})
 	intent := actions.Intent{Actor: speaker, Action: cfg.ChatAction, Target: hearer}
@@ -253,7 +253,7 @@ func TestResidentsCanTellEachOtherAFact(t *testing.T) {
 		t.Fatal(err)
 	}
 	fx.wait(6)
-	if facts := knowledge.About(fx.w, hearer, subject); len(facts) != 1 || facts[0].Origin != cfg.ToldOrigin {
+	if facts := fx.w.Observe().About(fx.w.UIDOf(hearer), subject); len(facts) != 1 || facts[0].Origin != cfg.ToldOrigin {
 		t.Errorf("hearer facts = %v, want one told fact", facts)
 	}
 }
