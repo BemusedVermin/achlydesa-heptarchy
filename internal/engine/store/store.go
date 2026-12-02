@@ -19,10 +19,10 @@ var ErrNoEntity = errors.New("store: no such entity")
 // The kinds of event the store emits into the world's queue, as kernel.Declared events. Each names
 // the entity as "entity"; spawned adds "template", tag_expired "tag" and changed "field", by name.
 const (
-	Spawned    = "spawned"
-	Despawned  = "despawned"
-	TagExpired = "tag_expired"
-	Changed    = "changed"
+	Spawned    = "store.spawned"
+	Despawned  = "store.despawned"
+	TagExpired = "store.tag_expired"
+	Changed    = "store.changed"
 )
 
 // row is an entity's index into every column.

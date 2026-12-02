@@ -154,7 +154,7 @@ triggers: [{
 }]
 ```
 
-- `on` is an event kind, `<package>.<event>`, such as `combat.part_damaged`, `explore.fell` or `timeline.ready`. `content/lib/events.cue` declares every kind and its params, and each has an `api` struct with the same fields; an unknown one fails when a game starts.
+- `on` is an event kind, `<package>.<event>`, such as `combat.part_damaged`, `explore.fell` or `timeline.ready`. `content/lib/events.cue` declares every kind and its params, and each has an `api` struct with the same fields; an unknown one fails when a game starts. The engine's store emits four of its own: `store.spawned` (with `chosen.template.id`), `store.despawned`, `store.tag_expired` and `store.changed`, the last for a schema field marked `watched: true` whenever a write changes it. Each has its entity as the target, and their triggers run once the effects that made the writes are done, in the order of the writes.
 - `role` says which subject of the event the carrier must be: `source` (the acting body), `target` (the body acted on), `part` (the part acted on) or `any`. The remnant's trigger above runs when the remnant is the target of a severing; clay's trigger in `materials.cue` uses `part`, because it is the part that is clay.
 - `if` is a formula; empty means always. It sees the event's subjects as `source` and `target`, its params as `chosen.<name>.id` (`chosen.type.id` on `combat.part_damaged`, as clay's trigger reads), and a fall's drop as `cells`.
 - `do` is a list of effects, the same as an action's `on_land`.

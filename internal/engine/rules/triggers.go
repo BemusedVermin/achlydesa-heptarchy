@@ -29,6 +29,9 @@ func (r *Rules) index() *triggerIndex {
 	return index
 }
 
+// Listens reports whether any trigger listens for the kind of event.
+func (r *Rules) Listens(kind string) bool { return len(r.index().byKind[kind]) > 0 }
+
 // validateTriggers checks that every trigger listens for an event the world knows.
 func (r *Rules) validateTriggers() []error {
 	var problems []error

@@ -53,4 +53,9 @@ events: {
 	"timeline.action_canceled": params: {
 		kind: "string", source: "entity", target: "entity", tick: "int", reason: "text", line: "text"
 	}
+	// The engine's store emits these four. A trigger on one sees the entity as its target.
+	"store.spawned": params: {entity: "entity", template: "id"}
+	"store.despawned": params: {entity: "entity"}
+	"store.tag_expired": params: {entity: "entity", tag: "string"}
+	"store.changed": params: {entity: "entity", field: "string"}
 }

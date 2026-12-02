@@ -126,6 +126,9 @@ type effectState struct {
 	hostile    func(w *gameworld.World, a, b ecs.Entity) bool
 	extras     map[string]ExtraFunc
 	emitters   map[string]Emitter
+	// storeRunning is set while store events run their triggers, so the writes those make queue
+	// behind the rest rather than running first.
+	storeRunning bool
 }
 
 func effectsOf(w *gameworld.World) *effectState {
@@ -158,6 +161,10 @@ func InstallEffects(w *gameworld.World) error {
 		api.RegisterEvent[api.ChannelsReadied],
 		api.RegisterEvent[api.FactLearned],
 		api.RegisterEvent[api.FactNoticed],
+		api.RegisterEvent[api.Spawned],
+		api.RegisterEvent[api.Despawned],
+		api.RegisterEvent[api.TagExpired],
+		api.RegisterEvent[api.Changed],
 	} {
 		if err := register(w.Codec); err != nil {
 			return err
@@ -172,10 +179,54 @@ func InstallEffects(w *gameworld.World) error {
 	// One subscriber to every event, after each kind's own subscribers: the kinds content's
 	// triggers name change when content is swapped.
 	w.Bus.SubscribeAll(triggerSystem, func(w *gameworld.World, e api.Event) {
+		if err := storeTriggers(w, st); err != nil {
+			w.Bus.Fail(err)
+			return
+		}
 		if err := st.rules.Handle(e); err != nil {
 			w.Bus.Fail(err)
 		}
 	})
+	w.Queue(true)
+	return nil
+}
+
+var storeKinds = []string{api.SpawnedKind, api.DespawnedKind, api.TagExpiredKind, api.ChangedKind}
+
+// storeTriggers runs the triggers on the events the store has queued, in the order of its writes.
+// They never reach the bus, so a world being built floods neither the bus nor what Game.Apply
+// returns. The store keeps queuing only while content has a trigger on one of its events.
+func storeTriggers(w *gameworld.World, st *effectState) error {
+	if st.storeRunning {
+		return nil
+	}
+	if !w.Queuing() {
+		w.Queue(slices.ContainsFunc(storeKinds, st.rules.Listens))
+		return nil
+	}
+	st.storeRunning = true
+	defer func() { st.storeRunning = false }()
+	handled := 0
+	for events := w.TakeEvents(); len(events) > 0; events = w.TakeEvents() {
+		for _, e := range events {
+			declared, ok := e.(kernel.Declared)
+			if !ok || !st.rules.Listens(declared.Kind) {
+				continue
+			}
+			if handled++; handled > kernel.MaxCascade {
+				return fmt.Errorf("actions: store event cascade exceeded %d events (next was %q)",
+					kernel.MaxCascade, declared.Kind)
+			}
+			decoded, err := w.Codec.DecodeDeclared(declared)
+			if err != nil {
+				return err
+			}
+			if err := st.rules.Handle(decoded); err != nil {
+				return err
+			}
+		}
+	}
+	w.Queue(slices.ContainsFunc(storeKinds, st.rules.Listens))
 	return nil
 }
 
@@ -327,7 +378,10 @@ func (p gameParams) For(c timeline.Channel) EffectParams {
 
 // ApplyEffects runs each effect in order and stops at the first error.
 func ApplyEffects(ctx *EffectContext, refs []content.EffectRef) error {
-	return Rules(ctx.World).Apply(callOf(ctx), refs)
+	if err := Rules(ctx.World).Apply(callOf(ctx), refs); err != nil {
+		return err
+	}
+	return storeTriggers(ctx.World, effectsOf(ctx.World))
 }
 
 // CheckEffects asks each effect whether it could apply right now and returns the first reason it
