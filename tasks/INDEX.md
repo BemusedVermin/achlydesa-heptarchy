@@ -253,7 +253,6 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
-| [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | todo | debt | C2 | C2-12 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
@@ -282,6 +281,7 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 | [C2-09.F3](followups/C2-09.F3-protected-files-name-space.md) | Name space where the protected files name hexmap | done | debt | C2 | C2-09 |
 | [C2-10.F1](followups/C2-10.F1-first-wander-reads-zero-cell.md) | A body's first wander looks from the zero cell | done | bug | unplanned | C2-10 |
 | [C2-11.F1](followups/C2-11.F1-protected-docs-for-gen.md) | Point the protected docs and config at the engine's gen | done | debt | C2 | C2-11 |
+| [C2-12.F1](followups/C2-12.F1-export-schedule-as-trigger.md) | Make the export schedule a content trigger on the day cadence | done | debt | C2 | C2-12 |
 | [C2-12.F2](followups/C2-12.F2-protected-docs-for-time.md) | Point the protected docs at the engine timeline | done | debt | C2 | C2-12 |
 | [C2-13.F1](followups/C2-13.F1-store-events.md) | The store emits spawned, despawned, tag_expired and changed | obsolete | seam | C2 | C2-13 |
 | [C2-13.F1.F1](followups/C2-13.F1.F1-where-store-events-go.md) | Question: where do the store's events go? | done | question | C2 | C2-13.F1 |

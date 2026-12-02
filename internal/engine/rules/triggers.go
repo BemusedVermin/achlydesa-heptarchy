@@ -61,6 +61,18 @@ func (r *Rules) Handle(e kernel.Event) error {
 	if len(sites) == 0 {
 		return nil
 	}
+	var choices map[string]string
+	if withParams, ok := e.(kernel.Params); ok {
+		choices = withParams.Params()
+	}
+	for _, site := range sites {
+		if site.Owner != registry.OwnerWorld {
+			continue
+		}
+		if err := r.fire(&Call{Choices: choices}, site.Trigger); err != nil {
+			return fmt.Errorf("effects: trigger %s: %w", site.Path, err)
+		}
+	}
 	subjected, ok := e.(kernel.Subjected)
 	if !ok {
 		return nil
@@ -69,6 +81,9 @@ func (r *Rules) Handle(e kernel.Event) error {
 	subjects := subjected.Subjects()
 	var firings []firing
 	for order, site := range sites {
+		if site.Owner == registry.OwnerWorld {
+			continue
+		}
 		for _, id := range roleUIDs(subjects, site.Trigger.Role) {
 			if !w.Alive(id) {
 				continue
@@ -88,10 +103,6 @@ func (r *Rules) Handle(e kernel.Event) error {
 	slices.SortFunc(firings, func(a, b firing) int {
 		return cmp.Or(cmp.Compare(a.carrier, b.carrier), cmp.Compare(a.order, b.order))
 	})
-	var choices map[string]string
-	if withParams, ok := e.(kernel.Params); ok {
-		choices = withParams.Params()
-	}
 	for _, f := range firings {
 		call := &Call{
 			Source: subjects[kernel.SubjectSource], Target: subjects[kernel.SubjectTarget],

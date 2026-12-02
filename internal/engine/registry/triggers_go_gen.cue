@@ -11,6 +11,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 #OwnerStatus:   "status"
 #OwnerItem:     "item"
 
+// OwnerWorld owns the triggers of the content set itself, which no entity carries.
+#OwnerWorld: "world"
+
 // TriggerSite is one trigger and the content that carries it.
 #TriggerSite: {
 	// ID names the trigger: the owner's ID, then "#", then the trigger's index in its list.

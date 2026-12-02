@@ -40,6 +40,8 @@ const (
 	ArgAny ArgKind = "any"
 	// ArgEvent names an event kind, which is not a content ID even when it is shaped like one.
 	ArgEvent ArgKind = "event"
+	// ArgStream names a random stream, which is not a content ID even when it is shaped like one.
+	ArgStream ArgKind = "stream"
 )
 
 // Param is one parameter of a vocabulary entry.
@@ -193,7 +195,7 @@ var Vocabulary = []Entry{
 		Name:    "random",
 		Kind:    QueryEntry,
 		Draws:   true,
-		Params:  []Param{{"stream", ArgName, false}},
+		Params:  []Param{{"stream", ArgStream, false}},
 		Returns: "float",
 		Doc:     "A draw in [0, 1) from the named stream: the only randomness a rule has.",
 		call:    callRandom,
@@ -202,7 +204,7 @@ var Vocabulary = []Entry{
 		Name:    "random_int",
 		Kind:    QueryEntry,
 		Draws:   true,
-		Params:  []Param{{"stream", ArgName, false}, {"n", ArgInt, false}},
+		Params:  []Param{{"stream", ArgStream, false}, {"n", ArgInt, false}},
 		Returns: "int",
 		Doc:     "A draw in [0, n) from the named stream.",
 		call:    callRandomInt,

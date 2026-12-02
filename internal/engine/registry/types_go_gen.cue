@@ -61,6 +61,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Rules are named formulas any formula may use as rule.<name>; the compiler inlines them.
 	rules?: {[string]: string} @go(Rules,map[string]string)
 
+	// Triggers react to an event on behalf of the world, with no entity to carry them.
+	triggers?: [...#WorldTrigger] @go(Triggers,[]WorldTrigger)
+
 	// Choices are the choices actions may ask for, served from a collection of records.
 	choices?: {[string]: #ChoiceDef} @go(Choices,map[string]ChoiceDef)
 
@@ -545,6 +548,17 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Do lists effects to apply, with the event's subjects as source, target and part.
 	do: [...#EffectRef] @go(Do,[]EffectRef)
 	role: #TriggerRole @go(Role)
+}
+
+// WorldTrigger says "when this event happens, if this holds, do these effects", for the world
+// rather than for an entity. The effects see the event's params as choices and no subjects.
+#WorldTrigger: {
+	// On is an event kind, e.g. "clock.day_started".
+	on: string @go(On)
+
+	// If is an Expr bool over EffectEnv; empty means always.
+	if?: string @go(If)
+	do: [...#EffectRef] @go(Do,[]EffectRef)
 }
 
 // PartyDef makes a template a party: the member templates it brings with it.
