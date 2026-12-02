@@ -117,6 +117,17 @@ var Extras = []rules.Extra{
 		Doc: "The cells other agents stand in.",
 	},
 	{Name: "has_cells", Doc: "Whether the world has cells yet, rather than positions alone."},
+	{Name: "day", Doc: "The current day, counting from 1."},
+	{
+		Name: "export_schedule",
+		Doc:  "The calendar's export schedule: the first day, then the least and the most days between exports.",
+	},
+	{Name: "next_export_day", Doc: "The day of the next export, or 0 before the first is scheduled."},
+	{
+		Name: "set_next_export_day", Mutates: true, Params: []rules.Param{{Name: "day", Kind: rules.ArgInt}},
+		Doc: "Schedules the next export on the day.",
+	},
+	{Name: "begin_export", Mutates: true, Doc: "Begins an export today, which regenerates the deep."},
 }
 
 // effectState is the world's rules and the game's own primitives, hooks and extras.

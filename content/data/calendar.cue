@@ -21,3 +21,6 @@ text: {
 	"text.phase.dusk":  "dusk"
 	"text.phase.night": "night"
 }
+
+// The deep exports on the days its schedule sets.
+triggers: [{on: "clock.day_started", do: [{do: "export_if_due"}]}]

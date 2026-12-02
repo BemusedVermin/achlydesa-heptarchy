@@ -15,6 +15,8 @@ const (
 	OwnerMaterial = "material"
 	OwnerStatus   = "status"
 	OwnerItem     = "item"
+	// OwnerWorld owns the triggers of the content set itself, which no entity carries.
+	OwnerWorld = "world"
 )
 
 // TriggerSite is one trigger and the content that carries it.
@@ -34,7 +36,7 @@ type TriggerSite struct {
 func TriggerID(owner kernel.ContentID, index int) string { return fmt.Sprintf("%s#%d", owner, index) }
 
 // TriggerSites lists every trigger in content: templates, then materials, statuses and items, each
-// in ID order and each owner's triggers in the order written.
+// in ID order and each owner's triggers in the order written, then the world's.
 func (r *Registry) TriggerSites() []TriggerSite {
 	var sites []TriggerSite
 	add := func(owner, collection, id string, triggers []Trigger) {
@@ -56,6 +58,13 @@ func (r *Registry) TriggerSites() []TriggerSite {
 	}
 	for _, id := range sortedKeys(r.bundle.Items) {
 		add(OwnerItem, "items", id, r.bundle.Items[id].Triggers)
+	}
+	for i, trigger := range r.bundle.Triggers {
+		sites = append(sites, TriggerSite{
+			ID: TriggerID("world", i), Owner: OwnerWorld, OwnerID: "world",
+			Path:    fmt.Sprintf("triggers[%d]", i),
+			Trigger: Trigger{On: trigger.On, If: trigger.If, Do: trigger.Do, Role: RoleAny},
+		})
 	}
 	return sites
 }

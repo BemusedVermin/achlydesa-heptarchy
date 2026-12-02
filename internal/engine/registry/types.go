@@ -47,6 +47,8 @@ type Bundle struct {
 	Statuses map[string]Status `json:"statuses"`
 	// Rules are named formulas any formula may use as rule.<name>; the compiler inlines them.
 	Rules map[string]string `json:"rules,omitempty"`
+	// Triggers react to an event on behalf of the world, with no entity to carry them.
+	Triggers []WorldTrigger `json:"triggers,omitempty"`
 	// Choices are the choices actions may ask for, served from a collection of records.
 	Choices map[string]ChoiceDef `json:"choices,omitempty"`
 	// Vocabulary closes the sets of tags, grant kinds and list values content may use.
@@ -450,6 +452,16 @@ type Trigger struct {
 	// Do lists effects to apply, with the event's subjects as source, target and part.
 	Do   []EffectRef `json:"do"`
 	Role TriggerRole `json:"role"`
+}
+
+// WorldTrigger says "when this event happens, if this holds, do these effects", for the world
+// rather than for an entity. The effects see the event's params as choices and no subjects.
+type WorldTrigger struct {
+	// On is an event kind, e.g. "clock.day_started".
+	On string `json:"on"`
+	// If is an Expr bool over EffectEnv; empty means always.
+	If string      `json:"if,omitempty"`
+	Do []EffectRef `json:"do"`
 }
 
 // PartyDef makes a template a party: the member templates it brings with it.

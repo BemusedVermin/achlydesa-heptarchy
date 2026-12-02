@@ -45,9 +45,7 @@ func Install(w *gameworld.World) error {
 	}
 	timeline.SetVisible(w, visibleBody)
 	kernel.Subscribe(w.Bus, "explore.export", regenerate)
-	if err := w.Systems.Register(
-		gameworld.System{Name: exportSystem, Cadence: timeline.EachDay, Run: exportIfDue},
-	); err != nil {
+	if err := installExports(w); err != nil {
 		return err
 	}
 	if err := installControl(w); err != nil {

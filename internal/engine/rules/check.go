@@ -163,7 +163,7 @@ func checkCall(call *syntax.CallExpr, specs map[string]spec, events map[*syntax.
 		case bound[i] == nil && !p.Optional:
 			problems = append(problems, fmt.Errorf("%s: %s is missing %s", call.Lparen, id.Name, p.Name))
 		case bound[i] != nil:
-			if literal, ok := bound[i].(*syntax.Literal); ok && p.Kind == ArgEvent {
+			if literal, ok := bound[i].(*syntax.Literal); ok && (p.Kind == ArgEvent || p.Kind == ArgStream) {
 				events[literal] = true
 			}
 			if err := literalKind(bound[i], p); err != nil {
@@ -192,6 +192,7 @@ func literalKind(arg syntax.Expr, p Param) error {
 	allowed := map[ArgKind][]syntax.Token{
 		ArgName:   {syntax.STRING},
 		ArgEvent:  {syntax.STRING},
+		ArgStream: {syntax.STRING},
 		ArgInt:    {syntax.INT},
 		ArgDir:    {syntax.INT},
 		ArgNumber: {syntax.INT, syntax.FLOAT},

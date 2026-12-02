@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
-// exportWorld is a world with the timeline and the export schedule and nothing else.
+// exportWorld is a world with the timeline, the rules and the export extras and nothing else.
 func exportWorld(tb testing.TB) *gameworld.World {
 	tb.Helper()
 	w := gameworld.NewWorld(1)
@@ -18,8 +19,10 @@ func exportWorld(tb testing.TB) *gameworld.World {
 	if err := timeline.Install(w); err != nil {
 		tb.Fatal(err)
 	}
-	err := w.Systems.Register(gameworld.System{Name: exportSystem, Cadence: timeline.EachDay, Run: exportIfDue})
-	if err != nil {
+	if err := actions.InstallEffects(w); err != nil {
+		tb.Fatal(err)
+	}
+	if err := installExports(w); err != nil {
 		tb.Fatal(err)
 	}
 	if err := w.Systems.Freeze(); err != nil {
