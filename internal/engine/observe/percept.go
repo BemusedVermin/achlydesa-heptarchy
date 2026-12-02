@@ -65,7 +65,8 @@ func (o *Observe) Prepare(agent kernel.UID) error {
 		return fmt.Errorf("observe: %w", err)
 	}
 	corner := func(offset, depth int) space.ChunkKey {
-		return space.KeyOf(kernel.Cell{Hex: kernel.Hex{Q: from.Hex.Q + offset, R: from.Hex.R + offset}, Depth: from.Depth + depth})
+		hex := kernel.Hex{Q: from.Hex.Q + offset, R: from.Hex.R + offset}
+		return space.KeyOf(kernel.Cell{Hex: hex, Depth: from.Depth + depth})
 	}
 	low, high := corner(-sight.Radius, -sight.Depth), corner(sight.Radius, sight.Depth)
 	var keys []space.ChunkKey

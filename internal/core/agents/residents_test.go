@@ -253,7 +253,8 @@ func TestResidentsCanTellEachOtherAFact(t *testing.T) {
 		t.Fatal(err)
 	}
 	fx.wait(6)
-	if facts := fx.w.Observe().About(fx.w.UIDOf(hearer), subject); len(facts) != 1 || facts[0].Origin != cfg.ToldOrigin {
+	if facts := fx.w.Observe().About(fx.w.UIDOf(hearer), subject); len(facts) != 1 ||
+		facts[0].Origin != cfg.ToldOrigin {
 		t.Errorf("hearer facts = %v, want one told fact", facts)
 	}
 }

@@ -95,7 +95,10 @@ func TestPerceptsBuiltInParallelEqualThoseBuiltInOrder(t *testing.T) {
 		}
 	}
 	if len(inOrder[0].Visible) == 0 || len(inOrder[0].Cells) == 0 {
-		t.Errorf("percept saw %d bodies and %d cells, want some of each", len(inOrder[0].Visible), len(inOrder[0].Cells))
+		t.Errorf(
+			"percept saw %d bodies and %d cells, want some of each",
+			len(inOrder[0].Visible), len(inOrder[0].Cells),
+		)
 	}
 }
 

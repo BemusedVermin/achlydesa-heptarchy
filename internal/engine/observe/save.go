@@ -64,7 +64,9 @@ func (o *Observe) Import(saved Saved) error {
 		}
 		for _, chunk := range knower.Seen {
 			if len(chunk.Bits) != seenWords {
-				return fmt.Errorf("observe: knower %d: chunk has %d words, want %d", knower.UID, len(chunk.Bits), seenWords)
+				return fmt.Errorf(
+					"observe: knower %d: chunk has %d words, want %d", knower.UID, len(chunk.Bits), seenWords,
+				)
 			}
 			memory[knower.UID] = append(memory[knower.UID], seenChunk{
 				key: space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}, bits: slices.Clone(chunk.Bits),

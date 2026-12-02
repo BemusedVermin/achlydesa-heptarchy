@@ -252,7 +252,10 @@ func declare(p *problems, def SchemaDef) *Schema {
 		if (field.Key != "" || field.Count != "") != (field.Kind == KindCounter && field.From != "") {
 			p.addf("%s: key and count go with a counter map read from a list (from)", path)
 		}
-		bounds := Field{Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1), Watched: field.Watched, Perceivable: field.Perceivable}
+		bounds := Field{
+			Name: name, Kind: field.Kind, Min: math.Inf(-1), Max: math.Inf(1),
+			Watched: field.Watched, Perceivable: field.Perceivable,
+		}
 		if field.Min != nil {
 			bounds.Min = *field.Min
 		}
