@@ -1,7 +1,10 @@
 // Package lib is the content library: the mechanics both content sets share, with no tuning numbers.
 package lib
 
-import "github.com/bemusedvermin/achlydesa-heptarchy/internal/content"
+import (
+	"github.com/bemusedvermin/achlydesa-heptarchy/content/lib/observe"
+	"github.com/bemusedvermin/achlydesa-heptarchy/internal/content"
+)
 
 // schema is the state the library's mechanics read and write. A content set takes it as its own.
 schema: content.#SchemaDef & {
@@ -20,7 +23,7 @@ schema: content.#SchemaDef & {
 	}
 	tags: [
 		// A knower that keeps every fact it learns and has what it learns told to the player.
-		"never_forgets",
+		observe.neverForgets,
 	]
 	relations: [
 		// From a body part to the body it is attached to: the timeline's channel relation.

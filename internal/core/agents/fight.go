@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -34,6 +34,9 @@ func installFight(w *gameworld.World) error {
 		if err := actions.RegisterExtra(w, name, fn); err != nil {
 			return err
 		}
+	}
+	if err := installObserve(w); err != nil {
+		return err
 	}
 	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: timeline.EachStep, Run: rethink})
 }

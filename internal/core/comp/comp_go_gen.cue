@@ -67,7 +67,9 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 #Controlled: {}
 
 // Knower marks an entity that has learned a fact. Adding it moves the entity to another archetype,
-// which keeps agents.think's choice of first goal as it was; see TODO(C2-16.F1).
+// which keeps agents.think's choice of first goal as it was.
+//
+// TODO(C2-16.F1): fix think's stale pointer and remove this.
 #Knower: {}
 
 // Body marks an entity as a body made of parts.

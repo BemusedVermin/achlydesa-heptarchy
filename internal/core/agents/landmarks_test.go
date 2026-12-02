@@ -128,7 +128,7 @@ func TestARingHoldsExactlyTheCellsAtItsRadius(t *testing.T) {
 func TestSenseRecordsTheGroundUnderfootAndTheNearestOfEachOtherDecay(t *testing.T) {
 	bundle := contenttest.SampleBundle(t)
 	bundle.World.Geography = "geography.deep"
-	w := sightWorld(t)
+	w := observingWorld(t)
 	w.Content = contenttest.Registry(t, bundle)
 	w.Epoch = 2
 	looker := spawnBody(t, w, at(0, 0, 0))

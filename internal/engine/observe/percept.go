@@ -38,6 +38,9 @@ type CellSeen struct {
 type Percept struct {
 	Agent kernel.UID
 	Tick  timeline.Tick
+	// Sight is the profile Cells and Visible are within, the zero profile for an agent that stands
+	// nowhere.
+	Sight space.SightProfile
 	// Self is the agent's own perceivable fields, in schema order.
 	Self []Value
 	// Visible is the other placed entities in sight, in UID order.
@@ -95,6 +98,7 @@ func (o *Observe) Percept(agent kernel.UID) (Percept, error) {
 	if err != nil {
 		return Percept{}, fmt.Errorf("observe: %w", err)
 	}
+	p.Sight = sight
 	for uid := range m.Within(from, sight.Radius, sight.Depth) {
 		if uid == agent {
 			continue

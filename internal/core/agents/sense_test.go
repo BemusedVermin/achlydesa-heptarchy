@@ -6,6 +6,7 @@ import (
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content/contenttest"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
@@ -28,6 +29,19 @@ func sightWorld(tb testing.TB) *gameworld.World {
 	return w
 }
 
+// observingWorld is sightWorld with the observation rule's extras installed.
+func observingWorld(tb testing.TB) *gameworld.World {
+	tb.Helper()
+	w := sightWorld(tb)
+	if err := actions.InstallEffects(w); err != nil {
+		tb.Fatal(err)
+	}
+	if err := installObserve(w); err != nil {
+		tb.Fatal(err)
+	}
+	return w
+}
+
 func spawnBody(tb testing.TB, w *gameworld.World, at api.Cell) ecs.Entity {
 	tb.Helper()
 	body := w.NewIdentified("template.test")
@@ -39,7 +53,7 @@ func spawnBody(tb testing.TB, w *gameworld.World, at api.Cell) ecs.Entity {
 func at(q, r, depth int) api.Cell { return api.Cell{Hex: api.Hex{Q: q, R: r}, Depth: depth} }
 
 func TestABodySeesOnlyInsideItsRadiusAndLineOfSight(t *testing.T) {
-	w := sightWorld(t)
+	w := observingWorld(t)
 	cfg := w.Content.Agents()
 	sight, _ := w.Content.Sight(cfg.Sight)
 	radius := sight.Radius
@@ -83,7 +97,7 @@ func TestABodySeesOnlyInsideItsRadiusAndLineOfSight(t *testing.T) {
 }
 
 func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
-	w := sightWorld(t)
+	w := observingWorld(t)
 	cfg := w.Content.Agents()
 	looker := spawnBody(t, w, at(0, 0, 0))
 	walker := spawnBody(t, w, at(0, 2, 0))
@@ -116,7 +130,7 @@ func TestANewSightingReplacesTheOldAndAnUnseenMoveIsNotKnown(t *testing.T) {
 }
 
 func TestReSensingAnUnchangedScenePublishesNothing(t *testing.T) {
-	w := sightWorld(t)
+	w := observingWorld(t)
 	looker := spawnBody(t, w, at(0, 0, 0))
 	spawnBody(t, w, at(0, 2, 0))
 	corpse := spawnBody(t, w, at(0, -2, 0))
@@ -150,7 +164,7 @@ func TestReSensingAnUnchangedScenePublishesNothing(t *testing.T) {
 }
 
 func BenchmarkThousandAgentsSenseOnce(b *testing.B) {
-	w := sightWorld(b)
+	w := observingWorld(b)
 	bundle := contenttest.SampleBundle(b)
 	bundle.World.Geography = "geography.deep"
 	w.Content = contenttest.Registry(b, bundle)

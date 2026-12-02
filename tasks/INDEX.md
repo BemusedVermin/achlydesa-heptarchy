@@ -209,7 +209,7 @@ Brief: [C2-cleanup/README.md](C2-cleanup/README.md). Runs after M6. C2-04 files 
 | [C2-13](C2-cleanup/C2-13-declared-state.md) | Content declares the state, and the store holds it | done | debt | L | C2-07, C2-12 |
 | [C2-14](C2-cleanup/C2-14-rule-language-runtime.md) | Add the rule language and port the sample rules | done | debt | L | C2-06, C2-13 |
 | [C2-15](C2-cleanup/C2-15-engine-verbs.md) | Engine verbs replace effect primitives | done | debt | L | C2-14 |
-| [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | in-progress | debt | M | C2-10, C2-15 |
+| [C2-16](C2-cleanup/C2-16-observe.md) | Observe owns beliefs and percepts | done | debt | M | C2-10, C2-15 |
 | [C2-17](C2-cleanup/C2-17-rules-legal-sets.md) | Rules: the legal set, the mask and resolving actions | todo | debt | L | C2-15, C2-16 |
 | [C2-18](C2-cleanup/C2-18-library-movement.md) | Content library: movement and the party | todo | debt | L | C2-17 |
 | [C2-19](C2-cleanup/C2-19-library-bodies.md) | Content library: bodies, statuses and death | todo | debt | L | C2-17 |
@@ -253,6 +253,9 @@ Filed by agents while working (see the Follow-ups section of [README.md](README.
 
 | ID | Title | Status | Kind | Milestone | Discovered by |
 | --- | --- | --- | --- | --- | --- |
+| [C2-16.F1](followups/C2-16.F1-think-stale-pointer.md) | Stop think writing through a stale mind pointer | proposed | bug | C2 | C2-16 |
+| [C2-16.F2](followups/C2-16.F2-protected-config-names-knowledge.md) | Replace knowledge with observe in AGENTS.md and the lint config | proposed | debt | C2 | C2-16 |
+| [C2-16.F3](followups/C2-16.F3-far-arrival-through-the-rule.md) | Record a far body's arrival through the observation rule | proposed | debt | C2 | C2-16 |
 | [M6-21.F1.F1.F1](followups/M6-21.F1.F1.F1-corpse-recipes-for-persons.md) | Keep a beast's corpse recipes from reaching a person | todo | seam | M7 | M6-21.F1.F1 |
 | [M6-23.F1](followups/M6-23.F1-residents-fight-flee.md) | Let residents fight and flee | todo | feature | M7 | M6-23 |
 | [M6-24.F1](followups/M6-24.F1-rest-needs-no-hostile-in-sight.md) | Refuse rest while a hostile is in sight | todo | seam | M7 | M6-24 |
