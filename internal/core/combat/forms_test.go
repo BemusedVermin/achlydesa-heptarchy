@@ -19,7 +19,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -278,7 +277,7 @@ func TestSweepTakesTwoArmsAndWearsEveryPartAndRevealsMaterials(t *testing.T) {
 		t.Errorf("a Sweep damaged %d parts, want all %d", got, len(parts))
 	}
 	for _, part := range parts {
-		fact, ok := knowledge.Best(r.w, r.body("fighter"), r.w.UIDOf(part), "claim.material")
+		fact, ok := r.w.Best(r.body("fighter"), r.w.UIDOf(part), "claim.material")
 		if !ok || fact.Value != string(ecs.NewMap[comp.Part](r.w.ECS).Get(part).Material) {
 			t.Errorf("fact about a part = %+v, %v; want its material", fact, ok)
 		}
@@ -395,7 +394,7 @@ func TestSweepHurtsEachPartByItsOwnWeaknessAndTeachesIt(t *testing.T) {
 			t.Errorf("part %d lost %d, want %d", r.w.UIDOf(part), got, want)
 		}
 	}
-	fact, ok := knowledge.Best(r.w, r.body("fighter"), armUID, "claim.material")
+	fact, ok := r.w.Best(r.body("fighter"), armUID, "claim.material")
 	if !ok || fact.Value != "material.clay" {
 		t.Errorf("fact about the clay arm = %+v, %v; want material.clay", fact, ok)
 	}

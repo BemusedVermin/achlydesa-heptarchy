@@ -13,7 +13,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
@@ -168,7 +167,7 @@ func channelView(
 	}
 	if member {
 		view.Material = materialName(w, data.Material)
-	} else if fact, known := knowledge.Best(w, party, uid, w.Content.Combat().MaterialClaim); known {
+	} else if fact, known := w.Best(party, uid, w.Content.Combat().MaterialClaim); known {
 		view.Material = w.Content.RenderValue(fact.Claim, fact.Value)
 	}
 	channel := timeline.Channel{Entity: part}

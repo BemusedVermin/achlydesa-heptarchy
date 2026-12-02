@@ -2,19 +2,17 @@ package agents
 
 import (
 	"fmt"
-	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/mlange-42/ark/ecs"
 
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/content"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/actions"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 )
 
 type sighting struct {
@@ -27,85 +25,53 @@ type sighting struct {
 	landmark bool
 }
 
-// sense has a living body learn what it sees within the content's agent sight, as the claims content
-// names: where each other body and each landmark stands, which bodies are dead, what each landmark
-// gives, and how decayed the ground is where it stands and at the open cells it sees. A mind calls it
-// from its own timeline entry, so that an agent looks only when it decides and never on every entry
-// of the world. What it saw before and no longer sees stays believed until a new sighting replaces it.
+// ObserveRule is the library rule that turns a percept into beliefs.
+const ObserveRule = "observe.sense"
+
+// sense has a living body learn what it sees within the content's agent sight, by the library's
+// observation rule: where each other body and each landmark stands, which bodies are dead, what
+// each landmark gives, and how decayed the ground is where it stands and at the open cells it sees.
+// A mind calls it from its own timeline entry, so that an agent looks only when it decides and never
+// on every entry of the world. What it saw before and no longer sees stays believed until a new
+// sighting replaces it.
 func sense(w *gameworld.World, body ecs.Entity) error {
 	cfg := w.Content.Agents()
 	deaths := ecs.NewMap[comp.Dead](w.ECS)
-	from, placed := w.Position(body)
+	_, placed := w.Position(body)
 	if !w.Space().HasCells() || !w.Alive(body) || !placed || deaths.Has(body) {
 		return nil
 	}
-	sight, err := w.Space().Sight(cfg.Sight)
-	if err != nil {
-		return fmt.Errorf("agents: sight: %w", err)
+	if err := w.Observe().Prepare(w.UIDOf(body)); err != nil {
+		return fmt.Errorf("agents: sense: %w", err)
 	}
-	if cfg.AtClaim != "" || cfg.DeadClaim != "" {
-		seen, err := sightings(w, body, from, cfg, sight)
-		if err != nil {
-			return err
-		}
-		for _, s := range seen {
-			learnSighting(w, body, cfg, s)
-		}
+	keywords := map[string]any{
+		"at_claim": string(cfg.AtClaim), "dead_claim": string(cfg.DeadClaim),
+		"gives_claim": string(cfg.GivesClaim), "ground_claim": string(cfg.GroundClaim),
+		"origin": string(cfg.SeenOrigin), "confidence": cfg.SeenConfidence,
 	}
-	if cfg.GroundClaim != "" {
-		return senseGround(w, body, from, cfg, sight)
+	ctx := &actions.EffectContext{World: w, Source: body}
+	if _, err := actions.CallRule(ctx, false, ObserveRule, []any{w.UIDOf(body)}, keywords); err != nil {
+		return fmt.Errorf("agents: sense: %w", err)
 	}
 	return nil
 }
 
-// sightings lists the bodies and landmarks other than the looker that it sees, in UID order.
-func sightings(
-	w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig, sight content.SightProfile,
-) ([]sighting, error) {
-	m := w.Space()
-	deaths := ecs.NewMap[comp.Dead](w.ECS)
-	bodies := ecs.NewMap[comp.Body](w.ECS)
-	affordances := ecs.NewMap[comp.Affordance](w.ECS)
-	var seen []sighting
-	for uid := range m.Within(from, sight.Radius, sight.Depth) {
-		other, ok := w.ByUID(uid)
-		if !ok || other == body {
-			continue
-		}
-		mark := affordances.Has(other) && !bodies.Has(other)
-		if !bodies.Has(other) && (!mark || cfg.GivesClaim == "") {
-			continue
-		}
-		at, _ := m.Position(uid)
-		visible, err := m.Sees(from, at, cfg.Sight)
-		if err != nil {
-			return nil, fmt.Errorf("agents: sight: %w", err)
-		}
-		if visible {
-			s := sighting{subject: uid, at: at, dead: deaths.Has(other)}
-			if affordances.Has(other) {
-				s.landmark = true
-				s.gives = givenNow(w, other, affordances.Get(other).Tags)
-			}
-			seen = append(seen, s)
-		}
-	}
-	return seen, nil
-}
-
+// learnSighting records a far body's arrival at a landmark, as the observation rule records one seen.
+//
+// TODO(C2-16.F3): record it through a library rule.
 func learnSighting(w *gameworld.World, body ecs.Entity, cfg content.AgentsConfig, s sighting) {
 	fact := api.Fact{Subject: s.subject, Origin: cfg.SeenOrigin, Confidence: cfg.SeenConfidence}
 	if cfg.AtClaim != "" {
-		fact.Claim, fact.Value = cfg.AtClaim, knowledge.CellValue(s.at)
-		knowledge.Learn(w, body, fact)
+		fact.Claim, fact.Value = cfg.AtClaim, observe.CellValue(s.at)
+		w.Learn(body, fact)
 	}
 	if s.dead && cfg.DeadClaim != "" {
 		fact.Claim, fact.Value = cfg.DeadClaim, ""
-		knowledge.Learn(w, body, fact)
+		w.Learn(body, fact)
 	}
 	if (len(s.gives) > 0 || s.landmark) && cfg.GivesClaim != "" {
 		fact.Claim, fact.Value = cfg.GivesClaim, givesValue(s.gives)
-		knowledge.Learn(w, body, fact)
+		w.Learn(body, fact)
 	}
 }
 
@@ -134,68 +100,6 @@ func givesValue(tags []api.ContentID) string {
 		parts[i] = string(tag)
 	}
 	return strings.Join(parts, givesSeparator)
-}
-
-// senseGround learns the decay level of the cell the body stands in and, for each other level among
-// the depths it sees, of the nearest open cell it sees at that level (ties by cell order). Recording
-// one cell per level, not every cell in sight, keeps a glance from filling the memory: decay varies only
-// with depth, so the nearest cell is all a mind needs to head for that ground.
-//
-// TODO(M6-07.F1): confirm one cell per level, rather than every open cell seen.
-func senseGround(
-	w *gameworld.World, body ecs.Entity, from api.Cell, cfg content.AgentsConfig, sight content.SightProfile,
-) error {
-	geography := w.Content.World().Geography
-	if geography == "" {
-		return nil
-	}
-	levels := map[int]int64{}
-	unfound := map[int64]bool{}
-	for depth := from.Depth - sight.Depth; depth <= from.Depth+sight.Depth; depth++ {
-		level, err := w.Content.DecayLevel(geography, content.DecayEnv{Depth: depth, Exports: max(w.Epoch, 0)})
-		if err != nil {
-			return fmt.Errorf("agents: ground: %w", err)
-		}
-		levels[depth] = level
-		unfound[level] = true
-	}
-	var candidates []api.Cell
-	for distance := 0; distance <= sight.Radius+sight.Depth && len(unfound) > 0; distance++ {
-		candidates = candidates[:0]
-		for offset := -min(distance, sight.Depth); offset <= min(distance, sight.Depth); offset++ {
-			depth, ring := from.Depth+offset, distance-max(offset, -offset)
-			if ring <= sight.Radius && unfound[levels[depth]] {
-				candidates = appendRing(candidates, api.Cell{Hex: from.Hex, Depth: depth}, ring)
-			}
-		}
-		slices.SortFunc(candidates, space.CompareCells)
-		for _, cell := range candidates {
-			level := levels[cell.Depth]
-			if !unfound[level] {
-				continue
-			}
-			terrain, err := w.Space().TerrainAt(cell)
-			if err != nil {
-				return fmt.Errorf("agents: ground: %w", err)
-			}
-			if terrain.Solid && cell != from {
-				continue
-			}
-			visible, err := w.Space().Sees(from, cell, cfg.Sight)
-			if err != nil {
-				return fmt.Errorf("agents: sight: %w", err)
-			}
-			if !visible {
-				continue
-			}
-			delete(unfound, level)
-			knowledge.Learn(w, body, api.Fact{
-				Cell: &cell, Claim: cfg.GroundClaim, Value: strconv.FormatInt(level, 10),
-				Origin: cfg.SeenOrigin, Confidence: cfg.SeenConfidence,
-			})
-		}
-	}
-	return nil
 }
 
 // ringSteps walks a hex ring's six sides, in axial coordinates.

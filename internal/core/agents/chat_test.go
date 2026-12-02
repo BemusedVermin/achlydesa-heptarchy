@@ -10,7 +10,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -98,11 +97,11 @@ func newLanguageFixture(
 				return err
 			}
 			fx.hearer = w.UIDOf(hearer)
-			knowledge.Learn(w, speaker, api.Fact{
+			w.Learn(speaker, api.Fact{
 				Subject: subjectUID, Claim: spokenClaim, Value: spokenValue, Origin: "origin.seen", Confidence: 0.5,
 			})
 			for _, f := range hearerKnows {
-				knowledge.Learn(w, hearer, f)
+				w.Learn(hearer, f)
 			}
 			return nil
 		}
@@ -121,7 +120,7 @@ func (fx *chatFixture) hearerFacts(t *testing.T) []api.Fact {
 	if !ok {
 		t.Fatal("the hearer is gone")
 	}
-	return knowledge.About(fx.w, hearer, subjectUID)
+	return fx.w.Observe().About(fx.w.UIDOf(hearer), subjectUID)
 }
 
 func TestAToldFactReachesTheHearerLessSure(t *testing.T) {

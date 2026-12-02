@@ -66,28 +66,11 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 // Controlled marks the party the player commands.
 #Controlled: {}
 
-// Seen is what a party remembers of the world: one bitset per chunk any member has seen into. Use the
-// explore package's helpers rather than reading it.
-#Seen: {
-	// Chunks is sorted by Depth, then R, then Q, with no repeats.
-	chunks: [...#SeenChunk] @go(Chunks,[]SeenChunk)
-}
-
-// SeenChunk is the cells of one chunk a party has seen. Q, R and Depth are the chunk's key.
-#SeenChunk: {
-	q:     int @go(Q)
-	r:     int @go(R)
-	depth: int @go(Depth)
-
-	// Bits has one bit per cell, bit i%64 of word i/64 for the cell at slot i of the chunk.
-	bits: [...uint64] @go(Bits,[]uint64)
-}
-
-// Knowledge is a knower's facts, kept sorted by (Subject, Cell, Claim, Source). Use the knowledge
-// package's Learn, Forget, About and Best rather than changing the slice.
-#Knowledge: {
-	facts: [...kernel.#Fact] @go(Facts,[]api.Fact)
-}
+// Knower marks an entity that has learned a fact. Adding it moves the entity to another archetype,
+// which keeps agents.think's choice of first goal as it was.
+//
+// TODO(C2-16.F1): fix think's stale pointer and remove this.
+#Knower: {}
 
 // Body marks an entity as a body made of parts.
 #Body: {

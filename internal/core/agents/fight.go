@@ -11,8 +11,8 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/comp"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -34,6 +34,9 @@ func installFight(w *gameworld.World) error {
 		if err := actions.RegisterExtra(w, name, fn); err != nil {
 			return err
 		}
+	}
+	if err := installObserve(w); err != nil {
+		return err
 	}
 	return w.Systems.Register(gameworld.System{Name: rethinkSystem, Cadence: timeline.EachStep, Run: rethink})
 }
@@ -67,16 +70,16 @@ func believedHostiles(w *gameworld.World, body ecs.Entity) ([]hostileBelief, err
 		if !ok || other == body || !w.Alive(other) || anatomy.OutOfFight(w, other) || !anatomy.Hostile(w, body, other) {
 			continue
 		}
-		best, _ := knowledge.Best(w, body, fact.Subject, cfg.AtClaim)
+		best, _ := w.Best(body, fact.Subject, cfg.AtClaim)
 		if w.Now()-best.Tick > int64(cfg.HostileTicks) {
 			continue
 		}
 		if cfg.DeadClaim != "" {
-			if _, dead := knowledge.Best(w, body, fact.Subject, cfg.DeadClaim); dead {
+			if _, dead := w.Best(body, fact.Subject, cfg.DeadClaim); dead {
 				continue
 			}
 		}
-		at, err := knowledge.ParseCell(best.Value)
+		at, err := observe.ParseCell(best.Value)
 		if err != nil {
 			return nil, err
 		}

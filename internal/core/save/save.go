@@ -10,6 +10,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/api"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/store"
 )
 
@@ -17,7 +18,7 @@ import (
 const Format = "heptarchy-save"
 
 // CurrentVersion is the version Write produces. Raise it together with a migration from the old one.
-const CurrentVersion = 21
+const CurrentVersion = 22
 
 // Header says what the file is and what it was made from.
 type Header struct {
@@ -80,6 +81,8 @@ type Snapshot struct {
 	World json.RawMessage `json:"world"`
 	// Store is the entities' declared state, by name.
 	Store store.Saved `json:"store"`
+	// Observe is every knower's facts and memory of cells.
+	Observe observe.Saved `json:"observe"`
 	// Links ties each UID to its entity in World.
 	Links []gameworld.Link `json:"links"`
 	// RNG is the state of each named random stream.

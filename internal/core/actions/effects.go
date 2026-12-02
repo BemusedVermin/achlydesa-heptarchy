@@ -116,6 +116,38 @@ var Extras = []rules.Extra{
 		Name: "held_cells", Params: []rules.Param{{Name: "agent", Kind: rules.ArgEntity}},
 		Doc: "The cells other agents stand in.",
 	},
+	{
+		Name: "percept", Params: []rules.Param{{Name: "agent", Kind: rules.ArgEntity}},
+		Doc: "What the agent perceives: tick, sight radius and depth, own and seen fields, seen entities and cells.",
+	},
+	{
+		Name: "thing_of", Params: []rules.Param{{Name: "entity", Kind: rules.ArgEntity}},
+		Doc: "Whether a seen entity is a body, carries affordances, is dead, and what it gives now.",
+	},
+	{
+		Name: "ground_level", Params: []rules.Param{{Name: "depth", Kind: rules.ArgInt}},
+		Doc: "The decay level of the ground at a depth, or None without a geography.",
+	},
+	{
+		Name: "learn", Mutates: true, Params: []rules.Param{
+			{Name: "agent", Kind: rules.ArgEntity}, {Name: "subject", Kind: rules.ArgEntity},
+			{Name: "claim", Kind: rules.ArgAny}, {Name: "value", Kind: rules.ArgAny},
+			{Name: "origin", Kind: rules.ArgAny}, {Name: "confidence", Kind: rules.ArgAny},
+		},
+		Doc: "Has the agent believe a claim about an entity.",
+	},
+	{
+		Name: "learn_cell", Mutates: true, Params: []rules.Param{
+			{Name: "agent", Kind: rules.ArgEntity}, {Name: "cell", Kind: rules.ArgCell},
+			{Name: "claim", Kind: rules.ArgAny}, {Name: "value", Kind: rules.ArgAny},
+			{Name: "origin", Kind: rules.ArgAny}, {Name: "confidence", Kind: rules.ArgAny},
+		},
+		Doc: "Has the agent believe a claim about a cell.",
+	},
+	{
+		Name: "cell_value", Params: []rules.Param{{Name: "cell", Kind: rules.ArgCell}},
+		Doc: "A cell written as a fact's value.",
+	},
 	{Name: "has_cells", Doc: "Whether the world has cells yet, rather than positions alone."},
 	{Name: "day", Doc: "The current day, counting from 1."},
 	{

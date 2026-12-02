@@ -221,6 +221,11 @@ func (r *Registry) checkKnowledge() []error {
 	if r.bundle.Knowledge.Cap < 1 {
 		p.addf("knowledge.cap: must be at least 1, got %d", r.bundle.Knowledge.Cap)
 	}
+	if tag := r.bundle.Knowledge.NeverForgets; tag != "" {
+		if _, declared := r.Schema().TagID(tag); !declared {
+			p.addf("knowledge.never_forgets: no schema tag %q", tag)
+		}
+	}
 	agents := r.bundle.Agents
 	ref(p, r.bundle.Sights, "agents.sight", "sight", agents.Sight)
 	if agents.SeenConfidence < 0 || agents.SeenConfidence > 1 {

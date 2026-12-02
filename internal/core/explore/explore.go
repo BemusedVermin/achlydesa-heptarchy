@@ -3,7 +3,6 @@ package explore
 import (
 	"cmp"
 	"fmt"
-	"math/bits"
 	"slices"
 
 	"github.com/mlange-42/ark/ecs"
@@ -49,52 +48,12 @@ func bodyAt(w *gameworld.World, cell api.Cell, except ecs.Entity) (ecs.Entity, b
 
 // markSeen records cells a party has seen. cells need not be sorted.
 func markSeen(w *gameworld.World, party ecs.Entity, cells []api.Cell) {
-	seen := ecs.NewMap[comp.Seen](w.ECS)
-	if !seen.Has(party) {
-		seen.Add(party, &comp.Seen{})
-	}
-	known := seen.Get(party)
-	for _, cell := range cells {
-		key := space.KeyOf(cell)
-		i, found := slices.BinarySearchFunc(known.Chunks, key, compareSeenChunk)
-		if !found {
-			chunk := comp.SeenChunk{Q: key.Q, R: key.R, Depth: key.Depth, Bits: make([]uint64, seenWords)}
-			known.Chunks = slices.Insert(known.Chunks, i, chunk)
-		}
-		slot := space.SlotOf(cell)
-		known.Chunks[i].Bits[slot/64] |= 1 << (slot % 64)
-	}
-}
-
-const seenWords = space.ChunkCells / 64
-
-func seenKey(chunk comp.SeenChunk) space.ChunkKey {
-	return space.ChunkKey{Q: chunk.Q, R: chunk.R, Depth: chunk.Depth}
-}
-
-func compareSeenChunk(chunk comp.SeenChunk, key space.ChunkKey) int {
-	return space.CompareKeys(seenKey(chunk), key)
+	w.Observe().MarkSeen(w.UIDOf(party), cells)
 }
 
 // seenIn returns the cells a party has seen, sorted by depth, then R, then Q.
 func seenIn(w *gameworld.World, party ecs.Entity) []api.Cell {
-	seen := ecs.NewMap[comp.Seen](w.ECS)
-	if !w.Alive(party) || !seen.Has(party) {
-		return nil
-	}
-	var out []api.Cell
-	for _, chunk := range seen.Get(party).Chunks {
-		key := seenKey(chunk)
-		for word, set := range chunk.Bits {
-			for set != 0 {
-				bit := bits.TrailingZeros64(set)
-				set &^= 1 << bit
-				out = append(out, key.Cell(word*64+bit))
-			}
-		}
-	}
-	slices.SortFunc(out, space.CompareCells)
-	return out
+	return w.Observe().Seen(w.UIDOf(party))
 }
 
 func sightOf(w *gameworld.World, at api.Cell) ([]api.Cell, error) {
@@ -170,6 +129,10 @@ func spawnParty(w *gameworld.World, mark api.Cell, template api.ContentID) error
 		trails.Add(member, &comp.Trail{Last: at})
 	}
 	ecs.NewMap[comp.Controlled](w.ECS).Add(party, &comp.Controlled{})
+	w.SetNeverForgets(party, true)
+	for _, member := range membersOf(w, party) {
+		w.SetNeverForgets(member, true)
+	}
 	SetRestPlace(w, party, mark)
 	for _, member := range membersOf(w, party) {
 		at, _ := w.Position(member)

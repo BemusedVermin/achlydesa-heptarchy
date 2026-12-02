@@ -16,7 +16,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/timeline"
 )
 
@@ -390,13 +389,13 @@ func TestRevealWritesAFactPerPart(t *testing.T) {
 		"reveal", "claim", "claim.material", "value", "= target.material.id", "origin", "origin.sweep",
 	))
 	for _, part := range anatomy.Parts(r.w, r.crawler) {
-		fact, ok := knowledge.Best(r.w, r.party, r.w.UIDOf(part), "claim.material")
+		fact, ok := r.w.Best(r.party, r.w.UIDOf(part), "claim.material")
 		want := ecs.NewMap[comp.Part](r.w.ECS).Get(part).Material
 		if !ok || fact.Value != string(want) || fact.Origin != "origin.sweep" {
 			t.Errorf("fact = %+v, %v; want %s from a sweep", fact, ok, want)
 		}
 	}
-	if got := len(ecs.NewMap[comp.Knowledge](r.w.ECS).Get(r.party).Facts); got != 3 {
+	if got := len(r.w.Facts(r.party)); got != 3 {
 		t.Errorf("facts = %d, want one per part (3)", got)
 	}
 }

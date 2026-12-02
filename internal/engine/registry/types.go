@@ -186,6 +186,9 @@ type KnowledgeConfig struct {
 	// Cap is how many facts a knower outside the controlled party keeps; past it the least
 	// confident, then the oldest, is forgotten.
 	Cap int `json:"cap"`
+	// NeverForgets is the tag ("tag" name from the schema) of a knower that keeps every fact: the
+	// cap does not apply to it, and what it learns is noticed.
+	NeverForgets string `json:"never_forgets,omitempty"`
 }
 
 // AgentsConfig is the numbers and claims of agents' minds, and the numbers every agent shares.

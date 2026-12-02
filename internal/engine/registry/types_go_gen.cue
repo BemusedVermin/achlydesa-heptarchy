@@ -226,6 +226,10 @@ import "github.com/bemusedvermin/achlydesa-heptarchy/internal/engine/kernel"
 	// Cap is how many facts a knower outside the controlled party keeps; past it the least
 	// confident, then the oldest, is forgotten.
 	cap: int @go(Cap)
+
+	// NeverForgets is the tag ("tag" name from the schema) of a knower that keeps every fact: the
+	// cap does not apply to it, and what it learns is noticed.
+	never_forgets?: string @go(NeverForgets)
 }
 
 // AgentsConfig is the numbers and claims of agents' minds, and the numbers every agent shares.

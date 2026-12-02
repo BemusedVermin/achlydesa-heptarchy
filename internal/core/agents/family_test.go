@@ -14,7 +14,6 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/space"
 )
 
@@ -145,7 +144,7 @@ func TestARemnantMovesToGroundItBelievesUndecayed(t *testing.T) {
 	})
 	body, _ := w.ByUID(remnant)
 	cfg := w.Content.Agents()
-	knowledge.Learn(w, body, api.Fact{
+	w.Learn(body, api.Fact{
 		Cell: &promised, Claim: cfg.GroundClaim, Value: "0", Origin: cfg.SeenOrigin, Confidence: 1,
 	})
 	ecs.NewMap[comp.Drives](w.ECS).Get(body).Levels["drive.old_ground"] = 3

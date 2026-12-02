@@ -14,7 +14,7 @@ import (
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/game/gametest"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/gameworld"
 	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/inventory"
-	"github.com/BemusedVermin/achlydesa-heptarchy/internal/core/knowledge"
+	"github.com/BemusedVermin/achlydesa-heptarchy/internal/engine/observe"
 )
 
 const (
@@ -94,9 +94,9 @@ func newPorterFixture(t *testing.T, porters, stock int, steps ...api.ContentID) 
 				cfg := w.Content.Agents()
 				for claim, value := range map[api.ContentID]string{
 					cfg.GivesClaim: "affordance.water",
-					cfg.AtClaim:    knowledge.CellValue(porterAt),
+					cfg.AtClaim:    observe.CellValue(porterAt),
 				} {
-					knowledge.Learn(w, body, api.Fact{
+					w.Learn(body, api.Fact{
 						Subject: fx.well, Claim: claim, Value: value, Origin: cfg.SeenOrigin, Confidence: 1,
 					})
 				}
